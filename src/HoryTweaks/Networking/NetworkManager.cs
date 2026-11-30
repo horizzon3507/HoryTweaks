@@ -309,6 +309,8 @@ internal static class NetworkManager
             return;
         }
 
+        var messages = new List<(MessageReader Reader, int MessageNumber)>();
+        bool dispatched = false;
         try
         {
             while (parentReader.Position < parentReader.Length)
@@ -325,12 +327,32 @@ internal static class NetworkManager
                     tagView.Recycle();
                 }
 
-                client.StartCoroutine(HandleGameDataInnerOrdered(client, messageReader, currentMessageNumber));
+                messages.Add((messageReader, currentMessageNumber));
             }
+
+            client.StartCoroutine(HandleGameDataBatchOrdered(client, messages));
+            dispatched = true;
         }
         finally
         {
             parentReader.Recycle();
+            if (!dispatched)
+            {
+                foreach ((MessageReader reader, _) in messages)
+                {
+                    reader.Recycle();
+                }
+            }
+        }
+    }
+
+    private static IEnumerator HandleGameDataBatchOrdered(
+        InnerNetClient client,
+        List<(MessageReader Reader, int MessageNumber)> messages)
+    {
+        foreach ((MessageReader reader, int messageNumber) in messages)
+        {
+            yield return HandleGameDataInnerOrdered(client, reader, messageNumber);
         }
     }
 
@@ -348,7 +370,7 @@ internal static class NetworkManager
                 break;
 
             case GameDataTypes.SpawnFlag:
-                client.StartCoroutine(client.CoHandleSpawn(reader));
+                yield return client.StartCoroutine(client.CoHandleSpawn(reader));
                 break;
 
             case GameDataTypes.DespawnFlag:
@@ -468,13 +490,11 @@ internal static class NetworkManager
 
     private static IEnumerator HandleObjectDeserializationDeferred(MessageReader reader, int msgNum)
     {
-        int attemptCount = 1;
+        int attemptCount = 0;
         try
         {
             while (attemptCount <= MaxDeferredAttempts)
             {
-                yield return Effects.Wait(0.1f);
-
                 var client = InnerNetClient;
                 if (client == null)
                     yield break;
@@ -494,6 +514,10 @@ internal static class NetworkManager
                 }
 
                 attemptCount++;
+                if (attemptCount > MaxDeferredAttempts)
+                    yield break;
+
+                yield return Effects.Wait(0.1f);
             }
         }
         finally
@@ -533,13 +557,11 @@ internal static class NetworkManager
 
     private static IEnumerator HandleRpcCallDeferred(MessageReader reader, int msgNum)
     {
-        int attemptCount = 1;
+        int attemptCount = 0;
         try
         {
             while (attemptCount <= MaxDeferredAttempts)
             {
-                yield return Effects.Wait(0.1f);
-
                 var client = InnerNetClient;
                 if (client == null)
                     yield break;
@@ -560,6 +582,10 @@ internal static class NetworkManager
                 }
 
                 attemptCount++;
+                if (attemptCount > MaxDeferredAttempts)
+                    yield break;
+
+                yield return Effects.Wait(0.1f);
             }
         }
         finally

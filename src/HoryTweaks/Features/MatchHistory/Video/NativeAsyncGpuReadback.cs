@@ -28,10 +28,10 @@ internal static class NativeAsyncGpuReadback
     private const int GraphicsFormatR8G8B8A8UNorm = 8;
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-    private delegate NativeAsyncGpuReadbackRequest RequestTexture2Delegate(IntPtr srcTexture, int mipIndex, int dstFormat, IntPtr nativeArrayData);
+    private delegate void RequestTexture2Delegate(IntPtr srcTexture, int mipIndex, int dstFormat, IntPtr nativeArrayData, out NativeAsyncGpuReadbackRequest request);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-    private delegate NativeAsyncGpuReadbackRequest RequestTexture1Delegate(IntPtr srcTexture, int mipIndex, IntPtr nativeArrayData);
+    private delegate void RequestTexture1Delegate(IntPtr srcTexture, int mipIndex, IntPtr nativeArrayData, out NativeAsyncGpuReadbackRequest request);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     private delegate void UpdateDelegate(ref NativeAsyncGpuReadbackRequest self);
@@ -112,15 +112,15 @@ internal static class NativeAsyncGpuReadback
             if (_initialized)
                 return;
 
-            _requestTexture2 = Resolve<RequestTexture2Delegate>("UnityEngine.Rendering.AsyncGPUReadback::Request_Internal_Texture_2");
-            _requestTexture1 = Resolve<RequestTexture1Delegate>("UnityEngine.Rendering.AsyncGPUReadback::Request_Internal_Texture_1");
-            _update = Resolve<UpdateDelegate>("UnityEngine.Rendering.AsyncGPUReadbackRequest::Update");
-            _isDone = Resolve<IsDoneDelegate>("UnityEngine.Rendering.AsyncGPUReadbackRequest::IsDone");
-            _hasError = Resolve<HasErrorDelegate>("UnityEngine.Rendering.AsyncGPUReadbackRequest::HasError");
-            _getLayerDataSize = Resolve<GetIntDelegate>("UnityEngine.Rendering.AsyncGPUReadbackRequest::GetLayerDataSize");
-            _getWidth = Resolve<GetIntDelegate>("UnityEngine.Rendering.AsyncGPUReadbackRequest::GetWidth");
-            _getHeight = Resolve<GetIntDelegate>("UnityEngine.Rendering.AsyncGPUReadbackRequest::GetHeight");
-            _getDataRaw = Resolve<GetDataRawDelegate>("UnityEngine.Rendering.AsyncGPUReadbackRequest::GetDataRaw");
+            _requestTexture2 = Resolve<RequestTexture2Delegate>("UnityEngine.Rendering.AsyncGPUReadback::Request_Internal_Texture_2_Injected");
+            _requestTexture1 = Resolve<RequestTexture1Delegate>("UnityEngine.Rendering.AsyncGPUReadback::Request_Internal_Texture_1_Injected");
+            _update = Resolve<UpdateDelegate>("UnityEngine.Rendering.AsyncGPUReadbackRequest::Update_Injected");
+            _isDone = Resolve<IsDoneDelegate>("UnityEngine.Rendering.AsyncGPUReadbackRequest::IsDone_Injected");
+            _hasError = Resolve<HasErrorDelegate>("UnityEngine.Rendering.AsyncGPUReadbackRequest::HasError_Injected");
+            _getLayerDataSize = Resolve<GetIntDelegate>("UnityEngine.Rendering.AsyncGPUReadbackRequest::GetLayerDataSize_Injected");
+            _getWidth = Resolve<GetIntDelegate>("UnityEngine.Rendering.AsyncGPUReadbackRequest::GetWidth_Injected");
+            _getHeight = Resolve<GetIntDelegate>("UnityEngine.Rendering.AsyncGPUReadbackRequest::GetHeight_Injected");
+            _getDataRaw = Resolve<GetDataRawDelegate>("UnityEngine.Rendering.AsyncGPUReadbackRequest::GetDataRaw_Injected");
             _supportsAsyncReadback = Resolve<SupportsAsyncReadbackDelegate>("UnityEngine.SystemInfo::get_supportsAsyncGPUReadback")
                 ?? Resolve<SupportsAsyncReadbackDelegate>("UnityEngine.SystemInfo::SupportsAsyncGPUReadback");
 
@@ -142,6 +142,9 @@ internal static class NativeAsyncGpuReadback
     {
         try
         {
+            if (IL2CPP.il2cpp_resolve_icall(signature) == IntPtr.Zero)
+                return null;
+
             return IL2CPP.ResolveICall<T>(signature);
         }
         catch (Exception)
@@ -164,11 +167,11 @@ internal static class NativeAsyncGpuReadback
             IntPtr ptr = IL2CPP.Il2CppObjectBaseToPtrNotNull(texture);
             if (_requestTexture2 != null)
             {
-                request = _requestTexture2(ptr, 0, GraphicsFormatR8G8B8A8UNorm, IntPtr.Zero);
+                _requestTexture2(ptr, 0, GraphicsFormatR8G8B8A8UNorm, IntPtr.Zero, out request);
             }
             else
             {
-                request = _requestTexture1!(ptr, 0, IntPtr.Zero);
+                _requestTexture1!(ptr, 0, IntPtr.Zero, out request);
             }
 
             return request.Ptr != IntPtr.Zero;

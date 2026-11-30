@@ -303,11 +303,11 @@ internal static class NetworkManager
         switch ((GameDataTypes)reader.Tag)
         {
             case GameDataTypes.DataFlag:
-                yield return HandleObjectDeserializationDeferred(reader, msgNum);
+                HandleOrderedData(client, reader, msgNum);
                 break;
 
             case GameDataTypes.RpcFlag:
-                yield return HandleRpcCallDeferred(reader, msgNum);
+                HandleOrderedRpc(client, reader, msgNum);
                 break;
 
             case GameDataTypes.SpawnFlag:
@@ -399,6 +399,74 @@ internal static class NetworkManager
                 HandleInvalidTag(reader);
                 break;
         }
+    }
+
+    /// <summary>
+    /// Ordered-batch Data handling. Objects that already exist are deserialized inline so batch
+    /// ordering is exact; packets ahead of their spawn detach into independent retries instead of
+    /// stalling (or deadlocking) the spawn batch they travel with.
+    /// </summary>
+    private static void HandleOrderedData(InnerNetClient client, MessageReader reader, int msgNum)
+    {
+        reader.Position = 0;
+        uint netId = reader.ReadPackedUInt32();
+
+        if (client.allObjects.AllObjectsFast.TryGetValue(netId, out InnerNetObject innerNetObject))
+        {
+            FastPathPacketsDispatched++;
+            try
+            {
+                innerNetObject.Deserialize(reader, false);
+            }
+            finally
+            {
+                reader.Recycle();
+            }
+            return;
+        }
+
+        if (client.DestroyedObjects.Contains(netId))
+        {
+            reader.Recycle();
+            return;
+        }
+
+        DeferredPacketsDispatched++;
+        client.StartCoroutine(HandleObjectDeserializationDeferred(reader, msgNum));
+    }
+
+    /// <summary>
+    /// Ordered-batch RPC handling with the same ownership rules as <see cref="HandleOrderedData"/>:
+    /// inline when the target exists, detached retry when it has not spawned yet.
+    /// </summary>
+    private static void HandleOrderedRpc(InnerNetClient client, MessageReader reader, int msgNum)
+    {
+        reader.Position = 0;
+        uint netId = reader.ReadPackedUInt32();
+        byte rpcCall = reader.ReadByte();
+
+        if (client.allObjects.AllObjectsFast.TryGetValue(netId, out InnerNetObject innerNetObject))
+        {
+            FastPathPacketsDispatched++;
+            try
+            {
+                ExecuteRpc(innerNetObject, rpcCall, reader);
+            }
+            finally
+            {
+                reader.Recycle();
+            }
+            return;
+        }
+
+        if (netId == uint.MaxValue || client.DestroyedObjects.Contains(netId))
+        {
+            reader.Recycle();
+            return;
+        }
+
+        DeferredPacketsDispatched++;
+        client.StartCoroutine(HandleRpcCallDeferred(reader, msgNum));
     }
 
     private static void HandleObjectDeserializationFast(

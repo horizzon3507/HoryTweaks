@@ -30,7 +30,7 @@ internal sealed class MeetingInfoDisplay : PlayerInfoDisplay
     private Vector3 _topPos;
 
     private readonly SplitStringBuilder _ssbTag = new(100, '-');
-    private readonly SplitStringBuilder _ssbInfo = new(100, '-');
+    private readonly RoleInfoCache _roleInfoCache = new();
     private string _lastInfoText = string.Empty;
     private string _lastTopText = string.Empty;
     private float _nextMeetingUpdateTime;
@@ -85,7 +85,6 @@ internal sealed class MeetingInfoDisplay : PlayerInfoDisplay
             return;
 
         _ssbTag.Clear();
-        _ssbInfo.Clear();
 
         if (_playerInfo != null && _playerInfo.Object != null)
         {
@@ -166,8 +165,7 @@ internal sealed class MeetingInfoDisplay : PlayerInfoDisplay
         if (_playerInfo == null || _playerInfo.ExtendedData() == null)
             return;
 
-        _ssbInfo.Append(_playerInfo.GetRoleInfo(true));
-        string infoText = _ssbInfo.ToString();
+        string infoText = _roleInfoCache.Get(_playerInfo, true);
         string topText = _ssbTag.ToString();
 
         UpdateNameTextPosition(infoText);

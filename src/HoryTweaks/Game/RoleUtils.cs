@@ -142,7 +142,7 @@ internal static class RoleUtils
     /// <summary>
     /// Dictionary mapping role types to their hexadecimal color codes.
     /// </summary>
-    internal static Dictionary<RoleTypes, string> RoleColor => new()
+    internal static readonly Dictionary<RoleTypes, string> RoleColor = new()
     {
         { RoleTypes.CrewmateGhost, Colors.CrewmateBlue.ColorToHex() },
         { RoleTypes.GuardianAngel, "#8cffff" },
@@ -161,3 +161,62 @@ internal static class RoleUtils
         { RoleTypes.Viper, "#367400" }
     };
 }
+
+/// <summary>
+/// Per-display cache for role/task text. Task completion is the only frequent input; role,
+/// visibility state, and language are part of the cache key so deaths/locale changes still refresh.
+/// </summary>
+internal sealed class RoleInfoCache
+{
+    private string _cachedText = string.Empty;
+    private int _cachedCompletedTasks = -1;
+    private int _cachedTotalTasks = -1;
+    private bool _cachedLocalAlive;
+    private bool _cachedInGamePlay;
+    private int _cachedLanguageId = -1;
+    private RoleTypes _cachedLocalRole = RoleTypes.Crewmate;
+    private bool _hasCache;
+
+    internal string Get(NetworkedPlayerInfo playerData, bool displayTask)
+    {
+        int completedTasks = 0;
+        int totalTasks = 0;
+        if (displayTask)
+        {
+            foreach (var task in playerData.Tasks)
+            {
+                totalTasks++;
+                if (task.Complete)
+                    completedTasks++;
+            }
+        }
+
+        var localPlayer = PlayerControl.LocalPlayer;
+        bool localAlive = localPlayer == null || localPlayer.IsAlive();
+        bool inGamePlay = GameState.IsInGamePlay;
+        RoleTypes localRole = localPlayer != null && localPlayer.Data != null ? localPlayer.Data.RoleType : RoleTypes.Crewmate;
+        int languageId = TranslationController.InstanceExists ? (int)TranslationController.Instance.currentLanguage.languageID : -1;
+
+        if (_hasCache
+            && completedTasks == _cachedCompletedTasks
+            && totalTasks == _cachedTotalTasks
+            && localAlive == _cachedLocalAlive
+            && inGamePlay == _cachedInGamePlay
+            && localRole == _cachedLocalRole
+            && languageId == _cachedLanguageId)
+        {
+            return _cachedText;
+        }
+
+        _cachedText = playerData.GetRoleInfo(displayTask);
+        _cachedCompletedTasks = completedTasks;
+        _cachedTotalTasks = totalTasks;
+        _cachedLocalAlive = localAlive;
+        _cachedInGamePlay = inGamePlay;
+        _cachedLocalRole = localRole;
+        _cachedLanguageId = languageId;
+        _hasCache = true;
+        return _cachedText;
+    }
+}
+

@@ -33,6 +33,7 @@ internal class PlayerInfoDisplay : MonoBehaviour
     private readonly SplitStringBuilder _ssbTag = new(100, '-');
     private readonly SplitStringBuilder _ssbTagTop = new(100, '-');
     private readonly SplitStringBuilder _ssbTagBottom = new(100, '-');
+    private readonly RoleInfoCache _roleInfoCache = new();
     private string _lastTopText = string.Empty;
     private string _lastBottomText = string.Empty;
     private string _lastInfoText = string.Empty;
@@ -324,9 +325,9 @@ internal class PlayerInfoDisplay : MonoBehaviour
     [HideFromIl2Cpp]
     private void SetInGameInfo(SplitStringBuilder ssbTagTop)
     {
-        if (_player != null)
+        if (_player != null && _player.Data != null)
         {
-            ssbTagTop.Append(_player.GetRoleInfo(true));
+            ssbTagTop.Append(_roleInfoCache.Get(_player.Data, true));
         }
     }
 

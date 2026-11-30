@@ -4,6 +4,7 @@ using HoryTweaks.Game.Players;
 using HoryTweaks.Generated;
 using HoryTweaks.Infrastructure.Configuration;
 using HoryTweaks.Infrastructure.UnityInterop;
+using HoryTweaks.Infrastructure.Diagnostics;
 using HoryTweaks.Modules.Support;
 using HoryTweaks.Plugin.Registration;
 using HoryTweaks.Structs;
@@ -86,6 +87,7 @@ internal sealed class MeetingInfoDisplay : PlayerInfoDisplay
 
         _ssbTag.Clear();
 
+        long started = MainThreadDurationLogger.Start();
         if (_playerInfo != null && _playerInfo.Object != null)
         {
             UpdateInfo();
@@ -94,6 +96,7 @@ internal sealed class MeetingInfoDisplay : PlayerInfoDisplay
         {
             UpdateDisconnect();
         }
+        MainThreadDurationLogger.LogIfSlow("MeetingInfoDisplay.Update", started, 4.0);
 
         UpdateTextPositions();
         UpdateColorBlindName();

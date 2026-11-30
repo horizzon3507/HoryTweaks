@@ -5,6 +5,7 @@ using HoryTweaks.Game;
 using HoryTweaks.Game.Players;
 using HoryTweaks.Generated;
 using HoryTweaks.Infrastructure.Configuration;
+using HoryTweaks.Infrastructure.Diagnostics;
 using HoryTweaks.Modules.Support;
 using HoryTweaks.Plugin.Registration;
 using HoryTweaks.Structs;
@@ -119,7 +120,9 @@ internal class PlayerInfoDisplay : MonoBehaviour
         _ssbTagTop.Clear();
         _ssbTagBottom.Clear();
 
+        long started = MainThreadDurationLogger.Start();
         UpdatePlayerInfo();
+        MainThreadDurationLogger.LogIfSlow("PlayerInfoDisplay.UpdatePlayerInfo", started, 4.0);
         UpdateColorBlindTextPosition();
 
         var parent = _nameText.transform.parent;

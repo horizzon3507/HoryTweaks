@@ -8,6 +8,7 @@ using HoryTweaks.Core.Moderation;
 using HoryTweaks.Features.GameOptions;
 using HoryTweaks.Game;
 using HoryTweaks.Infrastructure.Persistence;
+using HoryTweaks.Infrastructure.Diagnostics;
 
 namespace HoryTweaks.Networking;
 
@@ -30,7 +31,9 @@ internal static class InnerNetClientPatch
     {
         // Route all incoming game data through custom NetworkManager
         // This allows BAU to process/modify incoming network messages
+        long started = MainThreadDurationLogger.Start();
         NetworkManager.HandleGameData(oldReader);
+        MainThreadDurationLogger.LogIfSlow("Network.HandleGameData", started);
         return false;
     }
 

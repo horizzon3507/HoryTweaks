@@ -12,6 +12,7 @@ using HoryTweaks.Game;
 using HoryTweaks.Infrastructure.Configuration;
 using HoryTweaks.Game.Players;
 using HoryTweaks.Infrastructure.UnityInterop;
+using HoryTweaks.Infrastructure.Diagnostics;
 
 namespace HoryTweaks.Features.Chat;
 
@@ -209,11 +210,22 @@ internal static class ChatPatch
             }
         }
     }
+    private static long _addChatStartedTimestamp;
+
     // Log chat messages to console
+    [HarmonyPatch(typeof(ChatController), nameof(ChatController.AddChat))]
+    [HarmonyPrefix]
+    private static void ChatController_AddChat_Prefix()
+    {
+        _addChatStartedTimestamp = MainThreadDurationLogger.Start();
+    }
+
     [HarmonyPatch(typeof(ChatController), nameof(ChatController.AddChat))]
     [HarmonyPostfix]
     private static void ChatController_AddChat_Postfix(ChatController __instance, PlayerControl sourcePlayer, string chatText)
     {
+        MainThreadDurationLogger.LogIfSlow("ChatController.AddChat", _addChatStartedTimestamp);
+
         // Log chat publicly if player is alive, privately if dead
         BAUPlugin.Logger.LogPrivate($"{sourcePlayer.Data.PlayerName} -> {chatText}", "ChatLog");
     }

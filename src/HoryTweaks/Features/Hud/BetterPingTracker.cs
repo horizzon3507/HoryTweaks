@@ -1,6 +1,7 @@
 using HoryTweaks.Core.Networking;
 using HoryTweaks.Core.Performance;
 using HoryTweaks.Features.Chat;
+using HoryTweaks.Features.MatchHistory.Video;
 using HoryTweaks.Game;
 using HoryTweaks.Generated;
 using HoryTweaks.Infrastructure.Configuration;
@@ -87,7 +88,7 @@ internal sealed class BetterPingTracker : MonoBehaviour
         if (frameWarning == FrameWarningKind.SevereHitch)
         {
             BAUPlugin.Logger.Warning(
-                $"Main-thread frame hitch detected ({FrameTracker.LastHitchMs}ms, avg {FrameTracker.SmoothedFps:F0} FPS). Heavy stalls can cause ping spikes or disconnects.",
+                $"Main-thread frame hitch detected ({FrameTracker.LastHitchMs}ms, avg {FrameTracker.SmoothedFps:F0} FPS, {BuildHitchContext()}). Heavy stalls can cause ping spikes or disconnects.",
                 "Performance");
         }
         else if (frameWarning == FrameWarningKind.SustainedLowFps)
@@ -118,6 +119,17 @@ internal sealed class BetterPingTracker : MonoBehaviour
             _text.SetText(rendered);
             _lastRenderedText = rendered;
         }
+    }
+
+    private static string BuildHitchContext()
+    {
+        string phase = GameState.IsMeeting ? "meeting"
+            : GameState.IsLobby ? "lobby"
+            : GameState.IsInGamePlay ? "gameplay"
+            : GameState.IsFreePlay ? "freeplay"
+            : "menu";
+
+        return $"phase={phase}, videoCapture={(MatchVideoRecorder.IsCapturing ? "on" : "off")}, net[{NetworkManager.FormatDiagnosticSummary()}]";
     }
 
     private void BuildTrackerText()

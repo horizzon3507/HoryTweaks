@@ -29,9 +29,9 @@ public class VideoCaptureSchedulerTests
         var scheduler = new VideoCaptureScheduler();
         scheduler.RecordCaptureScheduled(10.0);
 
-        // Interval at 15 fps is ~66.7ms.
-        Assert.False(scheduler.ShouldStartCapture(10.03, encoderReady: true, inFlightCount: 0, maxInFlight: 2));
-        Assert.True(scheduler.ShouldStartCapture(10.07, encoderReady: true, inFlightCount: 0, maxInFlight: 2));
+        // Interval at 10 fps is 100ms.
+        Assert.False(scheduler.ShouldStartCapture(10.07, encoderReady: true, inFlightCount: 0, maxInFlight: 2));
+        Assert.True(scheduler.ShouldStartCapture(10.11, encoderReady: true, inFlightCount: 0, maxInFlight: 2));
     }
 
     [Fact]
@@ -51,7 +51,7 @@ public class VideoCaptureSchedulerTests
     public void Slow_mainthread_captures_step_down_fps_and_stop_at_min_fps()
     {
         var scheduler = new VideoCaptureScheduler();
-        Assert.Equal(15, scheduler.CurrentFps);
+        Assert.Equal(10, scheduler.CurrentFps);
 
         // 20ms of main-thread capture work far exceeds the 12ms budget.
         for (int i = 0; i < 2; i++)
@@ -60,10 +60,10 @@ public class VideoCaptureSchedulerTests
         }
 
         Assert.Equal(VideoCaptureStopReason.None, scheduler.RecordMainThreadWork(20.0, 0.016, 0.3));
-        Assert.Equal(10, scheduler.CurrentFps);
+        Assert.Equal(5, scheduler.CurrentFps);
 
         Assert.Equal(VideoCaptureStopReason.None, scheduler.RecordMainThreadWork(20.0, 0.016, 0.4));
-        Assert.Equal(5, scheduler.CurrentFps);
+        Assert.Equal(3, scheduler.CurrentFps);
 
         // Continue slow captures at min FPS: streak reaches 6 -> stop.
         VideoCaptureStopReason reason = VideoCaptureStopReason.None;
@@ -87,7 +87,7 @@ public class VideoCaptureSchedulerTests
 
         scheduler.RecordMainThreadWork(2.0, 0.016, 0.2);
         Assert.Equal(1, scheduler.SlowCaptureStreak);
-        Assert.Equal(15, scheduler.CurrentFps);
+        Assert.Equal(10, scheduler.CurrentFps);
     }
 
     [Fact]
@@ -98,23 +98,23 @@ public class VideoCaptureSchedulerTests
         // Feed ~15 FPS frame deltas (66ms) for over 4 seconds to trigger first step-down.
         double t = 0;
         VideoCaptureStopReason reason = VideoCaptureStopReason.None;
-        for (int i = 0; i < 70 && scheduler.CurrentFps == 15; i++)
-        {
-            t += 0.066;
-            reason = scheduler.RecordMainThreadWork(2.0, 0.066, t);
-        }
-
-        Assert.Equal(VideoCaptureStopReason.None, reason);
-        Assert.Equal(10, scheduler.CurrentFps);
-
-        // Continue low FPS: step down to 5 after another 4s window.
         for (int i = 0; i < 70 && scheduler.CurrentFps == 10; i++)
         {
             t += 0.066;
             reason = scheduler.RecordMainThreadWork(2.0, 0.066, t);
         }
 
+        Assert.Equal(VideoCaptureStopReason.None, reason);
         Assert.Equal(5, scheduler.CurrentFps);
+
+        // Continue low FPS: step down to 3 after another 4s window.
+        for (int i = 0; i < 70 && scheduler.CurrentFps == 5; i++)
+        {
+            t += 0.066;
+            reason = scheduler.RecordMainThreadWork(2.0, 0.066, t);
+        }
+
+        Assert.Equal(3, scheduler.CurrentFps);
 
         // At min FPS with continued low game FPS, capture stops.
         for (int i = 0; i < 70 && reason == VideoCaptureStopReason.None; i++)
@@ -137,17 +137,17 @@ public class VideoCaptureSchedulerTests
             scheduler.RecordMainThreadWork(20.0, 0.016, i * 0.1);
         }
 
-        Assert.Equal(10, scheduler.CurrentFps);
+        Assert.Equal(5, scheduler.CurrentFps);
 
         // Now feed fast work and 60fps frames for over 10 seconds.
         double t = 1.0;
-        for (int i = 0; i < 700 && scheduler.CurrentFps == 10; i++)
+        for (int i = 0; i < 700 && scheduler.CurrentFps == 5; i++)
         {
             t += 0.016;
             scheduler.RecordMainThreadWork(2.0, 0.016, t);
         }
 
-        Assert.Equal(15, scheduler.CurrentFps);
+        Assert.Equal(10, scheduler.CurrentFps);
     }
 
     [Fact]
@@ -162,7 +162,7 @@ public class VideoCaptureSchedulerTests
         Assert.True(scheduler.IsStopped);
 
         scheduler.Reset();
-        Assert.Equal(15, scheduler.CurrentFps);
+        Assert.Equal(10, scheduler.CurrentFps);
         Assert.Equal(0, scheduler.SlowCaptureStreak);
         Assert.Equal(VideoCaptureStopReason.None, scheduler.StopReason);
         Assert.False(scheduler.IsStopped);
@@ -198,7 +198,7 @@ public class VideoCaptureSchedulerTests
         }
 
         Assert.Equal(VideoCaptureStopReason.MainThreadBudgetExceeded, reason);
-        Assert.Equal(5, scheduler.CurrentFps);
+        Assert.Equal(3, scheduler.CurrentFps);
         Assert.True(iterations <= 10);
     }
 
@@ -213,7 +213,7 @@ public class VideoCaptureSchedulerTests
             scheduler.RecordMainThreadWork(20.0, 0.016, i * 0.1);
         }
 
-        Assert.Equal(10, scheduler.CurrentFps);
+        Assert.Equal(5, scheduler.CurrentFps);
 
         // 8 seconds of healthy 60fps frames with cheap work: recovery window building up.
         double t = 1.0;
@@ -223,7 +223,7 @@ public class VideoCaptureSchedulerTests
             scheduler.RecordMainThreadWork(2.0, 0.016, t);
         }
 
-        Assert.Equal(10, scheduler.CurrentFps);
+        Assert.Equal(5, scheduler.CurrentFps);
 
         // Game dips into 25 FPS for a second even though capture work stays cheap.
         for (int i = 0; i < 25; i++)
@@ -240,15 +240,15 @@ public class VideoCaptureSchedulerTests
             scheduler.RecordMainThreadWork(2.0, 0.016, t);
         }
 
-        Assert.Equal(10, scheduler.CurrentFps);
+        Assert.Equal(5, scheduler.CurrentFps);
 
         // After 10+ total uninterrupted healthy seconds recovery finally steps back up.
-        for (int i = 0; i < 600 && scheduler.CurrentFps == 10; i++)
+        for (int i = 0; i < 600 && scheduler.CurrentFps == 5; i++)
         {
             t += 0.016;
             scheduler.RecordMainThreadWork(2.0, 0.016, t);
         }
 
-        Assert.Equal(15, scheduler.CurrentFps);
+        Assert.Equal(10, scheduler.CurrentFps);
     }
 }

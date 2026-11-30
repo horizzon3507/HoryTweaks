@@ -25,10 +25,10 @@ public class MatchVideoTests
     }
 
     [Fact]
-    public void Capture_defaults_are_lightweight_360p_15fps()
+    public void Capture_defaults_are_lightweight_360p_10fps()
     {
-        Assert.Equal(15, MatchVideoRules.TargetFps);
-        Assert.Equal(5, MatchVideoRules.MinAdaptiveFps);
+        Assert.Equal(10, MatchVideoRules.TargetFps);
+        Assert.Equal(3, MatchVideoRules.MinAdaptiveFps);
         Assert.Equal(640, MatchVideoRules.MaxWidth);
         Assert.Equal(360, MatchVideoRules.MaxHeight);
     }

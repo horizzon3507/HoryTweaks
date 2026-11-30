@@ -6,15 +6,15 @@ namespace HoryTweaks.Core.MatchHistory;
 internal static class MatchVideoRules
 {
     /// <summary>
-    /// Target capture frame rate. 15 fps keeps Among Us legible while costing 2.35x fewer pixels/sec
+    /// Target capture frame rate. 10 fps keeps Among Us replay legible while costing about 3.5x fewer pixels/sec
     /// than the original 864x480@20 budget for both GPU readback and CPU encoding.
     /// </summary>
-    internal const int TargetFps = 15;
+    internal const int TargetFps = 10;
 
     /// <summary>
     /// Lowest adaptive capture frame rate the scheduler may step down to before giving up.
     /// </summary>
-    internal const int MinAdaptiveFps = 5;
+    internal const int MinAdaptiveFps = 3;
 
     /// <summary>
     /// Maximum encoded video dimensions (multiples of 16 for H.264 hardware encoders).
@@ -47,7 +47,7 @@ internal static class MatchVideoRules
     /// <summary>
     /// Minimum encoded frame count for a partial video to be worth finalizing.
     /// </summary>
-    internal const int MinSaveableFrames = 15;
+    internal const int MinSaveableFrames = 10;
 
     /// <summary>
     /// Maximum milliseconds of main-thread time a single capture step may consume before it counts as slow.

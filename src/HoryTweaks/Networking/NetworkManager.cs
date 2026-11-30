@@ -218,6 +218,12 @@ internal static class NetworkManager
             return;
         }
 
+        if (ContainsSpawnMessage(parentReader))
+        {
+            HandleGameDataOrderedLegacy(parentReader);
+            return;
+        }
+
         try
         {
             bool hasParentTagHandlers = RpcHandlerRegistry.HasGameDataTagHandler(parentReader.Tag);
@@ -258,6 +264,128 @@ internal static class NetworkManager
         finally
         {
             parentReader.Recycle();
+        }
+    }
+
+
+    private static bool ContainsSpawnMessage(MessageReader parentReader)
+    {
+        MessageReader probe = MessageReader.Get(parentReader);
+        try
+        {
+            while (probe.Position < probe.Length)
+            {
+                MessageReader message = probe.ReadMessage();
+                try
+                {
+                    if (message.Tag == (byte)GameDataTypes.SpawnFlag)
+                        return true;
+                }
+                finally
+                {
+                    message.Recycle();
+                }
+            }
+
+            return false;
+        }
+        finally
+        {
+            probe.Recycle();
+        }
+    }
+
+    /// <summary>
+    /// Spawn packets establish the object graph that later Data/RPC packets in the same batch reference.
+    /// They therefore use the original ordered coroutine dispatcher; the zero-copy fast path is only
+    /// safe for batches that cannot create new net objects.
+    /// </summary>
+    private static void HandleGameDataOrderedLegacy(MessageReader parentReader)
+    {
+        var client = InnerNetClient;
+        if (client == null)
+        {
+            parentReader.Recycle();
+            return;
+        }
+
+        try
+        {
+            while (parentReader.Position < parentReader.Length)
+            {
+                MessageReader messageReader = parentReader.ReadMessageAsNewBuffer();
+                int currentMessageNumber = client.msgNum++;
+                MessageReader tagView = MessageReader.Get(messageReader);
+                try
+                {
+                    RPCHandler.HandleRPC(parentReader.Tag, null, tagView, HandlerFlag.HandleGameDataTag);
+                }
+                finally
+                {
+                    tagView.Recycle();
+                }
+
+                client.StartCoroutine(HandleGameDataInnerOrdered(client, messageReader, currentMessageNumber));
+            }
+        }
+        finally
+        {
+            parentReader.Recycle();
+        }
+    }
+
+    private static IEnumerator HandleGameDataInnerOrdered(InnerNetClient client, MessageReader reader, int msgNum)
+    {
+        reader.Position = 0;
+        switch ((GameDataTypes)reader.Tag)
+        {
+            case GameDataTypes.DataFlag:
+                yield return HandleObjectDeserializationDeferred(reader, msgNum);
+                break;
+
+            case GameDataTypes.RpcFlag:
+                yield return HandleRpcCallDeferred(reader, msgNum);
+                break;
+
+            case GameDataTypes.SpawnFlag:
+                client.StartCoroutine(client.CoHandleSpawn(reader));
+                break;
+
+            case GameDataTypes.DespawnFlag:
+                try
+                {
+                    HandleObjectDestruction(client, reader);
+                }
+                finally
+                {
+                    reader.Recycle();
+                }
+                break;
+
+            case GameDataTypes.ReadyFlag:
+                try
+                {
+                    HandleClientReady(client, reader);
+                }
+                finally
+                {
+                    reader.Recycle();
+                }
+                break;
+
+            case GameDataTypes.SceneChangeFlag:
+                HandleSceneChange(client, reader);
+                reader.Recycle();
+                break;
+
+            case GameDataTypes.XboxDeclareXuid:
+                reader.Recycle();
+                break;
+
+            default:
+                HandleInvalidTag(reader);
+                reader.Recycle();
+                break;
         }
     }
 

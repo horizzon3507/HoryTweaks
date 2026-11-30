@@ -67,7 +67,7 @@ internal static class MatchVideoRules
     /// <summary>
     /// Seconds of sustained low FPS before capture steps down or stops.
     /// </summary>
-    internal const double AutoPauseLowFpsDurationSeconds = 4.0;
+    internal const double AutoPauseLowFpsDurationSeconds = 1.25;
 
     /// <summary>
     /// Determines whether video capture may begin for the current match.

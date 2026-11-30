@@ -1,3 +1,4 @@
+using AmongUs.Data;
 using HoryTweaks.Generated;
 using HoryTweaks.Utilities;
 using System.Globalization;
@@ -64,6 +65,26 @@ internal static class LanguageSelection
     {
         if (useConsoleLanguage) return SupportedLangs.English;
         if (BAUConfigs.ForceOwnLanguage.Value) return GetUserSystemLanguage();
+
+        return GetGameLanguageId();
+    }
+
+    /// <summary>
+    /// Gets the language selected in Among Us settings. This is the same language used for
+    /// chat/matchmaking text, so HoryTweaks follows it instead of only using the OS locale.
+    /// </summary>
+    internal static SupportedLangs GetGameLanguageId()
+    {
+        try
+        {
+            if (DataManager.Settings != null && DataManager.Settings.Language != null)
+            {
+                return DataManager.Settings.Language.CurrentLanguage;
+            }
+        }
+        catch
+        {
+        }
 
         return TranslationController.InstanceExists ?
             TranslationController.Instance.currentLanguage.languageID :

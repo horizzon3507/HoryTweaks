@@ -11,13 +11,17 @@ namespace HoryTweaks.Infrastructure.Logging;
 /// </summary>
 internal sealed class BAULogger : IDisposable
 {
+    private const char PrivateLogMarker = '\u001f';
+
     private readonly ManualLogSource _manualLogSource;
     private readonly AsyncConsoleWriter _consoleWriter;
+    private readonly AsyncConsoleWriter _bepInExWriter;
 
     internal BAULogger(ManualLogSource manualLogSource)
     {
         _manualLogSource = manualLogSource;
         _consoleWriter = new AsyncConsoleWriter(WriteToConsole);
+        _bepInExWriter = new AsyncConsoleWriter((_, line) => _manualLogSource.LogInfo(PrepareBepInExLine(line)), capacity: 4096);
     }
 
     /// <summary>
@@ -35,7 +39,7 @@ internal sealed class BAULogger : IDisposable
             if (hostOnly && !GameState.IsHost)
                 return;
 
-            _manualLogSource.LogInfo($"[{tag}] {info}");
+            _bepInExWriter.Enqueue(ConsoleColor.White, $"[{tag}] {info}");
             if (logConsole && ConsoleManager.ConsoleActive)
             {
                 string line = $"{DateTime.Now:HH:mm} HoryTweaks[{tag}]: {Utils.RemoveHtmlText(info)}";
@@ -53,9 +57,40 @@ internal sealed class BAULogger : IDisposable
         _consoleWriter.Enqueue(color, text);
     }
 
-    internal void FlushConsole(int timeoutMs = 500) => _consoleWriter.Flush(timeoutMs);
+    internal void FlushConsole(int timeoutMs = 500)
+    {
+        _consoleWriter.Flush(timeoutMs);
+        _bepInExWriter.Flush(timeoutMs);
+    }
 
-    public void Dispose() => _consoleWriter.Dispose();
+    public void Dispose()
+    {
+        _consoleWriter.Dispose();
+        _bepInExWriter.Dispose();
+    }
+
+    private static string PrepareBepInExLine(string line)
+    {
+        if (line.Length == 0 || line[0] != PrivateLogMarker)
+            return line;
+
+        int separator = line.IndexOf(PrivateLogMarker, 1);
+        if (separator <= 1)
+            return "[Log] Private log omitted: malformed payload";
+
+        string tag = line.Substring(1, separator - 1);
+        string info = line[(separator + 1)..];
+
+        try
+        {
+            string encrypted = Encryptor.Encrypt(info);
+            return $"[{tag}] {BAUPlugin.Constants.ENCRYPTED_LOG_PREFIX}{encrypted}{BAUPlugin.Constants.ENCRYPTED_LOG_POSTFIX}";
+        }
+        catch
+        {
+            return $"[{tag}] Private log omitted: encryption failed";
+        }
+    }
 
     private static void WriteToConsole(ConsoleColor color, string line)
     {
@@ -138,8 +173,7 @@ internal sealed class BAULogger : IDisposable
             if (hostOnly && !GameState.IsHost)
                 return;
 
-            string encrypted = Encryptor.Encrypt(info);
-            Log(BAUPlugin.Constants.ENCRYPTED_LOG_PREFIX + encrypted + BAUPlugin.Constants.ENCRYPTED_LOG_POSTFIX, tag, false);
+            _bepInExWriter.Enqueue(ConsoleColor.White, $"{PrivateLogMarker}{tag}{PrivateLogMarker}{info}");
         }
         catch { }
     }

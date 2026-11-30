@@ -95,7 +95,7 @@ public class VideoCaptureSchedulerTests
     {
         var scheduler = new VideoCaptureScheduler();
 
-        // Feed ~15 FPS frame deltas (66ms) for over 4 seconds to trigger first step-down.
+        // Feed ~15 FPS frame deltas (66ms) past the low-FPS reaction window to trigger first step-down.
         double t = 0;
         VideoCaptureStopReason reason = VideoCaptureStopReason.None;
         for (int i = 0; i < 70 && scheduler.CurrentFps == 10; i++)
@@ -107,7 +107,7 @@ public class VideoCaptureSchedulerTests
         Assert.Equal(VideoCaptureStopReason.None, reason);
         Assert.Equal(5, scheduler.CurrentFps);
 
-        // Continue low FPS: step down to 3 after another 4s window.
+        // Continue low FPS: step down to 3 after another low-FPS window.
         for (int i = 0; i < 70 && scheduler.CurrentFps == 5; i++)
         {
             t += 0.066;

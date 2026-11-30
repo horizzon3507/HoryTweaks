@@ -60,12 +60,12 @@ internal static class OptionsMenuBehaviourPatch
         // Page 1: what the player sees on screen
         ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_LessInfo, BAUConfigs.LessInfo, 1, __instance, MeetingHudPatch.UpdateHostIcon);
         ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_LobbyInfo, BAUConfigs.LobbyPlayerInfo, 1, __instance);
-        ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_ShowFPS, BAUConfigs.ShowFPS, 1, __instance);
         ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_BetterNotifications, BAUConfigs.BetterNotifications, 1, __instance, BetterNotificationManager.ClearNotifications);
         ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_ChatDarkMode, BAUConfigs.ChatDarkMode, 1, __instance, ChatPatch.SetChatTheme);
         ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_ForceOwnLanguage, BAUConfigs.ForceOwnLanguage, 1, __instance);
         ClientOptionItem.CreateToggle(TranslationStrings.Chat_ExtendedHistory, BAUConfigs.ChatExtendedHistory, 1, __instance);
         ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_WindowAlerts, BAUConfigs.WindowAlerts, 1, __instance);
+        ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_LobbyTheme, BAUConfigs.DisableLobbyTheme, 1, __instance, ToggleLobbyTheme);
 
         // Page 2: in-game readability and map
         ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_BetterColorblindText, BAUConfigs.BetterColorblindText, 2, __instance, CosmeticsLayerPatch.UpdateAllColorblindText);
@@ -74,21 +74,25 @@ internal static class OptionsMenuBehaviourPatch
         ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_BetterMinimapColors, BAUConfigs.BetterMinimapColors, 2, __instance, MiniMapBehaviourPatch.ForceCloseMiniMap);
         ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_VentColorGroups, BAUConfigs.VentColorGroups, 2, __instance, MiniMapBehaviourPatch.ForceCloseMiniMap);
         ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_ScrollZoom, BAUConfigs.ScrollZoom, 2, __instance);
-        ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_LobbyTheme, BAUConfigs.DisableLobbyTheme, 2, __instance, ToggleLobbyTheme);
 
         // Page 3: performance, connection and files
         var unlockFpsItem = ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_UnlockFPS, BAUConfigs.UnlockFPS, 3, __instance, () => UpdateFrameRate(notifyPlayer: true));
+        ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_ShowFPS, BAUConfigs.ShowFPS, 3, __instance);
         ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_NetworkOptimization, BAUConfigs.NetworkOptimization, 3, __instance, ConnectionResiliencePatch.ApplyToActiveClient);
         ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_SendBetterRpc, BAUConfigs.SendBetterRpc, 3, __instance, SendBetterRpcAction);
-        ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_CompressSettingFiles, BAUConfigs.CompressSettingFiles, 3, __instance, ConvertAllSettingFiles);
         ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_HideConsole, BAUConfigs.HideConsole, 3, __instance);
         ClientOptionItem.CreateToggle(TranslationStrings.Rejoin_AutoRejoin, BAUConfigs.AutoRejoin, 3, __instance);
-        ClientOptionItem.CreateToggle(TranslationStrings.MatchHistory_Record, BAUConfigs.MatchHistory, 3, __instance, MatchRecorder.OnConfigToggled);
-        ClientOptionItem.CreateToggle(TranslationStrings.MatchHistory_RecordVideo, BAUConfigs.MatchVideoReplay, 3, __instance, MatchVideoRecorder.OnConfigToggled);
         CreatePage3FrameRateAdvisory(unlockFpsItem, __instance);
 
-        // Page 4: read-only list of hidden controls and gestures
+        // Page 4: match recording, replay files, and local data storage
+        ClientOptionItem.CreateToggle(TranslationStrings.MatchHistory_Record, BAUConfigs.MatchHistory, 4, __instance, MatchRecorder.OnConfigToggled);
+        ClientOptionItem.CreateToggle(TranslationStrings.MatchHistory_RecordVideo, BAUConfigs.MatchVideoReplay, 4, __instance, MatchVideoRecorder.OnConfigToggled);
+        ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_CompressSettingFiles, BAUConfigs.CompressSettingFiles, 4, __instance, ConvertAllSettingFiles);
+
+        // Page 5: read-only list of hidden controls and gestures
         GestureHelpPage.Create(__instance);
+
+        CreatePageHeaders(__instance);
 
         // Button options (no toggle)
         if (!BAUPlugin.ModInfo.Starlight)
@@ -203,6 +207,34 @@ internal static class OptionsMenuBehaviourPatch
                     $"Unlock FPS active: target {decision.TargetFps} FPS (display {decision.DetectedRefreshHz}Hz).",
                     "Performance");
                 break;
+        }
+    }
+
+    private static void CreatePageHeaders(OptionsMenuBehaviour menu)
+    {
+        CreatePageHeader(menu, 1, TranslationStrings.BetterOption_PageInterface);
+        CreatePageHeader(menu, 2, TranslationStrings.BetterOption_PageMap);
+        CreatePageHeader(menu, 3, TranslationStrings.BetterOption_PagePerformance);
+        CreatePageHeader(menu, 4, TranslationStrings.BetterOption_PageHistory);
+    }
+
+    private static void CreatePageHeader(OptionsMenuBehaviour menu, int pageNumber, TranslationStrings.TranslationString title)
+    {
+        var page = ClientOptionItem.GetOrCreatePage(pageNumber, menu, doNotCreate: true);
+        if (page == null || menu.DisableMouseMovement == null)
+            return;
+
+        var label = OptionsPageWidgets.CreateText(
+            page.transform,
+            menu.DisableMouseMovement,
+            $"Page{pageNumber}Header_TMP",
+            new Vector3(0f, 2.32f, -6f),
+            new Vector2(4.8f, 0.42f),
+            1.08f,
+            TextAlignmentOptions.Center);
+        if (label != null)
+        {
+            label.text = $"<color=#ffffbe><b>{title.LocalizedString}</b></color>";
         }
     }
 

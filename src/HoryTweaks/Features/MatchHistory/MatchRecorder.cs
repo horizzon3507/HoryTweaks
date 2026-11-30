@@ -220,7 +220,7 @@ internal static class MatchRecorder
                 [.. events],
                 [.. frames]);
 
-            MatchHistoryStore.Save(record);
+            Task.Run(() => MatchHistoryStore.Save(record));
             MatchVideoRecorder.Finish();
         }
         catch (Exception ex)

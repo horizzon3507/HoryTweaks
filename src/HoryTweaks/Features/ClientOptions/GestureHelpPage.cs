@@ -13,7 +13,7 @@ namespace HoryTweaks.Features.ClientOptions;
 /// </summary>
 internal static class GestureHelpPage
 {
-    private const int Page = 4;
+    private const int Page = 5;
 
     internal static void Create(OptionsMenuBehaviour optionsMenu)
     {

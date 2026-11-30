@@ -92,7 +92,7 @@ internal static class Translator
                 return showInvalid ? $"<INVALID:{nameToFind}> (vanillaStr)" : nameToFind;
             }
         }
-        var langId = TranslationController.InstanceExists ? TranslationController.Instance.currentLanguage.languageID : SupportedLangs.English;
+        var langId = LanguageSelection.GetGameLanguageId();
         if (useConsoleLanguage) langId = SupportedLangs.English;
         if (BAUConfigs.ForceOwnLanguage.Value) langId = LanguageSelection.GetUserSystemLanguage();
         if (!_loggedActiveLanguage && TranslationController.InstanceExists && !useConsoleLanguage)

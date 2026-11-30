@@ -218,11 +218,8 @@ internal static class NetworkManager
             return;
         }
 
-        if (ContainsSpawnMessage(parentReader))
-        {
-            HandleGameDataOrderedLegacy(parentReader);
-            return;
-        }
+        List<(MessageReader Reader, int MessageNumber)>? orderedMessages = null;
+        bool batchDispatched = false;
 
         try
         {
@@ -249,7 +246,16 @@ internal static class NetworkManager
                         }
                     }
 
-                    DispatchGameDataMessage(client, parentReader, subMessageStart, messageReader, currentMessageNumber);
+                    bool isSpawn = messageReader.Tag == (byte)GameDataTypes.SpawnFlag;
+                    if (orderedMessages == null && !isSpawn)
+                    {
+                        DispatchGameDataMessage(client, parentReader, subMessageStart, messageReader, currentMessageNumber);
+                    }
+                    else
+                    {
+                        orderedMessages ??= new List<(MessageReader Reader, int MessageNumber)>(4);
+                        orderedMessages.Add((CloneSubMessage(parentReader, subMessageStart), currentMessageNumber));
+                    }
                 }
                 catch (Exception ex)
                 {
@@ -260,91 +266,26 @@ internal static class NetworkManager
                     messageReader.Recycle();
                 }
             }
-        }
-        finally
-        {
-            parentReader.Recycle();
-        }
-    }
 
-
-    private static bool ContainsSpawnMessage(MessageReader parentReader)
-    {
-        MessageReader probe = MessageReader.Get(parentReader);
-        try
-        {
-            while (probe.Position < probe.Length)
+            if (orderedMessages != null)
             {
-                MessageReader message = probe.ReadMessage();
-                try
-                {
-                    if (message.Tag == (byte)GameDataTypes.SpawnFlag)
-                        return true;
-                }
-                finally
-                {
-                    message.Recycle();
-                }
+                client.StartCoroutine(HandleGameDataBatchOrdered(client, orderedMessages));
+                batchDispatched = true;
             }
-
-            return false;
-        }
-        finally
-        {
-            probe.Recycle();
-        }
-    }
-
-    /// <summary>
-    /// Spawn packets establish the object graph that later Data/RPC packets in the same batch reference.
-    /// They therefore use the original ordered coroutine dispatcher; the zero-copy fast path is only
-    /// safe for batches that cannot create new net objects.
-    /// </summary>
-    private static void HandleGameDataOrderedLegacy(MessageReader parentReader)
-    {
-        var client = InnerNetClient;
-        if (client == null)
-        {
-            parentReader.Recycle();
-            return;
-        }
-
-        var messages = new List<(MessageReader Reader, int MessageNumber)>();
-        bool dispatched = false;
-        try
-        {
-            while (parentReader.Position < parentReader.Length)
-            {
-                MessageReader messageReader = parentReader.ReadMessageAsNewBuffer();
-                int currentMessageNumber = client.msgNum++;
-                MessageReader tagView = MessageReader.Get(messageReader);
-                try
-                {
-                    RPCHandler.HandleRPC(parentReader.Tag, null, tagView, HandlerFlag.HandleGameDataTag);
-                }
-                finally
-                {
-                    tagView.Recycle();
-                }
-
-                messages.Add((messageReader, currentMessageNumber));
-            }
-
-            client.StartCoroutine(HandleGameDataBatchOrdered(client, messages));
-            dispatched = true;
         }
         finally
         {
             parentReader.Recycle();
-            if (!dispatched)
+            if (!batchDispatched && orderedMessages != null)
             {
-                foreach ((MessageReader reader, _) in messages)
+                foreach ((MessageReader reader, _) in orderedMessages)
                 {
                     reader.Recycle();
                 }
             }
         }
     }
+
 
     private static IEnumerator HandleGameDataBatchOrdered(
         InnerNetClient client,

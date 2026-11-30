@@ -4,6 +4,7 @@ using HoryTweaks.Utilities;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using HoryTweaks.Infrastructure.Configuration;
+using HoryTweaks.Features.MatchHistory.Video;
 
 namespace HoryTweaks.Localization;
 
@@ -64,10 +65,17 @@ internal static class LanguageSelection
     internal static SupportedLangs GetTargetLanguageId(bool useConsoleLanguage = false)
     {
         if (useConsoleLanguage) return SupportedLangs.English;
-        if (BAUConfigs.ForceOwnLanguage.Value) return GetUserSystemLanguage();
+        if (ShouldForceSystemLanguage()) return GetUserSystemLanguage();
 
         return GetGameLanguageId();
     }
+
+    /// <summary>
+    /// The system locale exposed to the Windows executable under Wine/Proton often does not match
+    /// the Linux desktop locale, so trusting it can force English over the language picked in game.
+    /// </summary>
+    internal static bool ShouldForceSystemLanguage() =>
+        BAUConfigs.ForceOwnLanguage.Value && !NativePlatform.IsWineOrProton();
 
     /// <summary>
     /// Gets the language selected in Among Us settings. This is the same language used for

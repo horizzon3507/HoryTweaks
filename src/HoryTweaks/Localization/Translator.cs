@@ -94,11 +94,11 @@ internal static class Translator
         }
         var langId = LanguageSelection.GetGameLanguageId();
         if (useConsoleLanguage) langId = SupportedLangs.English;
-        if (BAUConfigs.ForceOwnLanguage.Value) langId = LanguageSelection.GetUserSystemLanguage();
+        if (LanguageSelection.ShouldForceSystemLanguage()) langId = LanguageSelection.GetUserSystemLanguage();
         if (!_loggedActiveLanguage && TranslationController.InstanceExists && !useConsoleLanguage)
         {
             _loggedActiveLanguage = true;
-            BAUPlugin.Logger.Log($"Active language: {langId} ({(int)langId}), forced by system language: {BAUConfigs.ForceOwnLanguage.Value}", "Translator");
+            BAUPlugin.Logger.Log($"Active language: {langId} ({(int)langId}), forced by system language: {LanguageSelection.ShouldForceSystemLanguage()}, configured override: {BAUConfigs.ForceOwnLanguage.Value}", "Translator");
         }
         string str = GetString(translationString, langId, showInvalid);
         if (formatting != null)

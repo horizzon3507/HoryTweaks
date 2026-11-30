@@ -46,7 +46,9 @@ internal sealed class MatchVideoCaptureBehaviour : MonoBehaviour
     private long _lastSubmittedSequence;
     private bool _wasCapturing;
     private bool _loggedAvailability;
+    private bool _loggedFirstReadbackError;
     private int _consecutiveReadbackErrors;
+    private int _scaledGraphicsFormat = (int)GraphicsFormat.R8G8B8A8_UNorm;
 
     internal static void EnsureRunning()
     {
@@ -96,6 +98,7 @@ internal sealed class MatchVideoCaptureBehaviour : MonoBehaviour
             {
                 _wasCapturing = false;
                 _loggedAvailability = false;
+                _loggedFirstReadbackError = false;
                 _consecutiveReadbackErrors = 0;
                 _nextCaptureSequence = 0;
                 _lastSubmittedSequence = 0;
@@ -145,6 +148,15 @@ internal sealed class MatchVideoCaptureBehaviour : MonoBehaviour
                 _slots[i].Active = false;
                 _slots[i].ScheduleWorkMs = 0;
                 _consecutiveReadbackErrors++;
+                if (!_loggedFirstReadbackError)
+                {
+                    _loggedFirstReadbackError = true;
+                    var diagRequest = request;
+                    BAUPlugin.Logger.Warning(
+                        $"AsyncGPUReadback request errored ({NativeAsyncGpuReadback.DescribeRequest(ref diagRequest)}, rtFormat={_scaledGraphicsFormat}).",
+                        LogTag);
+                }
+
                 _workWatch.Stop();
                 FeedScheduler(erroredWorkMs + _workWatch.Elapsed.TotalMilliseconds, frameDelta, nowSec);
 
@@ -304,7 +316,7 @@ internal sealed class MatchVideoCaptureBehaviour : MonoBehaviour
         ScreenCapture.CaptureScreenshotIntoRenderTexture(_fullRt);
         Graphics.Blit(_fullRt, scaled);
 
-        if (!NativeAsyncGpuReadback.TryRequestRgba32(scaled, out var request))
+        if (!NativeAsyncGpuReadback.TryRequestRgba32(scaled, _scaledGraphicsFormat, out var request))
         {
             BAUPlugin.Logger.Warning("AsyncGPUReadback request failed; stopping POV video capture to protect game FPS.", LogTag);
             MatchVideoRecorder.StopForPerformance("AsyncGPUReadback request failed", keepViableVideo: true);
@@ -368,6 +380,7 @@ internal sealed class MatchVideoCaptureBehaviour : MonoBehaviour
                 filterMode = FilterMode.Bilinear
             };
             _scaledRts[i]!.Create();
+            _scaledGraphicsFormat = (int)_scaledRts[i]!.graphicsFormat;
         }
     }
 

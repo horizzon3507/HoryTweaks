@@ -156,7 +156,7 @@ internal static class NativeAsyncGpuReadback
     /// <summary>
     /// Queues an asynchronous RGBA32 readback of <paramref name="texture"/>'s first mip level.
     /// </summary>
-    internal static bool TryRequestRgba32(Texture texture, out NativeAsyncGpuReadbackRequest request)
+    internal static bool TryRequestRgba32(Texture texture, int dstGraphicsFormat, out NativeAsyncGpuReadbackRequest request)
     {
         request = default;
         if (!IsAvailable || texture == null)
@@ -167,7 +167,7 @@ internal static class NativeAsyncGpuReadback
             IntPtr ptr = IL2CPP.Il2CppObjectBaseToPtrNotNull(texture);
             if (_requestTexture2 != null)
             {
-                _requestTexture2(ptr, 0, GraphicsFormatR8G8B8A8UNorm, IntPtr.Zero, out request);
+                _requestTexture2(ptr, 0, dstGraphicsFormat, IntPtr.Zero, out request);
             }
             else
             {
@@ -197,6 +197,24 @@ internal static class NativeAsyncGpuReadback
     internal static bool HasError(ref NativeAsyncGpuReadbackRequest req)
     {
         return _hasError != null && _hasError(ref req);
+    }
+
+    /// <summary>
+    /// Best-effort diagnostic snapshot of a native request. Only safe because the pointer was already
+    /// validated non-zero at submit time; used once per capture to diagnose GPU-side errors.
+    /// </summary>
+    internal static string DescribeRequest(ref NativeAsyncGpuReadbackRequest req)
+    {
+        try
+        {
+            return $"ptr=0x{req.Ptr.ToInt64():x}, version={req.Version}, width={_getWidth?.Invoke(ref req)}, " +
+                   $"height={_getHeight?.Invoke(ref req)}, layerSize={_getLayerDataSize?.Invoke(ref req)}, " +
+                   $"done={_isDone?.Invoke(ref req)}, error={_hasError?.Invoke(ref req)}";
+        }
+        catch (Exception ex)
+        {
+            return $"describe failed: {ex.GetType().Name}";
+        }
     }
 
     /// <summary>

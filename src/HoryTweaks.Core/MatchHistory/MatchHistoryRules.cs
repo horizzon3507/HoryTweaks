@@ -21,6 +21,17 @@ internal static class MatchHistoryRules
     internal const int MaxEvents = 5000;
 
     /// <summary>
+    /// Matches abandoned before this much gameplay are too short to be worth saving.
+    /// </summary>
+    internal const int MinPartialSaveMs = 30_000;
+
+    /// <summary>
+    /// Sentinel persisted in <c>gameOverReason</c> for matches saved before any end condition.
+    /// Negative so it can never collide with a real <c>GameOverReason</c> value.
+    /// </summary>
+    internal const int PartialGameOverReason = -1;
+
+    /// <summary>
     /// Determines whether saved matches may be read or shown. Denied during a match and without a client.
     /// </summary>
     internal static bool CanView(ClientGameState? state)

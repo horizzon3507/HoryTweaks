@@ -9,6 +9,7 @@ using System.Text;
 using TMPro;
 using UnityEngine;
 using HoryTweaks.Core.Formatting;
+using HoryTweaks.Core.MatchHistory;
 using HoryTweaks.Game;
 using HoryTweaks.Localization;
 using HoryTweaks.Game.Players;
@@ -288,6 +289,12 @@ internal static class GameSummaryPatch
                 TranslationStrings.Game_Summary_Seekers.LocalizedString,
                 TranslationStrings.Game_Summary_Result_NoSurvivors.LocalizedString,
                 Colors.ImpostorRed.ColorToHex()
+            ),
+
+            (GameOverReason)MatchHistoryRules.PartialGameOverReason => (
+                TranslationStrings.MatchHistory_Incomplete.LocalizedString,
+                TranslationStrings.MatchHistory_IncompleteReason.LocalizedString,
+                "#9a9a9a"
             ),
 
             // Fallback for unknown win conditions

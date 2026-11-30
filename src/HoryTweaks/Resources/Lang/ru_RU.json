@@ -345,5 +345,7 @@
   "Performance.Warning.FrameHitch": "Фриз кадра ({0}ms)",
   "Performance.Warning.VSyncConflict": "В настройках видео включён VSync — разблокировка FPS ограничена VSync.",
   "Performance.Warning.FpsClamped": "Разблокировка FPS ограничена {0} FPS для стабильности сети и CPU.",
-  "Shell.OpenFailed": "Не удалось открыть файл или папку"
+  "Shell.OpenFailed": "Не удалось открыть файл или папку",
+  "MatchHistory.Incomplete": "Незавершённый",
+  "MatchHistory.IncompleteReason": "матч покинут до завершения"
 }

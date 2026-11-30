@@ -345,5 +345,7 @@
   "Performance.Warning.FrameHitch": "Frame-hapering ({0}ms)",
   "Performance.Warning.VSyncConflict": "VSync is ingeschakeld bij Video — FPS ontgrendelen wordt begrensd door VSync.",
   "Performance.Warning.FpsClamped": "FPS ontgrendelen begrensd op {0} FPS voor netwerk- en CPU-stabiliteit.",
-  "Shell.OpenFailed": "Kon het bestand of de map niet openen"
+  "Shell.OpenFailed": "Kon het bestand of de map niet openen",
+  "MatchHistory.Incomplete": "Onvolledig",
+  "MatchHistory.IncompleteReason": "potje vroegtijdig verlaten"
 }

@@ -361,7 +361,10 @@ internal static class MatchHistoryMenu
         return string.Join(" · ",
             match.StartedUtc.ToLocalTime().ToString("dd/MM HH:mm"),
             MapName(match.MapId),
-            match.HideAndSeek ? ModeName() : match.LocalWon ? TranslationStrings.MatchHistory_Win.LocalizedString : TranslationStrings.MatchHistory_Loss.LocalizedString,
+            match.HideAndSeek ? ModeName()
+                : match.GameOverReason == MatchHistoryRules.PartialGameOverReason ? TranslationStrings.MatchHistory_Incomplete.LocalizedString
+                : match.LocalWon ? TranslationStrings.MatchHistory_Win.LocalizedString
+                : TranslationStrings.MatchHistory_Loss.LocalizedString,
             FormatTime(match.DurationMs));
     }
 

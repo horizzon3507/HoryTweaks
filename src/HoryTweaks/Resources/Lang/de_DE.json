@@ -345,5 +345,7 @@
   "Performance.Warning.FrameHitch": "Frame-Ruckler ({0}ms)",
   "Performance.Warning.VSyncConflict": "VSync ist in den Videoeinstellungen aktiv — FPS-Freigabe wird von VSync begrenzt.",
   "Performance.Warning.FpsClamped": "FPS-Freigabe auf {0} FPS für Netzwerk- und CPU-Stabilität begrenzt.",
-  "Shell.OpenFailed": "Datei oder Ordner konnte nicht geöffnet werden"
+  "Shell.OpenFailed": "Datei oder Ordner konnte nicht geöffnet werden",
+  "MatchHistory.Incomplete": "Unvollständig",
+  "MatchHistory.IncompleteReason": "Spiel vorzeitig verlassen"
 }

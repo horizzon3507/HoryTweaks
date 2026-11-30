@@ -345,5 +345,7 @@
   "Performance.Warning.FrameHitch": "Tirón de fotograma ({0}ms)",
   "Performance.Warning.VSyncConflict": "VSync está activado en Vídeo — Desbloquear FPS queda limitado por VSync.",
   "Performance.Warning.FpsClamped": "Desbloquear FPS limitado a {0} FPS para estabilidad de red y CPU.",
-  "Shell.OpenFailed": "No se pudo abrir el archivo o la carpeta"
+  "Shell.OpenFailed": "No se pudo abrir el archivo o la carpeta",
+  "MatchHistory.Incomplete": "Incompleta",
+  "MatchHistory.IncompleteReason": "partida abandonada antes de terminar"
 }

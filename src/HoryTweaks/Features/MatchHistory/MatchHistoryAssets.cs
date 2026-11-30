@@ -348,7 +348,12 @@ internal static class MatchHistoryAssets
         bodyMaterialNextSearch = Time.unscaledTime + SearchRetrySeconds;
         try
         {
-            bodyMaterial = AmongUsClient.Instance?.PlayerPrefab?.cosmetics?.currentBodySprite.BodySprite?.sharedMaterial;
+            // The prefab chain is full of Unity-engine-null objects outside of matches; those are
+            // expected, so probing stays quiet instead of spamming errors after every disconnect.
+            var prefab = AmongUsClient.Instance?.PlayerPrefab;
+            var cosmetics = prefab != null ? prefab.cosmetics : null;
+            var bodySprite = cosmetics != null ? cosmetics.currentBodySprite : null;
+            bodyMaterial = bodySprite != null && bodySprite.BodySprite != null ? bodySprite.BodySprite.sharedMaterial : null;
         }
         catch (Exception ex)
         {

@@ -65,7 +65,14 @@ internal static class MatchRecorder
             // Ended: wait for EndGameManager to call Finish. Anything else means the match was abandoned.
             if (state != ClientGameState.Ended)
             {
-                Discard(keepViableVideo: true);
+                if (IsViablePartial())
+                {
+                    FinishInternal(partial: true);
+                }
+                else
+                {
+                    Discard(keepViableVideo: true);
+                }
             }
 
             return;
@@ -151,12 +158,25 @@ internal static class MatchRecorder
     /// </summary>
     internal static void Finish()
     {
+        FinishInternal(partial: false);
+    }
+
+    /// <summary>
+    /// A recording is worth saving mid-exit once the match ran long enough to contain real gameplay.
+    /// </summary>
+    private static bool IsViablePartial()
+    {
+        return recording && frames.Count > 0 && ElapsedMs >= MatchHistoryRules.MinPartialSaveMs;
+    }
+
+    private static void FinishInternal(bool partial)
+    {
         if (!recording)
             return;
 
         try
         {
-            var winners = EndGameResult.CachedWinners != null ? EndGameResult.CachedWinners.ToArray() : Array.Empty<CachedPlayerData>();
+            var winners = !partial && EndGameResult.CachedWinners != null ? EndGameResult.CachedWinners.ToArray() : Array.Empty<CachedPlayerData>();
             var localPlayer = PlayerControl.LocalPlayer;
             var players = new List<MatchPlayer>();
             var allPlayers = GameData.Instance != null ? GameData.Instance.AllPlayers.ToArray() : Array.Empty<NetworkedPlayerInfo>();
@@ -214,14 +234,21 @@ internal static class MatchRecorder
                 mapScale,
                 mapFlipX,
                 hideAndSeek,
-                (int)EndGameResult.CachedGameOverReason,
-                winners.Any(w => w.IsYou),
+                partial ? MatchHistoryRules.PartialGameOverReason : (int)EndGameResult.CachedGameOverReason,
+                !partial && winners.Any(w => w.IsYou),
                 players,
                 [.. events],
                 [.. frames]);
 
             Task.Run(() => MatchHistoryStore.Save(record));
-            MatchVideoRecorder.Finish();
+            if (partial)
+            {
+                MatchVideoRecorder.FinishIfViable();
+            }
+            else
+            {
+                MatchVideoRecorder.Finish();
+            }
         }
         catch (Exception ex)
         {

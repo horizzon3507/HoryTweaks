@@ -182,18 +182,7 @@ internal static class ChatPatch
             _lastThemeControllerPtr = ptr;
             _lastDarkModeApplied = darkMode;
 
-            if (darkMode)
-            {
-                __instance.freeChatField.background.color = new Color32(40, 40, 40, byte.MaxValue);
-                __instance.freeChatField.textArea.compoText.Color(Color.white);
-                __instance.freeChatField.textArea.outputText.color = Color.white;
-            }
-            else
-            {
-                __instance.freeChatField.background.color = new Color32(255, 255, 255, byte.MaxValue);
-                __instance.freeChatField.textArea.compoText.Color(Color.black);
-                __instance.freeChatField.textArea.outputText.color = Color.black;
-            }
+            ApplyFreeChatInputTheme(__instance.freeChatField, darkMode);
         }
 
         // Ctrl+x to cut text to clipboard
@@ -317,6 +306,51 @@ internal static class ChatPatch
     private static void ChatController_GetPooledBubble_Postfix(ChatBubble __result)
     {
         SetChatPoolTheme(__result);
+    }
+
+    private static void ApplyFreeChatInputTheme(FreeChatInputField freeChatField, bool darkMode)
+    {
+        if (freeChatField == null)
+            return;
+
+        Color32 background = darkMode ? new Color32(40, 40, 40, byte.MaxValue) : new Color32(255, 255, 255, byte.MaxValue);
+        Color text = darkMode ? Color.white : Color.black;
+        Color placeholder = darkMode ? new Color(0.68f, 0.68f, 0.68f, 1f) : new Color(0.35f, 0.35f, 0.35f, 1f);
+
+        if (freeChatField.background != null)
+        {
+            freeChatField.background.color = background;
+        }
+
+        TextBoxTMP textArea = freeChatField.textArea;
+        if (textArea == null)
+            return;
+
+        textArea.colorBackground = background;
+        if (textArea.Background != null)
+        {
+            textArea.Background.color = background;
+        }
+
+        if (textArea.outputText != null)
+        {
+            textArea.outputText.color = text;
+        }
+
+        if (textArea.placeholderText != null)
+        {
+            textArea.placeholderText.color = placeholder;
+        }
+
+        if (textArea.Pipe != null)
+        {
+            textArea.Pipe.material.color = text;
+        }
+
+        if (textArea.sendButtonGlyph != null)
+        {
+            textArea.sendButtonGlyph.color = darkMode ? new Color(0.75f, 0.75f, 0.75f, 1f) : Color.white;
+        }
     }
 
     internal static void SetChatTheme()

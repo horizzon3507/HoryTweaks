@@ -3,6 +3,7 @@ using HoryTweaks.Modules.Support;
 using HarmonyLib;
 using UnityEngine;
 using HoryTweaks.Infrastructure.UnityInterop;
+using HoryTweaks.Infrastructure.Configuration;
 
 namespace HoryTweaks.Features.Menu;
 
@@ -43,6 +44,12 @@ internal static class SplashIntroPatch
         if (BAUModdedSupportFlags.HasFlag(BAUModdedSupportFlags.Disable_CustomSplashIntro))
             return true;
 
+        if (BAUConfigs.SkipIntro.Value)
+        {
+            FinishLoadingWhenReady(__instance);
+            return false;
+        }
+
         if (Skip)
         {
             CheckIfDone(__instance);
@@ -65,6 +72,17 @@ internal static class SplashIntroPatch
 
         CheckIfDone(__instance);
         return false;
+    }
+
+    private static void FinishLoadingWhenReady(SplashManager instance)
+    {
+        if (!instance.doneLoadingRefdata || instance.startedSceneLoad)
+            return;
+
+        IsReallyDoneLoading = true;
+        instance.sceneChanger.AllowFinishLoadingScene();
+        instance.startedSceneLoad = true;
+        instance.loadingObject.SetActive(true);
     }
 
     private static void HandleAudioDestruction(SplashManager __instance)

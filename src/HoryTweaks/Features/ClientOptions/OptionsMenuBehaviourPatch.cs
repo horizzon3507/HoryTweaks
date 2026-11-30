@@ -76,13 +76,13 @@ internal static class OptionsMenuBehaviourPatch
         ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_ScrollZoom, BAUConfigs.ScrollZoom, 2, __instance);
 
         // Page 3: performance, connection and files
-        var unlockFpsItem = ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_UnlockFPS, BAUConfigs.UnlockFPS, 3, __instance, () => UpdateFrameRate(notifyPlayer: true));
-        ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_ShowFPS, BAUConfigs.ShowFPS, 3, __instance);
+        ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_SkipIntro, BAUConfigs.SkipIntro, 3, __instance);
+        var showFpsItem = ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_ShowFPS, BAUConfigs.ShowFPS, 3, __instance);
         ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_NetworkOptimization, BAUConfigs.NetworkOptimization, 3, __instance, ConnectionResiliencePatch.ApplyToActiveClient);
         ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_SendBetterRpc, BAUConfigs.SendBetterRpc, 3, __instance, SendBetterRpcAction);
         ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_HideConsole, BAUConfigs.HideConsole, 3, __instance);
         ClientOptionItem.CreateToggle(TranslationStrings.Rejoin_AutoRejoin, BAUConfigs.AutoRejoin, 3, __instance);
-        CreatePage3FrameRateAdvisory(unlockFpsItem, __instance);
+        CreatePage3FrameRateAdvisory(showFpsItem, __instance);
 
         // Page 4: match recording, replay files, and local data storage
         ClientOptionItem.CreateToggle(TranslationStrings.MatchHistory_Record, BAUConfigs.MatchHistory, 4, __instance, MatchRecorder.OnConfigToggled);
@@ -154,7 +154,7 @@ internal static class OptionsMenuBehaviourPatch
     /// </summary>
     internal static FrameRateDecision GetCurrentFrameRateDecision()
     {
-        var decision = FrameRatePolicy.Compute(BAUConfigs.UnlockFPS.Value, DetectMonitorRefreshRateHz(), IsGameVSyncEnabled());
+        var decision = FrameRatePolicy.Compute(BAUConfigs.UnlockFPSEnabled, DetectMonitorRefreshRateHz(), IsGameVSyncEnabled());
         LastFrameRateDecision = decision;
         return decision;
     }
@@ -168,7 +168,7 @@ internal static class OptionsMenuBehaviourPatch
         Application.targetFrameRate = decision.TargetFps;
         RefreshFrameRateAdvisory(decision);
 
-        if (!BAUConfigs.UnlockFPS.Value)
+        if (!BAUConfigs.UnlockFPSEnabled)
         {
             BAUPlugin.Logger.Log($"Frame rate locked at {decision.TargetFps} FPS.", "Performance");
             return;

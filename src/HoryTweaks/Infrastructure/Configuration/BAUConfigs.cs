@@ -50,9 +50,22 @@ internal static class BAUConfigs
     internal static BAUConfigEntry<bool> DisableLobbyTheme { get; } = new("Better Options", "DisableLobbyTheme", true);
 
     /// <summary>
-    /// Gets the configuration entry for unlock FPS setting.
+    /// Legacy unlock FPS setting. Kept so existing config files remain readable; the runtime feature
+    /// is controlled only by the hidden feature flag below.
     /// </summary>
     internal static BAUConfigEntry<bool> UnlockFPS { get; } = new("Better Options", "UnlockFPS", false);
+
+    /// <summary>
+    /// Hidden experimental feature flag for unlock FPS. Not exposed in the in-game options UI.
+    /// </summary>
+    internal static BAUConfigEntry<bool> UnlockFPSFeatureFlag { get; } = new("Feature Flags", "UnlockFPS", false);
+
+    internal static bool UnlockFPSEnabled => UnlockFPSFeatureFlag.Value;
+
+    /// <summary>
+    /// Gets the configuration entry for skipping the startup splash intro once loading is ready.
+    /// </summary>
+    internal static BAUConfigEntry<bool> SkipIntro { get; } = new("Better Options", "SkipIntro", true);
 
     /// <summary>
     /// Gets the configuration entry for show FPS setting.
@@ -147,7 +160,7 @@ internal static class BAUConfigs
         BAUModdedSupportEvents.OnBAUConfigEntriesLoadedEvent.InvokeAll([
             SendBetterRpc, BetterNotifications,
             ForceOwnLanguage, ChatDarkMode, HideConsole, LobbyPlayerInfo,
-            LessInfo, DisableLobbyTheme, UnlockFPS, ShowFPS,
+            LessInfo, DisableLobbyTheme, UnlockFPS, UnlockFPSFeatureFlag, SkipIntro, ShowFPS,
             MinimapIcons, BetterMinimapColors, VentColorGroups,
             BetterColorblindText, ColorblindTextOnTop, CompressSettingFiles,
             ScrollZoom, CommandPrefix,

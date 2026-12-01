@@ -12,27 +12,40 @@ public class MatchHistoryRetentionTests
         return [.. Enumerable.Range(0, count).Select(i => MatchHistoryRetention.FileNameFor(Start.AddMinutes(i)))];
     }
 
+    private static List<(string FileName, long SizeBytes)> Files(int count, long sizeBytes = 1)
+    {
+        return [.. Names(count).Select(name => (name, sizeBytes))];
+    }
+
+    [Fact]
+    public void Retention_defaults_are_100_matches_or_512_mib()
+    {
+        Assert.Equal(100, MatchHistoryRetention.MaxMatches);
+        Assert.Equal(512L * 1024 * 1024, MatchHistoryRetention.MaxTotalBytes);
+    }
+
     [Fact]
     public void SelectForDeletion_keeps_the_newest_and_returns_the_oldest()
     {
-        var names = Names(30);
-        var shuffled = names.OrderBy(_ => Guid.NewGuid()).ToList();
+        var files = Files(MatchHistoryRetention.MaxMatches + 5);
+        var shuffled = files.OrderBy(_ => Guid.NewGuid()).ToList();
 
         var deleted = MatchHistoryRetention.SelectForDeletion(shuffled);
 
-        Assert.Equal(names.Take(5).OrderBy(n => n, StringComparer.Ordinal), deleted.OrderBy(n => n, StringComparer.Ordinal));
+        var expected = files.Take(5).Select(f => f.FileName).Reverse().ToList();
+        Assert.Equal(expected.OrderBy(n => n, StringComparer.Ordinal), deleted.OrderBy(n => n, StringComparer.Ordinal));
     }
 
     [Fact]
     public void Foreign_files_are_never_selected_or_counted()
     {
-        var names = Names(MatchHistoryRetention.MaxMatches);
-        names.Add("notes.txt");
-        names.Add("match-bad.htmatch");
-        names.Add(MatchHistoryRetention.FileNameFor(Start) + ".tmp");
+        var files = Files(MatchHistoryRetention.MaxMatches);
+        files.Add(("notes.txt", 10L));
+        files.Add(("match-bad.htmatch", 10L));
+        files.Add((MatchHistoryRetention.FileNameFor(Start) + ".tmp", 10L));
 
-        Assert.Empty(MatchHistoryRetention.SelectForDeletion(names));
-        Assert.Equal(MatchHistoryRetention.MaxMatches, MatchHistoryRetention.NewestFirst(names).Count);
+        Assert.Empty(MatchHistoryRetention.SelectForDeletion(files));
+        Assert.Equal(MatchHistoryRetention.MaxMatches, MatchHistoryRetention.NewestFirst(files.Select(f => f.FileName)).Count);
     }
 
     [Fact]
@@ -76,27 +89,77 @@ public class MatchHistoryRetentionTests
     [Fact]
     public void SelectForDeletion_returns_the_oldest_matches_newest_first()
     {
-        var names = Names(MatchHistoryRetention.MaxMatches + 5);
+        var files = Files(MatchHistoryRetention.MaxMatches + 5);
 
-        var deleted = MatchHistoryRetention.SelectForDeletion(names);
+        var deleted = MatchHistoryRetention.SelectForDeletion(files);
 
-        Assert.Equal(names.Take(5).Reverse(), deleted);
+        Assert.Equal(files.Take(5).Select(f => f.FileName).Reverse(), deleted);
     }
 
     [Fact]
-    public void SelectForDeletion_honours_a_custom_keep()
+    public void SelectForDeletion_honours_a_custom_count_limit()
     {
-        var names = Names(5);
+        var files = Files(5);
 
-        Assert.Equal([names[2], names[1], names[0]], MatchHistoryRetention.SelectForDeletion(names, keep: 2));
+        Assert.Equal(
+            [files[2].FileName, files[1].FileName, files[0].FileName],
+            MatchHistoryRetention.SelectForDeletion(files, maxMatches: 2));
     }
 
     [Fact]
-    public void SelectForDeletion_returns_empty_when_the_limit_is_not_exceeded()
+    public void SelectForDeletion_enforces_the_total_byte_cap_newest_first()
     {
-        Assert.Empty(MatchHistoryRetention.SelectForDeletion(Names(MatchHistoryRetention.MaxMatches)));
+        const long size = 150L * 1024 * 1024;
+        var files = Files(6, size);
+
+        var deleted = MatchHistoryRetention.SelectForDeletion(files, maxMatches: 100, maxTotalBytes: 512L * 1024 * 1024);
+
+        Assert.Equal([files[2].FileName, files[1].FileName, files[0].FileName], deleted);
+    }
+
+    [Fact]
+    public void SelectForDeletion_keeps_files_that_exactly_fill_the_byte_cap()
+    {
+        const long size = 256L * 1024 * 1024;
+        var files = Files(2, size);
+
+        Assert.Empty(MatchHistoryRetention.SelectForDeletion(files, maxMatches: 100, maxTotalBytes: 512L * 1024 * 1024));
+    }
+
+    [Fact]
+    public void SelectForDeletion_keeps_the_newest_match_even_when_it_exceeds_the_byte_cap()
+    {
+        var files = Files(2, 600L * 1024 * 1024);
+
+        var deleted = MatchHistoryRetention.SelectForDeletion(files, maxMatches: 100, maxTotalBytes: 512L * 1024 * 1024);
+
+        Assert.Equal([files[0].FileName], deleted);
+    }
+
+    [Fact]
+    public void SelectForDeletion_treats_negative_sizes_as_zero()
+    {
+        var files = Files(2, -100);
+
+        Assert.Empty(MatchHistoryRetention.SelectForDeletion(files, maxMatches: 2, maxTotalBytes: 1));
+    }
+
+    [Fact]
+    public void SelectForDeletion_returns_empty_when_the_limits_are_not_exceeded()
+    {
+        Assert.Empty(MatchHistoryRetention.SelectForDeletion(Files(MatchHistoryRetention.MaxMatches)));
         Assert.Empty(MatchHistoryRetention.SelectForDeletion([]));
         Assert.Empty(MatchHistoryRetention.NewestFirst([]));
+    }
+
+    [Fact]
+    public void SelectForDeletion_deletes_every_match_when_count_limit_is_zero()
+    {
+        var files = Files(3);
+
+        Assert.Equal(
+            [files[2].FileName, files[1].FileName, files[0].FileName],
+            MatchHistoryRetention.SelectForDeletion(files, maxMatches: 0));
     }
 
     [Fact]

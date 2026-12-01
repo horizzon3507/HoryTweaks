@@ -46,7 +46,7 @@ internal static class BetterDataManager
         /// <summary>
         /// Directory for saved match history recordings.
         /// </summary>
-        internal static readonly string matchHistoryFolderPath = Path.Combine(fileFolderPath, $"MatchHistory");
+        internal static string matchHistoryFolderPath => HoryTweaks.Features.MatchHistory.MatchHistoryStore.FolderPath;
     }
 
     /// <summary>

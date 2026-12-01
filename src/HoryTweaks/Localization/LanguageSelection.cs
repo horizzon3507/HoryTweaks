@@ -4,7 +4,7 @@ using HoryTweaks.Utilities;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using HoryTweaks.Infrastructure.Configuration;
-using HoryTweaks.Features.MatchHistory.Video;
+using HoryTweaks.Features.VideoExport;
 
 namespace HoryTweaks.Localization;
 
@@ -75,7 +75,7 @@ internal static class LanguageSelection
     /// the Linux desktop locale, so trusting it can force English over the language picked in game.
     /// </summary>
     internal static bool ShouldForceSystemLanguage() =>
-        BAUConfigs.ForceOwnLanguage.Value && !NativePlatform.IsWineOrProton();
+        BAUConfigs.ForceOwnLanguage.Value && !VideoExportPlatform.IsWineOrProton();
 
     /// <summary>
     /// Gets the language selected in Among Us settings. This is the same language used for

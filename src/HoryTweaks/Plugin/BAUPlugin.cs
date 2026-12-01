@@ -17,8 +17,8 @@ using UnityEngine.SceneManagement;
 using HoryTweaks.Infrastructure.Logging;
 using HoryTweaks.Features.GameOptions;
 using HoryTweaks.Features.Hud;
-using HoryTweaks.Features.MatchHistory.Video;
 using HoryTweaks.Features.Menu;
+using HoryTweaks.Features.ReplayStudio;
 using HoryTweaks.Features.Sound;
 using HoryTweaks.Infrastructure.Configuration;
 using HoryTweaks.Infrastructure.Persistence;
@@ -156,11 +156,11 @@ internal partial class BAUPlugin : BasePlugin
         GithubAPI.Connect();
         BAUConfigs.LoadConfigs();
         BetterDataManager.Initialize();
-        OpenH264Provisioner.PrewarmIfNeeded();
         AudioOverrideManager.Initialize();
         Translator.Initialize();
         CommandRegistry.Initialize();
         RpcHandlerRegistry.Initialize();
+        ReplayStudioFeatureRegistration.Initialize();
         StartupCompatibility.Initialize();
         Harmony.PatchAll();
         GameSettingsPatch.SetupSettings(true);
@@ -212,7 +212,6 @@ internal partial class BAUPlugin : BasePlugin
     internal void UnloadBAU()
     {
         ConnectionResiliencePatch.RestoreOnUnload();
-        MatchVideoRecorder.Shutdown();
         Logger?.FlushConsole();
         ConsoleManager.DetachConsole();
         BetterNotificationManager.Detach();

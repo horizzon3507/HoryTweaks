@@ -11,6 +11,28 @@ HoryTweaks is a single release surface, so it does not use the mixed-surface `m`
 
 </details>
 
+## Unreleased
+
+The match history system is replaced wholesale by a full replay platform: rich recording, an in-game replay studio with cinematic camera and analysis tools, video export, and lightweight sharing. POV video recording is removed — replays supersede it.
+
+### Added
+
+- Rich match recording (format v3): positions, chat (including ghost and quick chat), individual task completions, door open/close, system use (admin/cameras/vitals), detailed votes, player cosmetics including pets, lobby options (vision, speed, cooldowns, task counts), the player camera track, and per-map room/task geometry — recorded matches are self-contained.
+- Replays are stored in `Documents/ReplaysHT` (newest 100 matches / 512 MiB, size-aware pruning) with automatic migration of existing `.htmatch` files.
+- In-game replay studio: animated crewmates and pets on the real map, free/follow/whole-map camera with pan and zoom, color-coded multi-lane event timeline with scrubbing and exact event seeking, killfeed, live scoreboard (alive count, tasks, clock), synchronized chat feed, fractional playback speeds (0.25x-8x), followed-player trail, and a player-vision mode that shows only what a chosen player could see.
+- Cinematic camera scenes: automatic camera direction for any match, keyframe authoring with easings, playback-speed control points, presets (death short, report reaction, final stretch), and a `.scene.json` sidecar saved next to each replay.
+- Match analysis: per-kill alibi reports (same room / nearby / far away), vote analysis with deception scoring, death/idle/meeting heatmaps, editorial highlight scoring ("is this match video-worthy?"), and ready-to-paste YouTube chapter lists.
+- Video export from the replay studio: MP4 export of any replay segment in 16:9 or 9:16, with transparent overlay layers (killfeed/scoreboard) and an editor package (xmeml markers for Premiere/DaVinci, `.srt` subtitles, chapter list).
+- Replay sharing: anonymized `.htshare` files (optional name/chat hiding) and a standalone `.html` page that plays the replay in any browser.
+
+### Removed
+
+- POV video recording (`.mp4` capture of the game view) and its client toggle. Existing `.mp4` files are left untouched but no longer listed or paired. The encoding infrastructure is retained for replay video export.
+
+### Changed
+
+- Recording limits: the per-match event cap doubled to 10,000 to accommodate chat and the richer v3 event stream.
+
 ## v0.2.0-beta · 25/11/2026
 
 A major stability, networking, and performance refactor that targets premature disconnects, ping spikes, GC pauses, and per-frame lag, while introducing 2D match replays, cross-platform real-POV `.mp4` video recording, local chat mute, unfocused Alt+Tab alerts, and Discord-ready match summaries. This version was prepared as a beta HoryTweaks release on 25/11/2026 (`v0.2.0-beta`).

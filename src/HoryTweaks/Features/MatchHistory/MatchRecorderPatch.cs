@@ -16,7 +16,7 @@ internal static class MatchRecorderPatch
 {
     private const string LogTag = "MatchHistory";
 
-    private static void Guard(Action action)
+    internal static void Guard(Action action)
     {
         try
         {
@@ -38,11 +38,11 @@ internal static class MatchRecorderPatch
 
     [HarmonyPatch(typeof(InnerNetClient), nameof(InnerNetClient.DisconnectInternal))]
     [HarmonyPostfix]
-    private static void InnerNetClient_DisconnectInternal_Postfix() => Guard(() => MatchRecorder.Discard(keepViableVideo: true));
+    private static void InnerNetClient_DisconnectInternal_Postfix() => Guard(() => MatchRecorder.Discard());
 
     [HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.ExitGame))]
     [HarmonyPostfix]
-    private static void AmongUsClient_ExitGame_Postfix() => Guard(() => MatchRecorder.Discard(keepViableVideo: true));
+    private static void AmongUsClient_ExitGame_Postfix() => Guard(() => MatchRecorder.Discard());
 
     [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.MurderPlayer))]
     [HarmonyPostfix]
@@ -144,9 +144,13 @@ internal static class MatchRecorderPatch
 
     [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.CompleteTask))]
     [HarmonyPostfix]
-    private static void PlayerControl_CompleteTask_Postfix(PlayerControl __instance)
+    private static void PlayerControl_CompleteTask_Postfix(PlayerControl __instance, uint idx)
     {
-        Guard(() => MatchRecorder.RecordTasksDone(__instance));
+        Guard(() =>
+        {
+            MatchRecorder.RecordTaskComplete(__instance, idx);
+            MatchRecorder.RecordTasksDone(__instance);
+        });
     }
 
     [HarmonyPatch(typeof(PlayerPhysics), nameof(PlayerPhysics.CoEnterVent))]

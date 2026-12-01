@@ -48,6 +48,9 @@ internal static class MatchHistoryAssets
         internal int AppliedKey = -1;
         internal int SortingLayerId;
         internal int SortingOrder;
+        internal SpriteMaskInteraction MaskInteraction;
+        internal int HierarchyCount;
+        internal int AnimationKey = -1;
     }
 
     /// <summary>
@@ -67,7 +70,13 @@ internal static class MatchHistoryAssets
     /// (full outfit via <see cref="PoolablePlayer.UpdateFromPlayerOutfit"/>), then the player
     /// prefab's cosmetics layer, and finally an embedded white crewmate sprite.
     /// </summary>
-    internal static PlayerMarker? CreatePlayerMarker(Transform parent, byte playerId, int layer, int sortingLayerId, int sortingOrder)
+    internal static PlayerMarker? CreatePlayerMarker(
+        Transform parent,
+        byte playerId,
+        int layer,
+        int sortingLayerId,
+        int sortingOrder,
+        SpriteMaskInteraction maskInteraction = SpriteMaskInteraction.None)
     {
         var root = new GameObject($"Player{playerId}")
         {
@@ -75,7 +84,13 @@ internal static class MatchHistoryAssets
         };
         root.transform.SetParent(parent, false);
 
-        var marker = new PlayerMarker { Root = root, SortingLayerId = sortingLayerId, SortingOrder = sortingOrder };
+        var marker = new PlayerMarker
+        {
+            Root = root,
+            SortingLayerId = sortingLayerId,
+            SortingOrder = sortingOrder,
+            MaskInteraction = maskInteraction
+        };
         try
         {
             var template = PoolableTemplate();
@@ -140,6 +155,7 @@ internal static class MatchHistoryAssets
         }
 
         RefreshRenderers(marker);
+        marker.HierarchyCount = root.transform.hierarchyCount;
         marker.NaturalHeight = MeasureHeight(marker);
         return marker;
     }
@@ -154,24 +170,45 @@ internal static class MatchHistoryAssets
             if (renderer == null)
                 continue;
 
-            renderer.maskInteraction = SpriteMaskInteraction.None;
+            renderer.maskInteraction = marker.MaskInteraction;
             renderer.sortingLayerID = marker.SortingLayerId;
             renderer.sortingOrder = marker.SortingOrder;
         }
     }
 
     /// <summary>
-    /// Applies a recorded outfit (color, hat, skin, visor) and ghost state to a marker.
+    /// Re-applies renderer sorting only when the marker hierarchy changed. Pets and some cosmetics
+    /// finish loading asynchronously after the outfit call, and this cheap hierarchy-count check
+    /// avoids allocating a fresh component array in every playback frame.
+    /// </summary>
+    internal static void RefreshRenderersIfHierarchyChanged(PlayerMarker marker)
+    {
+        if (marker.Root == null)
+            return;
+
+        int hierarchyCount = marker.Root.transform.hierarchyCount;
+        if (hierarchyCount == marker.HierarchyCount)
+            return;
+
+        marker.HierarchyCount = hierarchyCount;
+        RefreshRenderers(marker);
+        // A late-loading skin or pet needs the current locomotion state applied once more.
+        marker.AnimationKey = -1;
+    }
+
+    /// <summary>
+    /// Applies a recorded outfit (color, hat, skin, visor, pet) and ghost state to a marker.
     /// </summary>
     internal static void ApplyOutfit(PlayerMarker marker, MatchPlayer appearance, bool dead)
     {
         try
         {
+            bool showPet = HasPet(appearance.PetId) && !dead;
             if (marker.Poolable != null)
             {
-                marker.Poolable.UpdateFromPlayerOutfit(ToOutfit(appearance), PlayerMaterial.MaskType.None, dead, false);
+                marker.Poolable.UpdateFromPlayerOutfit(ToOutfit(appearance), PlayerMaterial.MaskType.None, dead, showPet);
                 marker.Poolable.ToggleName(false);
-                marker.Poolable.TogglePet(false);
+                marker.Poolable.TogglePet(showPet);
             }
             else if (marker.Cosmetics != null)
             {
@@ -197,8 +234,13 @@ internal static class MatchHistoryAssets
                     cosmetics.SetBodyAsGhost();
                 }
 
+                if (showPet)
+                {
+                    cosmetics.SetPetIdle(appearance.PetId, appearance.ColorId);
+                }
+
                 cosmetics.ToggleName(false);
-                cosmetics.TogglePet(false);
+                cosmetics.TogglePet(showPet);
             }
             else if (marker.Fallback != null)
             {
@@ -220,6 +262,7 @@ internal static class MatchHistoryAssets
             }
 
             RefreshRenderers(marker);
+            marker.AnimationKey = -1;
         }
         catch (Exception ex)
         {
@@ -240,6 +283,67 @@ internal static class MatchHistoryAssets
             var color = renderer.color;
             color.a = alpha;
             renderer.color = color;
+        }
+    }
+
+    /// <summary>
+    /// Applies the replay's derived locomotion state to the cloned cosmetics. Calls are keyed and
+    /// idempotent because SetRun/SetIdle restart their clips; invoking them every frame would make
+    /// walking look frozen on frame zero even though the data itself is moving smoothly.
+    /// </summary>
+    internal static void SetAnimationState(PlayerMarker marker, bool moving, bool facingLeft)
+    {
+        int key = (moving ? 1 : 0) | (facingLeft ? 2 : 0);
+        if (marker.AnimationKey == key)
+            return;
+
+        marker.AnimationKey = key;
+        try
+        {
+            var cosmetics = marker.Poolable != null ? marker.Poolable.Cosmetics : marker.Cosmetics;
+            if (marker.Poolable != null)
+            {
+                marker.Poolable.SetFlipX(facingLeft);
+            }
+            else if (cosmetics != null)
+            {
+                cosmetics.SetFlipX(facingLeft);
+            }
+
+            var skin = cosmetics != null ? cosmetics.CurrentSkin : null;
+            if (skin != null)
+            {
+                if (moving)
+                {
+                    skin.SetRun(facingLeft);
+                }
+                else
+                {
+                    skin.SetIdle(facingLeft);
+                }
+            }
+
+            var pet = cosmetics != null ? cosmetics.CurrentPet : null;
+            if (pet != null)
+            {
+                if (moving)
+                {
+                    pet.StartWalkAnim();
+                }
+                else
+                {
+                    pet.SetIdle();
+                }
+            }
+
+            if (marker.Fallback != null)
+            {
+                marker.Fallback.flipX = facingLeft;
+            }
+        }
+        catch (Exception ex)
+        {
+            BAUPlugin.Logger.Error(ex, LogTag);
         }
     }
 
@@ -378,10 +482,17 @@ internal static class MatchHistoryAssets
             HatId = string.IsNullOrEmpty(player.HatId) ? HatData.EmptyId : player.HatId,
             SkinId = string.IsNullOrEmpty(player.SkinId) ? SkinData.EmptyId : player.SkinId,
             VisorId = string.IsNullOrEmpty(player.VisorId) ? VisorData.EmptyId : player.VisorId,
-            PetId = PetData.EmptyId,
-            NamePlateId = NamePlateData.EmptyId,
+            PetId = HasPet(player.PetId) ? player.PetId : PetData.EmptyId,
+            NamePlateId = string.IsNullOrEmpty(player.NamePlateId) ? NamePlateData.EmptyId : player.NamePlateId,
             PlayerName = player.Name ?? string.Empty
         };
+    }
+
+    private static bool HasPet(string? petId)
+    {
+        return !string.IsNullOrEmpty(petId)
+            && !string.Equals(petId, PetData.EmptyId, StringComparison.Ordinal)
+            && !string.Equals(petId, CosmeticsLayer.EMPTY_PET_ID, StringComparison.Ordinal);
     }
 
     private static PoolablePlayer? PoolableTemplate()

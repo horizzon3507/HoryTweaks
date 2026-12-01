@@ -9,9 +9,14 @@ namespace HoryTweaks.Core.MatchHistory;
 internal static class MatchHistoryRetention
 {
     /// <summary>
-    /// Number of matches kept on disk.
+    /// Maximum number of matches kept on disk.
     /// </summary>
-    internal const int MaxMatches = 25;
+    internal const int MaxMatches = 100;
+
+    /// <summary>
+    /// Maximum cumulative size of kept match replays (512 MiB).
+    /// </summary>
+    internal const long MaxTotalBytes = 512L * 1024 * 1024;
 
     private static readonly Regex MatchFilePattern = new(@"^match-\d{8}T\d{9}Z\.htmatch$", RegexOptions.CultureInvariant);
 
@@ -40,10 +45,44 @@ internal static class MatchHistoryRetention
     }
 
     /// <summary>
-    /// Returns the match files that exceed the retention limit, oldest last.
+    /// Selects oldest match files to delete so both the count limit and total byte cap are respected.
+    /// The newest valid match is always kept when <paramref name="maxMatches"/> is positive, even if it
+    /// alone exceeds <paramref name="maxTotalBytes"/>; otherwise saving a large replay would delete itself.
     /// </summary>
-    internal static IReadOnlyList<string> SelectForDeletion(IEnumerable<string> fileNames, int keep = MaxMatches)
+    internal static IReadOnlyList<string> SelectForDeletion(
+        IEnumerable<(string FileName, long SizeBytes)> files,
+        int maxMatches = MaxMatches,
+        long maxTotalBytes = MaxTotalBytes)
     {
-        return [.. NewestFirst(fileNames).Skip(keep)];
+        var ordered = files
+            .Where(f => IsMatchFile(f.FileName))
+            .OrderByDescending(f => f.FileName, StringComparer.Ordinal)
+            .ToList();
+
+        if (maxMatches <= 0)
+            return [.. ordered.Select(f => f.FileName)];
+
+        var delete = new List<string>();
+        int kept = 0;
+        long totalBytes = 0;
+
+        foreach (var (fileName, sizeBytes) in ordered)
+        {
+            long safeSize = Math.Max(sizeBytes, 0L);
+            bool withinCount = kept < maxMatches;
+            bool withinBytes = kept == 0 || (maxTotalBytes > 0 && safeSize <= maxTotalBytes - totalBytes);
+
+            if (withinCount && withinBytes)
+            {
+                kept++;
+                totalBytes += safeSize;
+            }
+            else
+            {
+                delete.Add(fileName);
+            }
+        }
+
+        return delete;
     }
 }

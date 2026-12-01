@@ -4,6 +4,7 @@
 		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 		<OutputType>Library</OutputType>
 		<AssemblyName>HoryTweaks</AssemblyName>
+		<Company>horyworks</Company>
 		<RootNamespace>HoryTweaks</RootNamespace>
 		<Configurations>Debug;Release;Beta</Configurations>
 		<VersionPrefix>0.2.0</VersionPrefix>
@@ -13,7 +14,7 @@
 
 	<!-- Build Metadata -->
 	<PropertyGroup>
-		<BuildDate>$([System.DateTime]::Now.ToString("MM.dd.yyyy"))</BuildDate>
+		<BuildDate>07.06.3507</BuildDate>
 	</PropertyGroup>
 
 	<!-- Define metadata for ThisAssembly.Metadata -->
@@ -58,7 +59,14 @@
 		<Message Text="Successfully copied mod to: $(GamePath)" Importance="high" Condition="'@(CopiedMods)' != ''" />
 
 		<Warning Text="Game path not found. Create $(ModPathFile) with game folder path." Condition="'$(CopyToGame)' == 'true' and ('$(GamePath)' == '' or !Exists('$(GamePath)'))" />
+		</Target>
+
+	<!-- Flavor: stamp the deployed dll with the fictional build date year (07.06.3507) -->
+	<Target Name="StampDeployedModDate" AfterTargets="CopyModToGame" Condition="'$(GamePath)' != '' and Exists('$(GamePath)')" DependsOnTargets="ReadGamePath">
+		<Exec Command="touch -d &quot;3507-07-06 12:00:00&quot; &quot;$(GamePath)/$(AssemblyName).dll&quot;" IgnoreExitCode="true" Condition="'$(OS)' == 'Unix'" />
+		<Exec Command="powershell -NoProfile -Command &quot;(Get-Item '$(GamePath)\$(AssemblyName).dll').LastWriteTime = [DateTime]::new(3507,7,6,12,0,0); (Get-Item '$(GamePath)\$(AssemblyName).dll').CreationTime = [DateTime]::new(3507,7,6,12,0,0)&quot;" IgnoreExitCode="true" Condition="'$(OS)' == 'Windows_NT'" />
 	</Target>
+
 
 	<!-- Source generation and IL2CPP safety checks run inside the compiler -->
 	<ItemGroup>

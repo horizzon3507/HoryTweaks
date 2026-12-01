@@ -1,7 +1,6 @@
 using HoryTweaks.Core.Networking;
 using HoryTweaks.Core.Performance;
 using HoryTweaks.Features.Chat;
-using HoryTweaks.Features.MatchHistory.Video;
 using HoryTweaks.Game;
 using HoryTweaks.Generated;
 using HoryTweaks.Infrastructure.Configuration;
@@ -129,7 +128,7 @@ internal sealed class BetterPingTracker : MonoBehaviour
             : GameState.IsFreePlay ? "freeplay"
             : "menu";
 
-        return $"phase={phase}, videoCapture={(MatchVideoRecorder.IsCapturing ? "on" : "off")}, net[{NetworkManager.FormatDiagnosticSummary()}]";
+        return $"phase={phase}, net[{NetworkManager.FormatDiagnosticSummary()}]";
     }
 
     private void BuildTrackerText()

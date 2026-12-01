@@ -143,11 +143,6 @@ internal static class BAUConfigs
     internal static BAUConfigEntry<bool> MatchHistory { get; } = new("Better Options", "MatchHistory", true);
 
     /// <summary>
-    /// Gets the configuration entry for recording lightweight real-POV MP4 replays alongside match history.
-    /// </summary>
-    internal static BAUConfigEntry<bool> MatchVideoReplay { get; } = new("Better Options", "MatchVideoReplay", true);
-
-    /// <summary>
     /// Gets the configuration entry for flashing the game window when unfocused on lobby full, game start or meetings.
     /// </summary>
     internal static BAUConfigEntry<bool> WindowAlerts { get; } = new("Better Options", "WindowAlerts", true);
@@ -165,7 +160,7 @@ internal static class BAUConfigs
             BetterColorblindText, ColorblindTextOnTop, CompressSettingFiles,
             ScrollZoom, CommandPrefix,
             FavoriteColor, SettingsPreset, AutoRejoin, NetworkOptimization, ChatExtendedHistory, MatchHistory,
-            MatchVideoReplay, WindowAlerts
+            WindowAlerts
         ]);
 
         OptionsMenuBehaviourPatch.UpdateFrameRate();

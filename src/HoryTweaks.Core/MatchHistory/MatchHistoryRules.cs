@@ -16,9 +16,10 @@ internal static class MatchHistoryRules
     internal const int MaxDurationMs = 3_600_000;
 
     /// <summary>
-    /// Maximum number of events stored for one match.
+    /// Maximum number of events stored for one match. Raised for v3: chat, individual task
+    /// completions, door and system-use events multiply the volume a busy match produces.
     /// </summary>
-    internal const int MaxEvents = 5000;
+    internal const int MaxEvents = 10000;
 
     /// <summary>
     /// Matches abandoned before this much gameplay are too short to be worth saving.

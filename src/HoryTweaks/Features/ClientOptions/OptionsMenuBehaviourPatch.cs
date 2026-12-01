@@ -13,7 +13,6 @@ using HoryTweaks.Features.Chat;
 using HoryTweaks.Features.Hud;
 using HoryTweaks.Features.Meeting;
 using HoryTweaks.Features.MatchHistory;
-using HoryTweaks.Features.MatchHistory.Video;
 using HoryTweaks.Features.Minimap;
 using HoryTweaks.Features.Moderation;
 using HoryTweaks.Features.PlayerInfo;
@@ -86,7 +85,6 @@ internal static class OptionsMenuBehaviourPatch
 
         // Page 4: match recording, replay files, and local data storage
         ClientOptionItem.CreateToggle(TranslationStrings.MatchHistory_Record, BAUConfigs.MatchHistory, 4, __instance, MatchRecorder.OnConfigToggled);
-        ClientOptionItem.CreateToggle(TranslationStrings.MatchHistory_RecordVideo, BAUConfigs.MatchVideoReplay, 4, __instance, MatchVideoRecorder.OnConfigToggled);
         ClientOptionItem.CreateToggle(TranslationStrings.BetterOption_CompressSettingFiles, BAUConfigs.CompressSettingFiles, 4, __instance, ConvertAllSettingFiles);
 
         // Page 5: read-only list of hidden controls and gestures

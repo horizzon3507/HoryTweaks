@@ -1,5 +1,4 @@
 using HoryTweaks.Core.MatchHistory;
-using HoryTweaks.Features.MatchHistory.Video;
 using HoryTweaks.Infrastructure.Persistence;
 
 namespace HoryTweaks.Features.MatchHistory;
@@ -10,14 +9,9 @@ namespace HoryTweaks.Features.MatchHistory;
 internal sealed record MatchHistoryEntry(string FileName, MatchRecord Record);
 
 /// <summary>
-/// One row in the match history list: either a recorded 2D match (optionally with a paired POV video)
-/// or a standalone POV video saved when a match ended early without a 2D record.
+/// One row in the match history list. POV videos are no longer part of the history; every row is a replay.
 /// </summary>
-internal sealed record MatchHistoryListItem(string FileName, DateTime StartedUtc, MatchRecord? Record, string? VideoPath)
-{
-    internal bool IsVideoOnly => Record == null && !string.IsNullOrEmpty(VideoPath);
-    internal bool HasVideo => !string.IsNullOrEmpty(VideoPath);
-}
+internal sealed record MatchHistoryListItem(string FileName, DateTime StartedUtc, MatchRecord Record);
 
 /// <summary>
 /// Disk storage for recorded matches. Reads are gated by <see cref="MatchHistoryRules.CanView"/>
@@ -27,27 +21,52 @@ internal static class MatchHistoryStore
 {
     private const string LogTag = "MatchHistory";
     private const string TempExtension = ".tmp";
+    private const string ReplayFolderName = "ReplaysHT";
+    private const string LegacyFolderName = "MatchHistory";
+    private const string MigrationSentinelFileName = ".migrated";
 
-    private static string Folder => BetterDataManager.Folders.matchHistoryFolderPath;
+    private static readonly object FolderLock = new();
+    private static readonly object MigrationLock = new();
+    private static string? _folderPath;
+    private static bool _migrationChecked;
+
+    /// <summary>
+    /// Root folder for replay files: Documents/ReplaysHT, falling back to the legacy Better_Data folder
+    /// when the Documents folder cannot be resolved. Resolved once because folder relocation is not supported.
+    /// </summary>
+    internal static string FolderPath
+    {
+        get
+        {
+            string? cached = Volatile.Read(ref _folderPath);
+            if (cached != null)
+                return cached;
+
+            lock (FolderLock)
+            {
+                _folderPath ??= ResolveFolderPath();
+                return _folderPath;
+            }
+        }
+    }
 
     /// <summary>
     /// Saves a finished match atomically and prunes files beyond the retention limit.
     /// </summary>
     internal static bool Save(MatchRecord record)
     {
+        string? folder = TryGetReadyFolder();
+        if (folder == null)
+            return false;
+
         try
         {
-            Directory.CreateDirectory(Folder);
-
-            string finalPath = Path.Combine(Folder, MatchHistoryRetention.FileNameFor(record.StartedUtc));
+            string finalPath = Path.Combine(folder, MatchHistoryRetention.FileNameFor(record.StartedUtc));
             string tempPath = finalPath + TempExtension;
             File.WriteAllBytes(tempPath, MatchRecordCodec.Encode(record));
             File.Move(tempPath, finalPath, true);
 
-            foreach (string fileName in MatchHistoryRetention.SelectForDeletion(Directory.GetFiles(Folder).Select(Path.GetFileName).OfType<string>()))
-            {
-                File.Delete(Path.Combine(Folder, fileName));
-            }
+            PruneMatches(folder);
 
             BAUPlugin.Logger.Log($"Saved match history ({record.Events.Count} events, {record.Frames.Count} frames)", LogTag);
             return true;
@@ -64,16 +83,20 @@ internal static class MatchHistoryStore
     /// </summary>
     internal static IReadOnlyList<MatchHistoryEntry> List()
     {
-        if (!MatchHistoryRules.CanView(MatchHistoryGameState.Current) || !Directory.Exists(Folder))
+        if (!MatchHistoryRules.CanView(MatchHistoryGameState.Current))
+            return [];
+
+        string? folder = TryGetReadyFolder();
+        if (folder == null)
             return [];
 
         var entries = new List<MatchHistoryEntry>();
         try
         {
-            var fileNames = MatchHistoryRetention.NewestFirst(Directory.GetFiles(Folder).Select(Path.GetFileName).OfType<string>());
+            var fileNames = MatchHistoryRetention.NewestFirst(Directory.GetFiles(folder).Select(Path.GetFileName).OfType<string>());
             foreach (string fileName in fileNames)
             {
-                var record = ReadRecord(fileName, includeFrames: false);
+                var record = ReadRecord(folder, fileName, includeFrames: false);
                 if (record != null)
                 {
                     entries.Add(new MatchHistoryEntry(fileName, record));
@@ -89,63 +112,12 @@ internal static class MatchHistoryStore
     }
 
     /// <summary>
-    /// Lists every viewable history item newest-first: recorded matches (with paired videos attached)
-    /// plus standalone POV videos whose match record was never saved because the match ended early.
+    /// Lists every viewable replay newest-first. Kept as a separate row type for callers of the former
+    /// combined match/video listing; video rows no longer exist.
     /// </summary>
     internal static IReadOnlyList<MatchHistoryListItem> ListAll()
     {
-        if (!MatchHistoryRules.CanView(MatchHistoryGameState.Current) || !Directory.Exists(Folder))
-            return [];
-
-        var items = new List<MatchHistoryListItem>();
-        try
-        {
-            var allFiles = Directory.GetFiles(Folder).Select(Path.GetFileName).OfType<string>().ToList();
-            var fileSet = new HashSet<string>(allFiles, StringComparer.Ordinal);
-            var pairedVideoFiles = new HashSet<string>(StringComparer.Ordinal);
-
-            var fileNames = MatchHistoryRetention.NewestFirst(allFiles);
-            foreach (string fileName in fileNames)
-            {
-                var record = ReadRecord(fileName, includeFrames: false);
-                if (record == null)
-                    continue;
-
-                string? videoPath = null;
-                string? videoFile = MatchVideoRetention.VideoFileNameForMatchFile(fileName);
-                if (videoFile != null && fileSet.Contains(videoFile))
-                {
-                    videoPath = Path.Combine(Folder, videoFile);
-                    pairedVideoFiles.Add(videoFile);
-                }
-
-                items.Add(new MatchHistoryListItem(fileName, record.StartedUtc, record, videoPath));
-            }
-
-            foreach (string fileName in allFiles)
-            {
-                if (!MatchVideoRetention.IsVideoFile(fileName))
-                    continue;
-
-                // Skip videos paired with a successfully decoded match record; a corrupt .htmatch
-                // must not hide its valid .mp4, which still appears as a standalone video row.
-                if (pairedVideoFiles.Contains(fileName))
-                    continue;
-
-                if (!MatchVideoRetention.TryParseStartedUtc(fileName, out var startedUtc))
-                    continue;
-
-                items.Add(new MatchHistoryListItem(fileName, startedUtc, null, Path.Combine(Folder, fileName)));
-            }
-
-            items.Sort((a, b) => b.StartedUtc.CompareTo(a.StartedUtc));
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            BAUPlugin.Logger.Error(ex, LogTag);
-        }
-
-        return items;
+        return [.. List().Select(entry => new MatchHistoryListItem(entry.FileName, entry.Record.StartedUtc, entry.Record))];
     }
 
     /// <summary>
@@ -156,114 +128,213 @@ internal static class MatchHistoryStore
         if (!MatchHistoryRules.CanView(MatchHistoryGameState.Current) || !MatchHistoryRetention.IsMatchFile(fileName))
             return null;
 
-        return ReadRecord(fileName, includeFrames: true);
+        string? folder = TryGetReadyFolder();
+        return folder == null ? null : ReadRecord(folder, fileName, includeFrames: true);
     }
 
     /// <summary>
-    /// Returns the paired POV MP4 path for <paramref name="matchFileName"/> when viewing is allowed and the video exists.
+    /// Deletes every saved match replay and leftover temporary replay file.
     /// </summary>
-    internal static bool TryGetVideoPath(string matchFileName, out string videoPath)
+    internal static void DeleteAll()
     {
-        videoPath = string.Empty;
-        if (!MatchHistoryRules.CanView(MatchHistoryGameState.Current))
-            return false;
-
-        string? videoFile = MatchVideoRetention.VideoFileNameForMatchFile(matchFileName);
-        if (videoFile == null)
-            return false;
-
-        string fullPath = Path.Combine(Folder, videoFile);
-        if (!File.Exists(fullPath))
-            return false;
-
-        videoPath = fullPath;
-        return true;
-    }
-
-    /// <summary>
-    /// Enforces count and total disk-size limits on saved MP4 replays and cleans up stale temporary files.
-    /// </summary>
-    internal static void PruneVideos()
-    {
-        if (!Directory.Exists(Folder))
+        string? folder = TryGetReadyFolder();
+        if (folder == null)
             return;
 
+        string[] files;
         try
         {
-            var videoEntries = new List<(string FileName, long SizeBytes)>();
-            foreach (string path in Directory.GetFiles(Folder))
-            {
-                string fileName = Path.GetFileName(path);
-                if (MatchVideoRetention.IsVideoFile(fileName))
-                {
-                    videoEntries.Add((fileName, new FileInfo(path).Length));
-                }
-                else if (!MatchVideoRecorder.IsCapturing && fileName.EndsWith(MatchVideoRecorder.TempSuffix, StringComparison.Ordinal))
-                {
-                    try { File.Delete(path); } catch { }
-                }
-            }
-
-            foreach (string toDelete in MatchVideoRetention.SelectForDeletion(videoEntries))
-            {
-                try { File.Delete(Path.Combine(Folder, toDelete)); } catch { }
-            }
+            files = Directory.GetFiles(folder);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             BAUPlugin.Logger.Error(ex, LogTag);
-        }
-    }
-
-    /// <summary>
-    /// Deletes every saved match, POV video replay and leftover temporary file.
-    /// </summary>
-    internal static void DeleteAll()
-    {
-        MatchVideoRecorder.InvalidateAndDiscardAll();
-
-        if (!Directory.Exists(Folder))
             return;
+        }
 
-        lock (MatchVideoRecorder.PublicationSyncRoot)
+        foreach (string path in files)
         {
-            string[] files;
-            try
+            string fileName = Path.GetFileName(path);
+            if (MatchHistoryRetention.IsMatchFile(fileName)
+                || fileName.EndsWith(TempExtension, StringComparison.Ordinal))
             {
-                files = Directory.GetFiles(Folder);
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                BAUPlugin.Logger.Error(ex, LogTag);
-                return;
-            }
-
-            foreach (string path in files)
-            {
-                string fileName = Path.GetFileName(path);
-                if (MatchHistoryRetention.IsMatchFile(fileName)
-                    || MatchVideoRetention.IsVideoFile(fileName)
-                    || fileName.EndsWith(TempExtension, StringComparison.Ordinal)
-                    || fileName.EndsWith(MatchVideoRecorder.TempSuffix, StringComparison.Ordinal))
+                try
                 {
-                    try
-                    {
-                        File.Delete(path);
-                    }
-                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-                    {
-                        BAUPlugin.Logger.Error(ex, LogTag);
-                    }
+                    File.Delete(path);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    BAUPlugin.Logger.Error(ex, LogTag);
                 }
             }
         }
     }
 
-    private static MatchRecord? ReadRecord(string fileName, bool includeFrames)
+    private static string ResolveFolderPath()
+    {
+        string legacyFolder = Path.Combine(BetterDataManager.Folders.fileFolderPath, LegacyFolderName);
+
+        try
+        {
+            string documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+            if (!string.IsNullOrWhiteSpace(documents) && Directory.Exists(documents))
+            {
+                return Path.Combine(documents, ReplayFolderName);
+            }
+        }
+        catch (Exception ex)
+        {
+            BAUPlugin.Logger.Warning($"Could not resolve the Documents folder; using legacy match history folder. {ex.Message}", LogTag);
+        }
+
+        return legacyFolder;
+    }
+
+    private static string? TryGetReadyFolder()
     {
         try
         {
-            return MatchRecordCodec.Decode(File.ReadAllBytes(Path.Combine(Folder, fileName)), includeFrames);
+            string folder = FolderPath;
+            Directory.CreateDirectory(folder);
+            MigrateLegacyMatchesOnce(folder);
+            return folder;
+        }
+        catch (Exception ex)
+        {
+            BAUPlugin.Logger.Error(ex, LogTag);
+            return null;
+        }
+    }
+
+    private static void MigrateLegacyMatchesOnce(string targetFolder)
+    {
+        if (_migrationChecked)
+            return;
+
+        lock (MigrationLock)
+        {
+            if (_migrationChecked)
+                return;
+
+            try
+            {
+                MigrateLegacyMatches(targetFolder);
+            }
+            catch (Exception ex)
+            {
+                BAUPlugin.Logger.Error(ex, LogTag);
+            }
+
+            _migrationChecked = true;
+        }
+    }
+
+    private static void MigrateLegacyMatches(string targetFolder)
+    {
+        string legacyFolder = Path.Combine(BetterDataManager.Folders.fileFolderPath, LegacyFolderName);
+        if (SameFolder(legacyFolder, targetFolder))
+            return;
+
+        string sentinelPath = Path.Combine(targetFolder, MigrationSentinelFileName);
+        if (File.Exists(sentinelPath))
+            return;
+
+        bool allFilesMoved = true;
+        if (Directory.Exists(legacyFolder))
+        {
+            foreach (string sourcePath in Directory.GetFiles(legacyFolder, "*.htmatch"))
+            {
+                try
+                {
+                    string fileName = Path.GetFileName(sourcePath);
+                    if (fileName.Length == 0)
+                        continue;
+
+                    MoveFileWithFallback(sourcePath, Path.Combine(targetFolder, fileName));
+                }
+                catch (Exception ex)
+                {
+                    // One locked or corrupted file must never stop the game or the remaining migration.
+                    // Leaving the sentinel unwritten lets the next launch retry only what stayed behind.
+                    allFilesMoved = false;
+                    BAUPlugin.Logger.Error(ex, LogTag);
+                }
+            }
+        }
+
+        if (allFilesMoved)
+        {
+            PruneMatches(targetFolder);
+
+            string tempSentinelPath = sentinelPath + TempExtension;
+            File.WriteAllText(tempSentinelPath, "Legacy Better_Data match history migration completed.\n");
+            File.Move(tempSentinelPath, sentinelPath, overwrite: true);
+        }
+    }
+
+    private static void MoveFileWithFallback(string sourcePath, string targetPath)
+    {
+        try
+        {
+            File.Move(sourcePath, targetPath, overwrite: true);
+            return;
+        }
+        catch (IOException)
+        {
+        }
+        catch (UnauthorizedAccessException)
+        {
+        }
+
+        File.Copy(sourcePath, targetPath, overwrite: true);
+        File.Delete(sourcePath);
+    }
+
+    private static bool SameFolder(string left, string right)
+    {
+        string fullLeft = Path.GetFullPath(left).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        string fullRight = Path.GetFullPath(right).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        return string.Equals(fullLeft, fullRight, comparison);
+    }
+
+    private static void PruneMatches(string folder)
+    {
+        var files = new List<(string FileName, long SizeBytes)>();
+        foreach (string path in Directory.GetFiles(folder))
+        {
+            string fileName = Path.GetFileName(path);
+            if (!MatchHistoryRetention.IsMatchFile(fileName))
+                continue;
+
+            try
+            {
+                files.Add((fileName, new FileInfo(path).Length));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                BAUPlugin.Logger.Error(ex, LogTag);
+            }
+        }
+
+        foreach (string fileName in MatchHistoryRetention.SelectForDeletion(files))
+        {
+            try
+            {
+                File.Delete(Path.Combine(folder, fileName));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                BAUPlugin.Logger.Error(ex, LogTag);
+            }
+        }
+    }
+
+    private static MatchRecord? ReadRecord(string folder, string fileName, bool includeFrames)
+    {
+        try
+        {
+            return MatchRecordCodec.Decode(File.ReadAllBytes(Path.Combine(folder, fileName)), includeFrames);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

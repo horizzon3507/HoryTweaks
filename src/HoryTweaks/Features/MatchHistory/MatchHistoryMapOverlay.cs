@@ -30,7 +30,7 @@ internal static class MatchHistoryMapOverlay
     /// <paramref name="mapScale"/>/<paramref name="flipX"/> are the recorded match values.
     /// Call after the map background is built; safe no-op on failure.
     /// </summary>
-    internal static void Draw(Transform mapRoot, ShipStatus ship, MapBehaviour map, float mapScale, bool flipX, int sortingLayerId, int sortingOrder)
+    internal static void Draw(Transform mapRoot, ShipStatus ship, MapBehaviour map, float mapScale, bool flipX, int sortingLayerId, int sortingOrder, SpriteMaskInteraction maskInteraction = SpriteMaskInteraction.None)
     {
         try
         {
@@ -57,13 +57,13 @@ internal static class MatchHistoryMapOverlay
             int order = sortingOrder + 2;
 
             int drawn = 0;
-            drawn += DrawVents(parent, ship, mapTransform, mapScale, flipX, sortingLayerId, order);
-            drawn += DrawConsoles(parent, ship, mapTransform, mapScale, flipX, sortingLayerId, order);
-            drawn += DrawEmergencyButton(parent, ship, mapTransform, mapScale, flipX, sortingLayerId, order);
+            drawn += DrawVents(parent, ship, mapTransform, mapScale, flipX, sortingLayerId, order, maskInteraction);
+            drawn += DrawConsoles(parent, ship, mapTransform, mapScale, flipX, sortingLayerId, order, maskInteraction);
+            drawn += DrawEmergencyButton(parent, ship, mapTransform, mapScale, flipX, sortingLayerId, order, maskInteraction);
 
             if (drawn == 0)
             {
-                drawn += DrawPrefabVents(parent, map, origin, unitScale, sortingLayerId, order);
+                drawn += DrawPrefabVents(parent, map, origin, unitScale, sortingLayerId, order, maskInteraction);
             }
 
             if (parent.childCount == 0)
@@ -79,7 +79,7 @@ internal static class MatchHistoryMapOverlay
 
     #region Ship overlays
 
-    private static int DrawVents(Transform parent, ShipStatus ship, Transform mapTransform, float mapScale, bool flipX, int sortingLayerId, int sortingOrder)
+    private static int DrawVents(Transform parent, ShipStatus ship, Transform mapTransform, float mapScale, bool flipX, int sortingLayerId, int sortingOrder, SpriteMaskInteraction maskInteraction)
     {
         var sprite = Utils.LoadSprite(VentIconPath, 380f);
         if (sprite == null)
@@ -92,7 +92,7 @@ internal static class MatchHistoryMapOverlay
             if (vent == null || vent.transform.IsChildOf(mapTransform))
                 continue;
 
-            if (CreateIcon(parent, $"Vent{drawn}", sprite, ShipToMap(vent.transform.position, ship, mapScale, flipX), IconHeight, IconAlpha, sortingLayerId, sortingOrder) != null)
+            if (CreateIcon(parent, $"Vent{drawn}", sprite, ShipToMap(vent.transform.position, ship, mapScale, flipX), IconHeight, IconAlpha, sortingLayerId, sortingOrder, maskInteraction) != null)
             {
                 drawn++;
             }
@@ -101,7 +101,7 @@ internal static class MatchHistoryMapOverlay
         return drawn;
     }
 
-    private static int DrawConsoles(Transform parent, ShipStatus ship, Transform mapTransform, float mapScale, bool flipX, int sortingLayerId, int sortingOrder)
+    private static int DrawConsoles(Transform parent, ShipStatus ship, Transform mapTransform, float mapScale, bool flipX, int sortingLayerId, int sortingOrder, SpriteMaskInteraction maskInteraction)
     {
         var sprite = GetDotSprite();
         if (sprite == null)
@@ -122,7 +122,7 @@ internal static class MatchHistoryMapOverlay
             if (console == null || console.transform.IsChildOf(mapTransform))
                 continue;
 
-            if (CreateIcon(parent, $"Console{drawn}", sprite, ShipToMap(console.transform.position, ship, mapScale, flipX), DotHeight, DotAlpha, sortingLayerId, sortingOrder) != null)
+            if (CreateIcon(parent, $"Console{drawn}", sprite, ShipToMap(console.transform.position, ship, mapScale, flipX), DotHeight, DotAlpha, sortingLayerId, sortingOrder, maskInteraction) != null)
             {
                 drawn++;
             }
@@ -131,7 +131,7 @@ internal static class MatchHistoryMapOverlay
         return drawn;
     }
 
-    private static int DrawEmergencyButton(Transform parent, ShipStatus ship, Transform mapTransform, float mapScale, bool flipX, int sortingLayerId, int sortingOrder)
+    private static int DrawEmergencyButton(Transform parent, ShipStatus ship, Transform mapTransform, float mapScale, bool flipX, int sortingLayerId, int sortingOrder, SpriteMaskInteraction maskInteraction)
     {
         var button = ship.EmergencyButton;
         if (button == null || button.transform.IsChildOf(mapTransform))
@@ -147,7 +147,7 @@ internal static class MatchHistoryMapOverlay
         if (sprite == null)
             return 0;
 
-        return CreateIcon(parent, "EmergencyButton", sprite, ShipToMap(button.transform.position, ship, mapScale, flipX), IconHeight, IconAlpha, sortingLayerId, sortingOrder) != null ? 1 : 0;
+        return CreateIcon(parent, "EmergencyButton", sprite, ShipToMap(button.transform.position, ship, mapScale, flipX), IconHeight, IconAlpha, sortingLayerId, sortingOrder, maskInteraction) != null ? 1 : 0;
     }
 
     #endregion
@@ -157,7 +157,7 @@ internal static class MatchHistoryMapOverlay
     // Fallback when the MapPrefab is detached from its ShipStatus: vent-shaped children kept
     // inside the map prefab itself. Their positions are already map-local, so they convert
     // from mapTransform-local into the overlay's marker space.
-    private static int DrawPrefabVents(Transform parent, MapBehaviour map, Vector3 origin, Vector3 unitScale, int sortingLayerId, int sortingOrder)
+    private static int DrawPrefabVents(Transform parent, MapBehaviour map, Vector3 origin, Vector3 unitScale, int sortingLayerId, int sortingOrder, SpriteMaskInteraction maskInteraction)
     {
         var sprite = Utils.LoadSprite(VentIconPath, 380f);
         if (sprite == null)
@@ -175,7 +175,7 @@ internal static class MatchHistoryMapOverlay
                 Mathf.Abs(unitScale.x) > 0.0001f ? (local.x - origin.x) / unitScale.x : 0f,
                 Mathf.Abs(unitScale.y) > 0.0001f ? (local.y - origin.y) / unitScale.y : 0f);
 
-            if (CreateIcon(parent, $"Vent{drawn}", sprite, point, IconHeight, IconAlpha, sortingLayerId, sortingOrder) != null)
+            if (CreateIcon(parent, $"Vent{drawn}", sprite, point, IconHeight, IconAlpha, sortingLayerId, sortingOrder, maskInteraction) != null)
             {
                 drawn++;
             }
@@ -197,7 +197,7 @@ internal static class MatchHistoryMapOverlay
         return new Vector2(offset.x * (flipX ? -1f : 1f), offset.y);
     }
 
-    private static SpriteRenderer? CreateIcon(Transform parent, string name, Sprite sprite, Vector2 point, float height, float alpha, int sortingLayerId, int sortingOrder)
+    private static SpriteRenderer? CreateIcon(Transform parent, string name, Sprite sprite, Vector2 point, float height, float alpha, int sortingLayerId, int sortingOrder, SpriteMaskInteraction maskInteraction)
     {
         try
         {
@@ -211,7 +211,7 @@ internal static class MatchHistoryMapOverlay
             var renderer = go.AddComponent<SpriteRenderer>();
             renderer.sprite = sprite;
             renderer.color = new Color(1f, 1f, 1f, alpha);
-            renderer.maskInteraction = SpriteMaskInteraction.None;
+            renderer.maskInteraction = maskInteraction;
             renderer.sortingLayerID = sortingLayerId;
             renderer.sortingOrder = sortingOrder;
 

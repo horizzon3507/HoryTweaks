@@ -1,6 +1,6 @@
 using System.Diagnostics;
 using HoryTweaks.Core.Platform;
-using HoryTweaks.Features.MatchHistory.Video;
+using HoryTweaks.Features.VideoExport;
 using UnityEngine;
 
 namespace HoryTweaks.Infrastructure.Platform;
@@ -23,7 +23,7 @@ internal static class ShellOpener
     internal static bool TryOpen(string path, bool isDirectory)
     {
         Exception? lastError = null;
-        var attempts = ShellOpenPolicy.BuildLaunchAttempts(path, isDirectory, OperatingSystem.IsWindows(), NativePlatform.IsWineOrProton());
+        var attempts = ShellOpenPolicy.BuildLaunchAttempts(path, isDirectory, OperatingSystem.IsWindows(), VideoExportPlatform.IsWineOrProton());
 
         foreach (var attempt in attempts)
         {

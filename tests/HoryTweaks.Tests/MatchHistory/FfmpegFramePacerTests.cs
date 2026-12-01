@@ -1,4 +1,4 @@
-using HoryTweaks.Core.MatchHistory;
+using HoryTweaks.Core.Video;
 using Xunit;
 
 namespace HoryTweaks.Tests.MatchHistory;

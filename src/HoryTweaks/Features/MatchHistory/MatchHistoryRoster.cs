@@ -8,16 +8,18 @@ using UnityEngine;
 namespace HoryTweaks.Features.MatchHistory;
 
 /// <summary>
-/// Static roster strip for the replay screen: one small chip per recorded player showing the
+/// Static roster strip for the replay screen: one compact chip per recorded player showing the
 /// real crewmate look above a name label in the player's color. Impostors get a role icon or
-/// a red name underline, dead players are dimmed and winners get a subtle highlight.
+/// a red name underline, dead players are dimmed and winners get a subtle highlight. Among Us
+/// caps a match at fifteen players, so one density-adjusted row is enough and avoids covering a
+/// second horizontal band of the replay viewport.
 /// </summary>
 internal static class MatchHistoryRoster
 {
     private const string LogTag = "MatchHistory";
-    private const int ChipsPerRow = 8;
-    private const float ChipSpacing = 0.38f; // 8 chips per row: 7 gaps * spacing + chip stays under 4.6
-    private const float RowHalfSpacing = 0.48f;
+    private const int MaxChips = 15;
+    private const float ChipSpacing = 0.34f;
+    private const float MaxStripWidth = 4.65f;
     private const float ChipWidth = 0.36f;
     private const float ChipHeight = 0.74f;
     private const float ChipCenterY = 0.02f;
@@ -39,9 +41,9 @@ internal static class MatchHistoryRoster
     private static Sprite? squareSprite;
 
     /// <summary>
-    /// Builds the roster strip under <paramref name="parent"/> centered on (0,0): up to two
-    /// rows of at most eight chips each. Returns the strip root, or null when there is
-    /// nothing to show.
+    /// Builds the roster strip under <paramref name="parent"/> centered on (0,0): one row whose
+    /// spacing compresses just enough for the fifteen-player vanilla maximum. Returns the strip
+    /// root, or null when there is nothing to show.
     /// </summary>
     internal static GameObject? Build(
         Transform parent,
@@ -60,22 +62,47 @@ internal static class MatchHistoryRoster
         root.transform.localPosition = Vector3.zero;
         root.transform.localScale = Vector3.one;
 
-        int count = Math.Min(players.Count, ChipsPerRow * 2);
-        int topCount = count <= ChipsPerRow ? count : (count + 1) / 2;
-        bool twoRows = count > topCount;
+        int count = Math.Min(players.Count, MaxChips);
+        float spacing = count <= 1 ? 0f : Math.Min(ChipSpacing, MaxStripWidth / (count - 1));
 
         for (int i = 0; i < count; i++)
         {
-            bool topRow = i < topCount;
-            int col = topRow ? i : i - topCount;
-            int rowCount = topRow ? topCount : count - topCount;
-            float x = (col - (rowCount - 1) * 0.5f) * ChipSpacing;
-            float y = twoRows ? (topRow ? RowHalfSpacing : -RowHalfSpacing) : 0f;
-
-            BuildChip(root.transform, players[i], new Vector3(x, y, 0f), textTemplate, layer, sortingLayerId, sortingOrder);
+            float x = (i - (count - 1) * 0.5f) * spacing;
+            BuildChip(root.transform, players[i], new Vector3(x, 0f, 0f), textTemplate, layer, sortingLayerId, sortingOrder);
         }
 
         return root;
+    }
+
+    /// <summary>
+    /// Hit-tests the compact chips in roster-local coordinates. The roster is drawn with sprites
+    /// rather than buttons because fifteen PassiveButtons would compete with the map's drag input;
+    /// this manual test runs only on click release.
+    /// </summary>
+    internal static bool TryGetPlayerAtLocal(Transform rosterRoot, Vector2 local, out byte playerId)
+    {
+        playerId = 0;
+        if (rosterRoot == null)
+            return false;
+
+        for (int i = 0; i < rosterRoot.childCount; i++)
+        {
+            var chip = rosterRoot.GetChild(i);
+            if (chip == null || !chip.name.StartsWith("Chip", StringComparison.Ordinal))
+                continue;
+
+            var center = chip.localPosition;
+            if (Mathf.Abs(local.x - center.x) > ChipWidth * 0.62f
+                || Mathf.Abs(local.y - (center.y + ChipCenterY)) > ChipHeight * 0.58f)
+            {
+                continue;
+            }
+
+            if (byte.TryParse(chip.name.AsSpan(4), out playerId))
+                return true;
+        }
+
+        return false;
     }
 
     private static void BuildChip(Transform parent, MatchPlayer player, Vector3 position, ToggleButtonBehaviour textTemplate, int layer, int sortingLayerId, int sortingOrder)

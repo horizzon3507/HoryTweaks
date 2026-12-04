@@ -13,7 +13,7 @@ internal static class ChatTheme
     private static readonly Color DarkBubbleColor = new(0.15f, 0.15f, 0.15f, 1f);
     private static readonly Color LightBubbleColor = Color.white;
 
-    public static bool Enabled => Main.DarkTheme.Value;
+    public static bool Enabled => Main.ChatDarkMode.Value;
 
     public static void ApplyToHud()
     {

@@ -12,7 +12,7 @@ namespace HoryTweaks
         private static ClientOptionItem GM;
         private static ClientOptionItem ShowFPS;
         private static ClientOptionItem AutoStart;
-        private static ClientOptionItem DarkTheme;
+        private static ClientOptionItem ChatDarkMode;
         private static ClientOptionItem LobbyMusic;
         private static ClientOptionItem DisableInfoWhenDead;
         private static ClientOptionItem DisableCommandHelper;
@@ -55,8 +55,8 @@ namespace HoryTweaks
                 }
             }
 
-            if (DarkTheme == null || DarkTheme.ToggleButton == null)
-                DarkTheme = ClientOptionItem.Create(Translator.Get("enableDarkTheme"), Main.DarkTheme, __instance);
+            if (ChatDarkMode == null || ChatDarkMode.ToggleButton == null)
+                ChatDarkMode = ClientOptionItem.Create(Translator.Get("chatDarkMode"), Main.ChatDarkMode, __instance, ChatTheme.ApplyToHud);
 
             if (LobbyMusic == null || LobbyMusic.ToggleButton == null)
                 LobbyMusic = ClientOptionItem.Create(Translator.Get("enableLobbyMusic"), Main.LobbyMusic, __instance);

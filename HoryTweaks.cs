@@ -32,7 +32,7 @@ public partial class Main : BasePlugin
     public static ConfigEntry<bool> GM { get; private set; }
     public static ConfigEntry<bool> ShowFps { get; private set; }
     public static ConfigEntry<bool> AutoStart { get; private set; }
-    public static ConfigEntry<bool> DarkTheme { get; private set; }
+    public static ConfigEntry<bool> ChatDarkMode { get; private set; }
     public static ConfigEntry<bool> LobbyMusic { get; private set; }
     public static ConfigEntry<bool> DisableInfoWhenDead { get; private set; }
     public static ConfigEntry<bool> DisableCommandHelper { get; private set; }
@@ -93,7 +93,7 @@ public partial class Main : BasePlugin
         GM = Config.Bind("Client Options", "Game Master", false);
         ShowFps = Config.Bind("Client Options", "Show FPS", false);
         AutoStart = Config.Bind("Client Options", "Auto Start", false);
-        DarkTheme = Config.Bind("Client Options", "Dark Theme", false);
+        ChatDarkMode = Config.Bind("Client Options", "Chat Dark Mode", true);
         LobbyMusic = Config.Bind("Client Options", "Lobby Music", false);
         DisableInfoWhenDead = Config.Bind("Client Options", "Disable Task/Kill View", false);
         DisableCommandHelper = Config.Bind("Client Options", "Disable Command Helper", false);

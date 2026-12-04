@@ -1,5 +1,5 @@
 name: Bug Report
-description: Report a bug/crash for Among Us Revamped.
+description: Report a bug/crash for HoryTweaks.
 labels: ["type: bug"]
 
 body:
@@ -70,9 +70,9 @@ body:
       label: Verification
       description: Make sure that you have checked the following before submitting your bug report
       options:
-        - label: I confirm that this issue does not occur in the vanilla game (without Among Us Revamped or BepInEx installed).
+        - label: I confirm that this issue does not occur in the vanilla game (without HoryTweaks or BepInEx installed).
           required: true
         - label: I confirm that I have searched existing issues and this is not a duplicate.
           required: true
-        - label: I confirm that I am using the latest version of Among Us Revamped and Among Us.
+        - label: I confirm that I am using the latest version of HoryTweaks and Among Us.
           required: true

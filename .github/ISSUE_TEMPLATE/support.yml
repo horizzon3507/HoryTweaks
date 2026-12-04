@@ -1,5 +1,5 @@
 name: Support
-description: Ask support for Among Us Revamped
+description: Ask support for HoryTweaks
 labels: ["type: support"]
 
 body:
@@ -7,8 +7,7 @@ body:
     attributes:
       value: |
         **Attachments**
-        - Please join our Discord for support if possible, as giving it is easier there.
-        - Please only ask support related to Among Us Revamped.
+        - Please only ask support related to HoryTweaks.
 
   - type: textarea
     id: supportdescription

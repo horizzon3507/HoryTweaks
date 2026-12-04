@@ -1,27 +1,21 @@
-<h1 align="center">Welcome to Among Us Revamped!</h1>
+<p align="center">
+  <img width="180" alt="HoryTweaks icon" src="Resources/Images/HoryTweaks-Icon.png" />
+</p>
+
+<h1 align="center">Welcome to HoryTweaks!</h1>
 <br>
 
-</p>
 <p align="center">
-  <a href="https://discord.gg/83Zhzhyhya" target="_blank">
-    <img src="https://img.shields.io/badge/Discord%20-%231DA1F2.svg?&style=for-the-badge&logo=discord&logoColor=white&color=5662f6"/>
+  <a href="https://github.com/horizzon3507/HoryTweaks/releases">
+    <img src="https://img.shields.io/github/downloads/horizzon3507/HoryTweaks/total?style=for-the-badge&color=red"/>
   </a>
-  <a href="https://ko-fi.com/apemv">
-    <img src="https://img.shields.io/badge/Donate%20on-Ko--fi-ff5f5f?style=for-the-badge&logo=ko-fi&logoColor=white">
-  </a>
-</p>
-
-<p align="center">
-  <a href="https://github.com/ApeMV/AmongUsRevamped/releases">
-    <img src="https://img.shields.io/github/downloads/ApeMV/AmongUsRevamped/total?style=for-the-badge&color=red"/>
-  </a>
-  <a href="https://github.com/ApeMV/AmongUsRevamped/releases/latest">
-    <img src="https://img.shields.io/github/downloads/ApeMV/AmongUsRevamped/latest/total?style=for-the-badge"/>
+  <a href="https://github.com/horizzon3507/HoryTweaks/releases/latest">
+    <img src="https://img.shields.io/github/downloads/horizzon3507/HoryTweaks/latest/total?style=for-the-badge"/>
   </a>
 </p>
 
 # 💡 How To Install:
-- <b>If you have BepInEx, download AUR.dll in releases and move it into Among Us → BepinEx → Plugins</b>
+- <b>If you have BepInEx, download HT.dll in releases and move it into Among Us → BepinEx → Plugins</b>
 - <b> If you don't have BepInEx:</b>
 - Download the latest .zip file in the releases tab
 - Extract the contents of the zip into your Among Us folder
@@ -55,7 +49,7 @@
 - Banlist system
 - Denyword and Denyname system
 - Advanced Moderator system
-- To add Admins/Moderators/VIP's, type the user's Friendcode in the designated files located in AUR-DATA
+- To add Admins/Moderators/VIP's, type the user's Friendcode in the designated files located in HT-DATA
 - Enable No Game End
 - Custom starting countdown
 ## <b>♻️ Automation settings:</b>
@@ -134,7 +128,7 @@
 | /dump                                       | Copy your LogOutput file                          |
 | /eg<br>/endgame                             | Instantly end an ongoing game                     |
 | /em<br>/endmeeting                          | Instantly end an ongoing meeting                  |
-| /aur<br>/socials                            | Send AUR socials (GitHub, Discord)                |
+| /ht<br>/socials                             | Send HT socials (GitHub)                          |
 | /col<br>/color                              | Set color. Can be used to bypass color limit      | 
 | /reload                                     | Reset the *Language*.JSON file to default         |
 | /s<br>/start                                | Start game countdown                              |
@@ -149,6 +143,8 @@
 | /private                                    | Sets lobby to private                             |
 | /public                                     | Sets lobby to public                              |
 ‎
+
+HoryTweaks is a fork of [ApeMV's Among Us Revamped](https://github.com/ApeMV/AmongUsRevamped). The upstream project and its contributors retain credit for the original codebase. This rebranded fork was published on 2026-12-03; the git history records the modifications.
 
 **Credit to these mods and their developers for their code:**
 ### :star: [AUnlocker](https://github.com/astra1dev/AUnlocker)
@@ -167,7 +163,7 @@
 > - Some Chat Patches
 > - OptionItem System
 ---
-This project is licensed under the GNU General Public License version 3.0. For more details, please refer to the [LICENSE](https://github.com/apemv/AmongUsRevamped/blob/main/LICENSE) file.
+This project is licensed under the GNU General Public License version 3.0. For more details, please refer to the [LICENSE](https://github.com/horizzon3507/HoryTweaks/blob/main/LICENSE) file.
 ---
 
 <b>This mod is not affiliated with Among Us or Innersloth LLC, and the content contained therein is not endorsed or otherwise sponsored by Innersloth LLC. Portions of the materials contained herein are property of Innersloth LLC. © Innersloth LLC.</b>

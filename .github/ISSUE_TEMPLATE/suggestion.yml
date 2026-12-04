@@ -1,5 +1,5 @@
 name: Suggestion
-description: Create a suggestion for Among Us Revamped
+description: Create a suggestion for HoryTweaks
 labels: ["type: suggestion"]
 
 body:
@@ -8,7 +8,7 @@ body:
       value: |
         **Note**
         - Please share as much detail as you can.
-        - Please consider that Among Us Revamped is a Host-Only mod.
+        - Please consider that HoryTweaks is a Host-Only mod.
 
   - type: textarea
     id: suggestiondescription

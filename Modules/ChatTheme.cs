@@ -58,4 +58,20 @@ internal static class ChatTheme
         ApplyInput(chat);
         ApplyQuickChat(chat);
     }
+
+    public static void ApplyBubble(ChatBubble bubble)
+    {
+        if (bubble == null || bubble.TextArea == null || bubble.Background == null) return;
+
+        if (Enabled)
+        {
+            bubble.TextArea.color = DarkBubbleTextColor;
+            bubble.Background.color = DarkBubbleColor;
+        }
+        else
+        {
+            bubble.TextArea.color = LightBubbleTextColor;
+            bubble.Background.color = LightBubbleColor;
+        }
+    }
 }

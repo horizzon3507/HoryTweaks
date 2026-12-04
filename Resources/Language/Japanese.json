@@ -46,7 +46,7 @@
   "tabGroupAccess": "アクセス権限",
   "slashColorCmd": "/color の使用権限",
   "slashRolesAndGamemodeCmd": "/r & テンプレート の使用権限",
-  "slashLastGameCmd": "/l & /aur の使用権限",
+  "slashLastGameCmd": "/l & /ht の使用権限",
   "slashKickCmd": "/kick & /ckick の使用権限",
   "slashBanCmd": "/ban & /cban の使用権限",
   "slashEndMeetingCmd": "/endmeeting & /seeker の使用権限",
@@ -215,11 +215,11 @@
   "disableSubmitScan": "「スキャンの送信」を無効化",
   "disableUploadData": "「データのアップロード」を無効化",
 
-  "allCommandsFull": "<b>全コマンド一覧:</b>\n\n<b>/help</b>\nこのヘルプメッセージを表示します。\n<b>/aur, /socials</b>\nAmong Us Revamped のSNSリンクを送信します。\n\n<b>/r, /gm</b>\n現在のゲームモードの説明を送信します。\n<b>/l, /lastgame</b>\n前回の勝者情報を送信します。\n\n<b>/0kc, /0killcooldown</b>\nキルクール0秒モードの説明を送信します。\n<b>/sns, /shiftandseek</b>\nシェイプ＆シークモードの説明を送信します。\n<b>/sp, /speedrun</b>\nスピードランモードの説明を送信します。\n\n/<b>kick, /ban</b>\n名前指定でプレイヤーをキック/BANします。\n<b>/ckick, /cban</b>\n色指定でプレイヤーをキック/BANします。\n\n<b>/vip /moderator /admin</b>\nプレイヤーをVIP、モデレーター、管理人に設定します。\n<b>/removevip, /removemoderator, /removeadmin</b>\nプレイヤーの権限を削除します。\n\n<b>/eg, /endgame</b>\n現在のゲームを強制終了します。\n<b>/em, /endmeeting</b>\n現在の会議を強制終了します。\n<b>/s, /start</b>\nゲーム開始のカウントダウンを開始します。\n\n<b>/t {template}</b>\nAUR-DATA/templates.txt から定型文を送信します。\n\n<b>/col, /color, /colour</b>\n自分の色を設定します（制限解除に使用可能）。",
+  "allCommandsFull": "<b>全コマンド一覧:</b>\n\n<b>/help</b>\nこのヘルプメッセージを表示します。\n<b>/ht, /socials</b>\nHoryTweaks のSNSリンクを送信します。\n\n<b>/r, /gm</b>\n現在のゲームモードの説明を送信します。\n<b>/l, /lastgame</b>\n前回の勝者情報を送信します。\n\n<b>/0kc, /0killcooldown</b>\nキルクール0秒モードの説明を送信します。\n<b>/sns, /shiftandseek</b>\nシェイプ＆シークモードの説明を送信します。\n<b>/sp, /speedrun</b>\nスピードランモードの説明を送信します。\n\n/<b>kick, /ban</b>\n名前指定でプレイヤーをキック/BANします。\n<b>/ckick, /cban</b>\n色指定でプレイヤーをキック/BANします。\n\n<b>/vip /moderator /admin</b>\nプレイヤーをVIP、モデレーター、管理人に設定します。\n<b>/removevip, /removemoderator, /removeadmin</b>\nプレイヤーの権限を削除します。\n\n<b>/eg, /endgame</b>\n現在のゲームを強制終了します。\n<b>/em, /endmeeting</b>\n現在の会議を強制終了します。\n<b>/s, /start</b>\nゲーム開始のカウントダウンを開始します。\n\n<b>/t {template}</b>\nHT-DATA/templates.txt から定型文を送信します。\n\n<b>/col, /color, /colour</b>\n自分の色を設定します（制限解除に使用可能）。",
 
   "translationReloaded": "翻訳ファイルが正常にリセットされました。\n変更を適用するにはゲームを再起動してください。",
 
-  "templateWelcome": "# このファイルには定型文（テンプレート）を追加できます。\n# テンプレートを作成するには、下の例と同じフォーマットで新しい行を追加してください。\n# 注意: テンプレートは120文字を超えてはいけず、特殊文字も使用できません（送信時にキックされます）。\n\ntest: これはテンプレートの例です。'/t test' と入力して送信します。\n\nwelcome: ようこそ！ このロビーは MV 作成の Among Us Revamped {ModVersion} を使用しています。お楽しみください！",
+  "templateWelcome": "# このファイルには定型文（テンプレート）を追加できます。\n# テンプレートを作成するには、下の例と同じフォーマットで新しい行を追加してください。\n# 注意: テンプレートは120文字を超えてはいけず、特殊文字も使用できません（送信時にキックされます）。\n\ntest: これはテンプレートの例です。'/t test' と入力して送信します。\n\nwelcome: ようこそ！ このロビーは Hory 作成の HoryTweaks {ModVersion} を使用しています。お楽しみください！",
   "moderatorWelcome": "# このファイルにはフレンドコードでモデレーターを追加できます。\n# 追加されたプレイヤーはゲーム内で名前が紫色で表示されます。\n# 権限のカスタマイズはゲーム内の「システム設定」で行えます。以下は記述例です。\n\nfriendcode#0000",
   "vipWelcome": "# このファイルにはフレンドコードでVIPを追加できます。\n# 追加されたプレイヤーはゲーム内で名前が黄色で表示されます。\n# 権限のカスタマイズはゲーム内の「システム設定」で行えます。以下は記述例です。\n\nfriendcode#0000\n",
   "adminWelcome": "# このファイルにはフレンドコードで管理人（Admin）を追加できます。\n# 追加されたプレイヤーはゲーム内で名前が赤色で表示されます。\n# 権限のカスタマイズはゲーム内の「システム設定」で行えます。以下は記述例です。\n\nfriendcode#0000\n",
@@ -244,7 +244,7 @@
   "SrDesc": "スピードランモードの説明を送信します。",
   "egDesc": "現在のゲームを強制終了します。",
   "emDesc": "現在の会議を強制終了します。",
-  "aurDesc": "Among Us Revamped のSNSリンクを送信します。",
+  "htDesc": "HoryTweaks のSNSリンクを送信します。",
   "sDesc": "ゲーム開始カウントダウンを開始します。",
   "rDesc": "現在のゲームモードの説明を送信します。",
   "rolesDesc": "すべての能力・モードの概要を送信します。",
@@ -262,12 +262,12 @@
   "removeModeratorDesc": "ユーザーからモデレーター権限を削除します。",
   "removeAdminDesc": "ユーザーから管理人権限を削除します。",
   "lastgameDesc": "前回のゲーム情報を送信します。",
-  "templateDesc": "AUR-DATA/templates.txt から指定のテンプレートを送信します。",
+  "templateDesc": "HT-DATA/templates.txt から指定のテンプレートを送信します。",
   "seekerDesc": "かくれんぼでプレイヤーを鬼(Seeker)に指定します。",
 
   "banWordKick": "{0} は DeniedWords.txt に登録されたNGワードを {1} 回送信したためキックされました",
 
-  "pluginWarning": "<color=red><size=5><b>警告:</color></b></size>\n<size=3><b>複数のプラグイン(Mod)が検出されました。</size></b>\nAmong Us Revamped は他の多くのMODと互換性がありません。\nバグが発生する場合、そのほとんどはMod間の競合によるものです。",
+  "pluginWarning": "<color=red><size=5><b>警告:</color></b></size>\n<size=3><b>複数のプラグイン(Mod)が検出されました。</size></b>\nHoryTweaks は他の多くのMODと互換性がありません。\nバグが発生する場合、そのほとんどはMod間の競合によるものです。",
 
   "systemSettings": "システム設定",
   "gameplaySettings": "ゲームプレイ設定",

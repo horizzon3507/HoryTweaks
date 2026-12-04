@@ -9,6 +9,16 @@ using TMPro;
 
 namespace HoryTweaks;
 
+[HarmonyPatch(typeof(ChatController), nameof(ChatController.Update))]
+internal static class ChatControllerThemePatch
+{
+    [HarmonyPriority(Priority.First)]
+    public static void Prefix(ChatController __instance)
+    {
+        ChatTheme.ApplyInput(__instance);
+    }
+}
+
 [HarmonyPatch(typeof(ChatController), nameof(ChatController.Toggle))]
 internal static class ChatControllerTogglePatch
 {
@@ -28,23 +38,12 @@ internal static class ChatControllerGetPooledBubblePatch
 }
 
 [HarmonyPatch(typeof(ChatController), nameof(ChatController.Update))]
-internal static class ChatControllerThemePatch
-{
-    [HarmonyPriority(Priority.First)]
-    public static void Prefix(ChatController __instance)
-    {
-        ChatTheme.ApplyInput(__instance);
-    }
-}
-
-[HarmonyPatch(typeof(ChatController), nameof(ChatController.Update))]
 internal static class ChatControllerUpdatePatch
 {
 
     public static void Postfix(ChatController __instance)
     {
-        if (!__instance||!__instance.freeChatField||!__instance.freeChatField.textArea||!__instance.freeChatField.background||__instance.freeChatField.textArea.compoText == null||!__instance.freeChatField.textArea.outputText) return;
-        if (!__instance.quickChatField||!__instance.quickChatField.background||__instance.quickChatField.text==null) return;
+        if (!__instance||!__instance.freeChatField||!__instance.freeChatField.textArea) return;
 
         if (Main.DisableChatModifier.Value && !__instance.freeChatField.textArea.allowAllCharacters)
         {

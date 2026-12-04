@@ -35,7 +35,7 @@
 ## <b>♠️ Client Side settings:</b>
 - Toggle Game Master (Spectator)
 - Toggle Show FPS
-- Toggle Dark Theme
+- Chat Dark Mode for bubbles, quick chat, and the typing field
 - Toggle Lobby Music
 - Toggle Info When Dead
 - Toggle Command Helper
@@ -162,6 +162,8 @@ HoryTweaks is a fork of [ApeMV's Among Us Revamped](https://github.com/ApeMV/Amo
 ### :star: [MoreGamemodes](https://github.com/Rabek009/MoreGamemodes)
 > - Some Chat Patches
 > - OptionItem System
+### :star: [BetterAmongUs](https://github.com/D1GQ/BetterAmongUs)
+> - Chat Dark Mode colors and theming behavior for bubbles, quick chat, and the typing field
 ---
 This project is licensed under the GNU General Public License version 3.0. For more details, please refer to the [LICENSE](https://github.com/horizzon3507/HoryTweaks/blob/main/LICENSE) file.
 ---

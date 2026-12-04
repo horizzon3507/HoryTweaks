@@ -2,7 +2,7 @@ using AmongUs.GameOptions;
 
 namespace HoryTweaks;
 
-public static class AURoleOptions
+public static class HTRoleOptions
 {
     private static IGameOptions Opt;
 

@@ -1,6 +1,6 @@
 ﻿using UnityEngine;
 
-namespace AmongUsRevamped;
+namespace HoryTweaks;
 
 // Old patch for roles and abilities. Might use later.
 /*

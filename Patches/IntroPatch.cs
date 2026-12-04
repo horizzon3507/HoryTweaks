@@ -4,7 +4,7 @@ using InnerNet;
 using System;
 using UnityEngine;
 
-namespace AmongUsRevamped;
+namespace HoryTweaks;
 
 [HarmonyPatch(typeof(HudManager), nameof(HudManager.CoShowIntro))]
 internal static class CoShowIntroPatch

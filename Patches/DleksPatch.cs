@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.AddressableAssets;
 using UnityEngine.SceneManagement;
 
-namespace AmongUsRevamped;
+namespace HoryTweaks;
 
 class CreateOptionsPickerPatch
 {

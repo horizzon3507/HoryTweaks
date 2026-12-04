@@ -10,7 +10,7 @@ using BepInEx.Unity.IL2CPP;
 using System;
 using UnityEngine;
 
-namespace AmongUsRevamped;
+namespace HoryTweaks;
 
 // dotnet build -c release
 // dotnet build -c android
@@ -78,9 +78,9 @@ public partial class Main : BasePlugin
 
     public override void Load()
     {
-        var handler = AmongUsRevamped.Logger.Handler("GitVersion");        
+        var handler = HoryTweaks.Logger.Handler("GitVersion");        
         Logger = BepInEx.Logging.Logger.CreateLogSource("AmongUsRevamped");
-        AmongUsRevamped.Logger.Enable();
+        HoryTweaks.Logger.Enable();
         Instance = this;
 
         Preset1 = Config.Bind("Preset Name Options", "Preset1", "Preset 1");

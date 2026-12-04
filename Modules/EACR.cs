@@ -2,7 +2,7 @@ using Hazel;
 using System;
 using UnityEngine;
 
-namespace AmongUsRevamped;
+namespace HoryTweaks;
 
 internal class EACR
 {

@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace AmongUsRevamped;
+namespace HoryTweaks;
 
 // https://github.com/Yumenopai/TownOfHost_Y
 #if !ANDROID

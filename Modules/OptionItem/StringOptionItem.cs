@@ -1,5 +1,5 @@
 // https://github.com/tukasa0001/TownOfHost/blob/main/Modules/OptionItems/StringOptionItem.cs
-namespace AmongUsRevamped
+namespace HoryTweaks
 {
     public class StringOptionItem : OptionItem
     {

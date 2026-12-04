@@ -4,7 +4,7 @@ using UnityEngine;
 using System;
 using AmongUs.GameOptions;
 
-namespace AmongUsRevamped
+namespace HoryTweaks
 {
     public enum CustomRPC
     {

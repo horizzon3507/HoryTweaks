@@ -2,7 +2,7 @@ using System;
 using System.Runtime.CompilerServices;
 
 
-namespace AmongUsRevamped;
+namespace HoryTweaks;
 
 class LateTask
 {

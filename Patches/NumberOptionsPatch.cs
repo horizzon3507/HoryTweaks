@@ -1,7 +1,7 @@
 ﻿using AmongUs.GameOptions;
 using UnityEngine;
 
-namespace AmongUsRevamped;
+namespace HoryTweaks;
 
 // https://github.com/astra1dev/AUnlocker/blob/main/src/OptionsPatches.cs
 [HarmonyPatch(typeof(NumberOption), nameof(NumberOption.Increase))]

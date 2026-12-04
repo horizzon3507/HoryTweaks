@@ -4,7 +4,7 @@ using System;
 using InnerNet;
 using UnityEngine;
 
-namespace AmongUsRevamped;
+namespace HoryTweaks;
 // It was a fun ride, but this won't last.
 // Edit: WE ARE SO BACK
 // Edit 2: Hello old friend. It's time to go again.

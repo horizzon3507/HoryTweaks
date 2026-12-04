@@ -3,7 +3,7 @@ using UnityEngine;
 using System;
 using AmongUs.GameOptions;
 
-namespace AmongUsRevamped
+namespace HoryTweaks
 {
     [HarmonyPatch(typeof(InnerNetClient), nameof(InnerNetClient.DisconnectInternal))]
     public static class DisconnectManager

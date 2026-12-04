@@ -8,7 +8,7 @@ using System.Reflection;
 using UnityEngine;
 
 // https://github.com/EnhancedNetwork/TownofHost-Enhanced/blob/main/Modules/BanManager.cs
-namespace AmongUsRevamped;
+namespace HoryTweaks;
 
 public static class BanManager
 {

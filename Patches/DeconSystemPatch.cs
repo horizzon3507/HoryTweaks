@@ -1,4 +1,4 @@
-﻿namespace AmongUsRevamped;
+﻿namespace HoryTweaks;
 
 [HarmonyPatch(typeof(DeconSystem), nameof(DeconSystem.UpdateSystem))]
 public static class DeconSystemUpdateSystemPatch

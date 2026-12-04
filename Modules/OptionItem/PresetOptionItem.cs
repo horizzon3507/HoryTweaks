@@ -1,6 +1,6 @@
 // https://github.com/tukasa0001/TownOfHost/blob/main/Modules/OptionItems/PresetOptionItem.cs
 
-namespace AmongUsRevamped
+namespace HoryTweaks
 {
     public class PresetOptionItem : OptionItem
     {

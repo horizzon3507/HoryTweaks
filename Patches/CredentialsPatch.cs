@@ -8,7 +8,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 //https://github.com/Gurge44/EndlessHostRoles/blob/main/Patches/CredentialsPatch.cs
-namespace AmongUsRevamped
+namespace HoryTweaks
 {
     public enum ErrorCode
     {

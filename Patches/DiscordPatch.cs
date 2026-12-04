@@ -3,7 +3,7 @@ using AmongUs.Data;
 using Discord;
 using HarmonyLib;
 
-namespace AmongUsRevamped;
+namespace HoryTweaks;
 
 // Originally from "Town of Us Rewritten", by Det
 [HarmonyPatch(typeof(ActivityManager), nameof(ActivityManager.UpdateActivity))]

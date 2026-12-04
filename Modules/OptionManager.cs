@@ -3,7 +3,7 @@ using Hazel;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using System;
 
-namespace AmongUsRevamped;
+namespace HoryTweaks;
 
 public static class OptionManager
 {

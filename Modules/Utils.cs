@@ -12,7 +12,7 @@ using System.Security.Cryptography;
 using System.Text;
 using AmongUs.InnerNet.GameDataMessages;
 
-namespace AmongUsRevamped;
+namespace HoryTweaks;
 
 public static class Utils
 {

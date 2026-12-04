@@ -3,7 +3,7 @@ using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using UnityEngine;
 
-namespace AmongUsRevamped
+namespace HoryTweaks
 {
     // https://github.com/tukasa0001/TownOfHost
     [HarmonyPatch(typeof(OptionsMenuBehaviour), nameof(OptionsMenuBehaviour.Start))]

@@ -4,7 +4,7 @@ using System.IO;
 using System.Reflection;
 using System.Text.Json;
 
-namespace AmongUsRevamped;
+namespace HoryTweaks;
 
 public static class Translator
 {

@@ -8,7 +8,7 @@ using Il2CppSystem.Collections.Generic;
 #endif
 
 // https://github.com/Yumenopai/TownOfHost_Y/blob/main/Patches/GameOptionsPatch.cs
-namespace AmongUsRevamped
+namespace HoryTweaks
 {
     public static class ModGameOptionsMenu
     {

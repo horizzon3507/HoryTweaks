@@ -4,7 +4,7 @@ using BepInEx.Configuration;
 using UnityEngine;
 
 // https://github.com/tukasa0001/TownOfHost/blob/main/Modules/OptionItems/OptionItem.cs
-namespace AmongUsRevamped
+namespace HoryTweaks
 {
     public abstract class OptionItem
     {

@@ -2,7 +2,7 @@ using System;
 using BepInEx.Configuration;
 using UnityEngine;
 
-namespace AmongUsRevamped;
+namespace HoryTweaks;
 
 // Credit: https://github.com/tukasa0001/TownOfHost
 public class ClientOptionItem

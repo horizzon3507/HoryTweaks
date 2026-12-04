@@ -3,7 +3,7 @@ using TMPro;
 using UnityEngine;
 
 // https://github.com/Rabek009/MoreGamemodes/blob/master/Patches/LobbyViewSettingsPatch.cs
-namespace AmongUsRevamped
+namespace HoryTweaks
 {
     [HarmonyPatch(typeof(LobbyViewSettingsPane))]
     public class LobbyViewPatch

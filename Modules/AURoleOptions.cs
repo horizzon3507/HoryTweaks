@@ -1,6 +1,6 @@
 using AmongUs.GameOptions;
 
-namespace AmongUsRevamped;
+namespace HoryTweaks;
 
 public static class AURoleOptions
 {

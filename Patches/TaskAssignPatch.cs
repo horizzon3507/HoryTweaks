@@ -2,7 +2,7 @@ using AmongUs.GameOptions;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using Random = UnityEngine.Random;
 
-namespace AmongUsRevamped;
+namespace HoryTweaks;
 
 //  https://github.com/Gurge44/EndlessHostRoles/blob/main/Patches/TaskAssignPatch.cs
 

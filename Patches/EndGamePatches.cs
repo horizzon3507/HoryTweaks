@@ -3,7 +3,7 @@ using Hazel;
 using InnerNet;
 using UnityEngine;
 
-namespace AmongUsRevamped;
+namespace HoryTweaks;
 
 [HarmonyPatch(typeof(EndGameManager), nameof(EndGameManager.ShowButtons))]
 public static class EndGameManagerPatch

@@ -2,7 +2,7 @@
 using UnityEngine;
 
 // https://github.com/tukasa0001/TownOfHost/blob/main/Modules/OptionHolder.cs
-namespace AmongUsRevamped
+namespace HoryTweaks
 {
     public static class CL
     {

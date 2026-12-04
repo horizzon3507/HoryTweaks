@@ -3,7 +3,7 @@ using TMPro;
 using UnityEngine;
 
 // https://github.com/Yumenopai/TownOfHost_Y/blob/main/Patches/GameSettingMenuPatch.cs
-namespace AmongUsRevamped
+namespace HoryTweaks
 {
     [HarmonyPatch(typeof(GameSettingMenu))]
     public class GameSettingMenuPatch

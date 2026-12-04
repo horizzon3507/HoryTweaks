@@ -2,7 +2,7 @@ using AmongUs.GameOptions;
 using System.Reflection;
 using Il2CppInterop.Runtime.InteropTypes;
 
-namespace AmongUsRevamped;
+namespace HoryTweaks;
 
 [HarmonyPatch]
 class ExileControllerWrapUpPatch

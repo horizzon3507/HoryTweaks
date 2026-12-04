@@ -1,5 +1,5 @@
 // https://github.com/tukasa0001/TownOfHost/blob/main/Modules/OptionItems/IntegerOptionItem.cs
-namespace AmongUsRevamped
+namespace HoryTweaks
 {
     public class IntegerOptionItem : OptionItem
     {

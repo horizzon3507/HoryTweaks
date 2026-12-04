@@ -27,4 +27,27 @@ internal static class ChatTheme
         chat.freeChatField.textArea.compoText.Color(textColor);
         chat.freeChatField.textArea.outputText.color = textColor;
     }
+
+    private static void ApplyQuickChat(ChatController chat)
+    {
+        if (chat.quickChatField != null && chat.quickChatField.background != null && chat.quickChatField.text != null)
+        {
+            chat.quickChatField.background.color = Enabled ? DarkInputBackground : LightInputBackground;
+            chat.quickChatField.text.color = Enabled ? Color.white : Color.black;
+        }
+
+        Color iconColor = Enabled ? DarkIconColor : LightIconColor;
+        SetIconColor(chat.quickChatButton == null ? null : chat.quickChatButton.transform.Find("QuickChatIcon"), iconColor);
+        SetIconColor(chat.openKeyboardButton == null ? null : chat.openKeyboardButton.transform.Find("OpenKeyboardIcon"), iconColor);
+    }
+
+    private static void SetIconColor(Transform iconTransform, Color color)
+    {
+        if (iconTransform == null) return;
+
+        SpriteRenderer renderer = iconTransform.GetComponent<SpriteRenderer>();
+        if (renderer == null) return;
+
+        renderer.color = color;
+    }
 }

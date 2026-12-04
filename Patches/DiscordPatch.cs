@@ -16,12 +16,12 @@ public class DiscordRPC
     {
         if (activity == null) return;
 
-        var details = $"Revamped {Main.ModVersion}";
+        var details = $"HoryTweaks {Main.ModVersion}";
         activity.Details = details;
 
         activity.Assets = new ActivityAssets
         {
-            LargeImage = "https://i.imgur.com/ZnC1toT.png"
+            LargeImage = "https://raw.githubusercontent.com/horizzon3507/HoryTweaks/main/Resources/Images/HoryTweaks-Icon.png"
         };
 
         try
@@ -36,10 +36,10 @@ public class DiscordRPC
                         Region = Utils.GetRegionName();
                     }
 
-                    if (Lobbycode != "" && Region != "") details = $"Revamped - {Lobbycode} ({Region})";
+                    if (Lobbycode != "" && Region != "") details = $"HoryTweaks - {Lobbycode} ({Region})";
                 }
                 else
-                    details = $"Revamped {Main.ModVersion}";
+                    details = $"HoryTweaks {Main.ModVersion}";
 
                 activity.Details = details;
             }
@@ -48,7 +48,7 @@ public class DiscordRPC
         {
             Logger.Error("Error in updating discord rpc", "DiscordPatch");
             Logger.Exception(ex, "DiscordPatch");
-            details = $"Revamped v{Main.ModVersion}";
+            details = $"HoryTweaks {Main.ModVersion}";
             activity.Details = details;
         }
     }

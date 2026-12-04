@@ -58,7 +58,7 @@ namespace HoryTweaks
             Utils.ClearLeftoverData();
             NormalGameEndChecker.LastWinReason = "";
 
-            Main.CredentialsText = $"<color=#FFD700>Among Us Revamped</color><color=#ffffff> {Main.ModVersion}</color>";
+            Main.CredentialsText = $"<color=#FFD700>HoryTweaks</color><color=#ffffff> {Main.ModVersion}</color>";
 
             var credentials = UnityEngine.Object.Instantiate(__instance.text);
             credentials.text = Main.CredentialsText;
@@ -180,7 +180,6 @@ namespace HoryTweaks
     public static class MainMenuManagerStartPatch
     {
         private static PassiveButton template;
-        private static PassiveButton discordButton;
         private static PassiveButton gitHubButton;
         private static PassiveButton latestButton;
         private static PassiveButton animationSceneButton;
@@ -192,18 +191,6 @@ namespace HoryTweaks
             if (template == null) return;
 
             if (buttonParent == null) buttonParent = template.transform.parent;
-            if (discordButton == null)
-            {
-                discordButton = CreateButton(
-                    __instance,
-                    "DiscordButton",
-                    new(2.3f, 4.05f, 1f),
-                    new(88, 101, 242, byte.MaxValue),
-                    new(148, 161, byte.MaxValue, byte.MaxValue),
-                    () => Application.OpenURL("https://discord.gg/83Zhzhyhya"),
-                    "Discord");
-            }
-
             if (gitHubButton == null)
             {
                 gitHubButton = CreateButton(
@@ -336,7 +323,7 @@ namespace HoryTweaks
             button.name = name;
 
             button.transform.localPosition = localPosition;
-            if (name == "GitHubButton" || name == "DiscordButton" || name == "LatestButton")
+            if (name == "GitHubButton" || name == "LatestButton")
             {
                 button.transform.localScale = new Vector3(0.8f, 1f, 1f);
             }

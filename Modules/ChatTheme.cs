@@ -15,6 +15,22 @@ internal static class ChatTheme
 
     public static bool Enabled => Main.DarkTheme.Value;
 
+    public static void ApplyToHud()
+    {
+        if (!HudManager.InstanceExists || HudManager.Instance == null || HudManager.Instance.Chat == null) return;
+
+        Apply(HudManager.Instance.Chat);
+    }
+
+    public static void Apply(ChatController chat)
+    {
+        if (chat == null) return;
+
+        ApplyInput(chat);
+        ApplyQuickChat(chat);
+        ApplyBubbles(chat);
+    }
+
     public static void ApplyInput(ChatController chat)
     {
         if (chat == null || chat.freeChatField == null || chat.freeChatField.background == null || chat.freeChatField.textArea == null) return;
@@ -26,6 +42,23 @@ internal static class ChatTheme
         chat.freeChatField.background.color = backgroundColor;
         chat.freeChatField.textArea.compoText.Color(textColor);
         chat.freeChatField.textArea.outputText.color = textColor;
+    }
+
+    public static void ApplyBubble(ChatBubble bubble)
+    {
+        if (bubble == null || bubble.TextArea == null || bubble.Background == null) return;
+
+        float alpha = bubble.Background.color.a;
+        if (Enabled)
+        {
+            bubble.TextArea.color = DarkBubbleTextColor;
+            bubble.Background.color = new Color(DarkBubbleColor.r, DarkBubbleColor.g, DarkBubbleColor.b, alpha);
+        }
+        else
+        {
+            bubble.TextArea.color = LightBubbleTextColor;
+            bubble.Background.color = new Color(LightBubbleColor.r, LightBubbleColor.g, LightBubbleColor.b, alpha);
+        }
     }
 
     private static void ApplyQuickChat(ChatController chat)
@@ -41,40 +74,6 @@ internal static class ChatTheme
         SetIconColor(chat.openKeyboardButton == null ? null : chat.openKeyboardButton.transform.Find("OpenKeyboardIcon"), iconColor);
     }
 
-    private static void SetIconColor(Transform iconTransform, Color color)
-    {
-        if (iconTransform == null) return;
-
-        SpriteRenderer renderer = iconTransform.GetComponent<SpriteRenderer>();
-        if (renderer == null) return;
-
-        renderer.color = color;
-    }
-
-    public static void Apply(ChatController chat)
-    {
-        if (chat == null) return;
-
-        ApplyInput(chat);
-        ApplyQuickChat(chat);
-    }
-
-    public static void ApplyBubble(ChatBubble bubble)
-    {
-        if (bubble == null || bubble.TextArea == null || bubble.Background == null) return;
-
-        if (Enabled)
-        {
-            bubble.TextArea.color = DarkBubbleTextColor;
-            bubble.Background.color = DarkBubbleColor;
-        }
-        else
-        {
-            bubble.TextArea.color = LightBubbleTextColor;
-            bubble.Background.color = LightBubbleColor;
-        }
-    }
-
     private static void ApplyBubbles(ChatController chat)
     {
         if (chat.chatBubblePool == null || chat.chatBubblePool.activeChildren == null) return;
@@ -87,10 +86,13 @@ internal static class ChatTheme
         }
     }
 
-    public static void ApplyToHud()
+    private static void SetIconColor(Transform iconTransform, Color color)
     {
-        if (!HudManager.InstanceExists || HudManager.Instance == null || HudManager.Instance.Chat == null) return;
+        if (iconTransform == null) return;
 
-        Apply(HudManager.Instance.Chat);
+        SpriteRenderer renderer = iconTransform.GetComponent<SpriteRenderer>();
+        if (renderer == null) return;
+
+        renderer.color = color;
     }
 }

@@ -4,8 +4,12 @@
         <TargetFramework Condition="'$(Configuration)' != 'Android'">net6.0</TargetFramework>
         <LangVersion>latest</LangVersion>
         <DebugType>embedded</DebugType>
-        <Description>The ultimate Host-Only mod without Modded Protocol</Description>
-        <Authors>apemv</Authors>
+        <Description>HoryTweaks is a host-only Among Us mod without Modded Protocol</Description>
+        <Authors>apemv, horizzon3507</Authors>
+        <AssemblyName>HT</AssemblyName>
+        <RootNamespace>HoryTweaks</RootNamespace>
+        <AssemblyTitle>HoryTweaks</AssemblyTitle>
+        <Version>2.3.0</Version>
         <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
         <Configurations>Release;Android</Configurations>
         <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>

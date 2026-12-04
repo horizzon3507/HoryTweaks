@@ -18,24 +18,7 @@ internal static class ChatControllerUpdatePatch
         if (!__instance||!__instance.freeChatField||!__instance.freeChatField.textArea||!__instance.freeChatField.background||__instance.freeChatField.textArea.compoText == null||!__instance.freeChatField.textArea.outputText) return;
         if (!__instance.quickChatField||!__instance.quickChatField.background||__instance.quickChatField.text==null) return;
 
-        if (Main.DarkTheme.Value)
-        {
-            __instance.freeChatField.background.color = new Color32(40, 40, 40, byte.MaxValue);
-            __instance.freeChatField.textArea.compoText.Color(Color.white);
-            __instance.freeChatField.textArea.outputText.color = Color.white;
-
-            __instance.quickChatField.background.color = new Color32(40, 40, 40, byte.MaxValue);
-            __instance.quickChatField.text.color = Color.white;
-        }
-        else
-        {
-            __instance.freeChatField.background.color = Color.white;
-            __instance.freeChatField.textArea.compoText.Color(Color.black);
-            __instance.freeChatField.textArea.outputText.color = Color.black;
-
-            __instance.quickChatField.background.color = Color.white;
-            __instance.quickChatField.text.color = Color.black;
-        }
+        ChatTheme.ApplyInput(__instance);
 
         if (Main.DisableChatModifier.Value && !__instance.freeChatField.textArea.allowAllCharacters)
         {

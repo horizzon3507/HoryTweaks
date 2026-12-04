@@ -50,4 +50,12 @@ internal static class ChatTheme
 
         renderer.color = color;
     }
+
+    public static void Apply(ChatController chat)
+    {
+        if (chat == null) return;
+
+        ApplyInput(chat);
+        ApplyQuickChat(chat);
+    }
 }

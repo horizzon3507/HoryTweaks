@@ -9,6 +9,15 @@ using TMPro;
 
 namespace HoryTweaks;
 
+[HarmonyPatch(typeof(ChatController), nameof(ChatController.Toggle))]
+internal static class ChatControllerTogglePatch
+{
+    public static void Postfix(ChatController __instance)
+    {
+        ChatTheme.Apply(__instance);
+    }
+}
+
 [HarmonyPatch(typeof(ChatController), nameof(ChatController.Update))]
 internal static class ChatControllerUpdatePatch
 {

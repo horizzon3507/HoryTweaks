@@ -65,8 +65,8 @@ public class ClientOptionItem
 
                 ToggleButtonBehaviour modOptionsButton = UnityEngine.Object.Instantiate(mouseMoveToggle, generalTab);
                 modOptionsButton.transform.localPosition = leaveButton?.transform.localPosition ?? new(0f, -2.4f, 1f);
-                modOptionsButton.name = "AUR Options";
-                modOptionsButton.Text.text = "AUR Options";
+                modOptionsButton.name = "HT Options";
+                modOptionsButton.Text.text = "HT Options";
                 modOptionsButton.Background.color = new Color32(0, 165, 255, byte.MaxValue);
                 var modOptionsPassiveButton = modOptionsButton.GetComponent<PassiveButton>();
                 modOptionsPassiveButton.OnClick = new();

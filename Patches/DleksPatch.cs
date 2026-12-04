@@ -115,8 +115,8 @@ class CreateOptionsPickerPatch
                         else if (Utils.isHideNSeek)
                             Main.HideNSeekOptions.MapId = 0;
 
-                        __instance.MapImage.sprite = Utils.LoadSprite($"AmongUsRevamped.Resources.Images.DleksBanner.png", 100f);
-                        __instance.MapName.sprite = Utils.LoadSprite($"AmongUsRevamped.Resources.Images.DleksBanner-Wordart.png", 100f);
+                        __instance.MapImage.sprite = Utils.LoadSprite($"HoryTweaks.Resources.Images.DleksBanner.png", 100f);
+                        __instance.MapName.sprite = Utils.LoadSprite($"HoryTweaks.Resources.Images.DleksBanner-Wordart.png", 100f);
                     }));
 
                     for (int i = DleksPos; i < AllMapButton.Length; i++)
@@ -136,8 +136,8 @@ class CreateOptionsPickerPatch
                             __instance.selectedButton = DleksButton;
                             __instance.selectedMapId = 3;
 
-                            __instance.MapImage.sprite = Utils.LoadSprite($"AmongUsRevamped.Resources.Images.DleksBanner.png", 100f);
-                            __instance.MapName.sprite = Utils.LoadSprite($"AmongUsRevamped.Resources.Images.DleksBanner-Wordart.png", 100f);
+                            __instance.MapImage.sprite = Utils.LoadSprite($"HoryTweaks.Resources.Images.DleksBanner.png", 100f);
+                            __instance.MapName.sprite = Utils.LoadSprite($"HoryTweaks.Resources.Images.DleksBanner-Wordart.png", 100f);
                         }
                         else
                         {

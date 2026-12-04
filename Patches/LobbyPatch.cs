@@ -36,7 +36,7 @@ public class LobbyStartPatch
 
     public static void Prefix()
     {
-        LobbyPaintSprite = Utils.LoadSprite("AmongUsRevamped.Resources.Images.doger.png", 290f);
+        LobbyPaintSprite = Utils.LoadSprite("HoryTweaks.Resources.Images.doger.png", 290f);
     }
 
     public static void Postfix(LobbyBehaviour __instance)

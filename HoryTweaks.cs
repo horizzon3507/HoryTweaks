@@ -78,7 +78,7 @@ public partial class Main : BasePlugin
 
     public override void Load()
     {
-        var handler = HoryTweaks.Logger.Handler("GitVersion");        
+        var handler = HoryTweaks.Logger.Handler("GitVersion");
         Logger = BepInEx.Logging.Logger.CreateLogSource("HoryTweaks");
         HoryTweaks.Logger.Enable();
         Instance = this;

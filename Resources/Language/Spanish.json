@@ -3,7 +3,7 @@
   "gameMaster": "Maestro del Juego",
   "showFPS": "Mostrar FPS",
   "autoStart": "Inicio automático",
-  "enableDarkTheme": "Activar tema oscuro",
+  "chatDarkMode": "Modo oscuro del chat",
   "enableLobbyMusic": "Música de la sala",
   "disableInfoWhenDead": "Ocultar información al morir",
   "disableCommandHelper": "Desactivar ayuda para comandos",

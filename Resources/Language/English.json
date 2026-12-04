@@ -4,7 +4,7 @@
   "gameMaster": "Game Master",
   "showFPS": "Show FPS",
   "autoStart": "Auto Start",
-  "enableDarkTheme": "Enable Dark Theme",
+  "chatDarkMode": "Chat Dark Mode",
   "enableLobbyMusic": "Lobby Music",
   "disableInfoWhenDead": "Hide Info When Dead",
   "disableCommandHelper": "Disable Command Helper",

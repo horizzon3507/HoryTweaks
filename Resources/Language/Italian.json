@@ -3,7 +3,7 @@
   "gameMaster": "Spettatore",
   "showFPS": "Mostra FPS",
   "autoStart": "Avvio Automatico",
-  "enableDarkTheme": "Abilita Tema Scuro",
+  "chatDarkMode": "Modalità scura della chat",
   "enableLobbyMusic": "Musica della Lobby",
   "disableInfoWhenDead": "Nascondi Informazioni Dopo la Morte",
   "disableCommandHelper": "Disabilita Aiutante dei Comandi",

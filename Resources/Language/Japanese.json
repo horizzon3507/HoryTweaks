@@ -4,7 +4,7 @@
   "gameMaster": "ゲームマスター",
   "showFPS": "FPSを表示",
   "autoStart": "自動スタート",
-  "enableDarkTheme": "ダークテーマを有効化",
+  "chatDarkMode": "チャットのダークモード",
   "enableLobbyMusic": "ロビーBGM",
   "disableInfoWhenDead": "死亡時に情報を非表示",
   "disableCommandHelper": "コマンドヘルパーを無効化",

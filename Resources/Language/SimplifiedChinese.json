@@ -4,7 +4,7 @@
   "gameMaster": "游戏主管(Game Master)",
   "showFPS": "显示帧率 (FPS)",
   "autoStart": "自动开始",
-  "enableDarkTheme": "启用深色主题",
+  "chatDarkMode": "聊天深色模式",
   "enableLobbyMusic": "大厅音乐",
   "disableInfoWhenDead": "死亡后隐藏信息",
   "disableCommandHelper": "禁用命令助手",

@@ -4,7 +4,7 @@
   "gameMaster": "Наблюдатель",
   "showFPS": "Показать FPS",
   "autoStart": "Авто Старт",
-  "enableDarkTheme": "Включить Тёмную Тему",
+  "chatDarkMode": "Тёмный режим чата",
   "enableLobbyMusic": "Музыка Лобби",
   "disableInfoWhenDead": "Скрывать Информацию После Смерти",
   "disableCommandHelper": "Выключить Командного Помощника",

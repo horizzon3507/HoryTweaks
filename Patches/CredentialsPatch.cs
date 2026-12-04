@@ -212,7 +212,7 @@ namespace HoryTweaks
                     new(4.0f, 4.05f, 1f),
                     new(153, 153, 153, byte.MaxValue),
                     new(209, 209, 209, byte.MaxValue),
-                    () => Application.OpenURL("https://github.com/ApeMV/AmongUsRevamped"),
+                    () => Application.OpenURL("https://github.com/horizzon3507/HoryTweaks"),
                     "GitHub");
             }
 
@@ -224,7 +224,7 @@ namespace HoryTweaks
                     new(5.7f, 4.05f, 1f),
                     new(255, 215, 0, byte.MaxValue),
                     new(255, 255, 30, byte.MaxValue),
-                    () => Application.OpenURL("https://github.com/ApeMV/AmongUsRevamped/releases/latest"),
+                    () => Application.OpenURL("https://github.com/horizzon3507/HoryTweaks/releases/latest"),
                     "Latest");
             }
 

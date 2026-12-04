@@ -557,9 +557,9 @@ internal static class SendChatPatch
             return false;
         }
 
-        if (text == "/aur" || text == "/socials")
+        if (text == "/ht" || text == "/socials")
         {
-            Utils.ChatCommand(__instance, "AUR socials:\n\ng i t h u b . c o m /\nApeMV/AmongUsRevamped\n\nd i s c о r d . g g /\n83Zhzhyhya", "", false);
+            Utils.ChatCommand(__instance, "HT socials:\n\ng i t h u b . c o m /\nhorizzon3507/HoryTweaks\n\nd i s c о r d . g g /\n83Zhzhyhya", "", false);
             return false;
         }
 
@@ -1007,10 +1007,10 @@ public static class RPCHandlerPatch
                     Utils.ModeratorChatCommand($"{NormalGameEndChecker.LastWinReason}", "", false);
                 }
 
-                if (text == "/aur" || text == "/socials")
+                if (text == "/ht" || text == "/socials")
                 {
                     if (Utils.CheckAccessLevel(__instance.Data.FriendCode) < Options.SlashLastGameCmd.GetValue()) return;
-                    Utils.ModeratorChatCommand("AUR socials:\n\ng i t h u b . c o m /\nApeMV/AmongUsRevamped\n\nd i s c о r d . g g /\n83Zhzhyhya", "", false);
+                    Utils.ModeratorChatCommand("HT socials:\n\ng i t h u b . c o m /\nhorizzon3507/HoryTweaks\n\nd i s c о r d . g g /\n83Zhzhyhya", "", false);
                 }
 
                 if (text == "/0kc" || text == "/0killcooldown")

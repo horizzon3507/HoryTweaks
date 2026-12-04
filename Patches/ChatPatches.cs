@@ -52,19 +52,9 @@ internal static class ChatControllerUpdatePatch
 [HarmonyPatch(typeof(ChatBubble), nameof(ChatBubble.SetName))]
 internal static class ChatBubbleSetNamePatch
 {
-    public static void Postfix(ChatBubble __instance, [HarmonyArgument(2)] bool voted)
+    public static void Postfix(ChatBubble __instance)
     {
-        if (!__instance||!__instance.playerInfo||!__instance.playerInfo.Object||!__instance.playerInfo.Object.Data||!__instance.TextArea||!__instance.Background) return;
-
-        PlayerControl target = __instance.playerInfo.Object;
-
-        if (Main.DarkTheme.Value)
-        {
-            __instance.Background.color = new(0.1f, 0.1f, 0.1f, 1f);
-            __instance.TextArea.color = Color.white;
-
-            if (__instance.playerInfo.Object.Data.IsDead && Utils.InGame) __instance.Background.color = new(0.1f, 0.1f, 0.1f, 0.7f);
-        }
+        ChatTheme.ApplyBubble(__instance);
     }
 }
 

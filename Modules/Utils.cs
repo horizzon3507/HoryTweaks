@@ -51,13 +51,13 @@ public static class Utils
     {
         if (friendCode == "") return 0;
 
-        var vipFilePath = @$"{BanManager.DataPath}/AUR-DATA/VIP.txt";
+        var vipFilePath = @$"{BanManager.DataPath}/HT-DATA/VIP.txt";
         var vipFriendCodes = File.ReadAllLines(vipFilePath);
 
-        var moderatorFilePath = @$"{BanManager.DataPath}/AUR-DATA/Moderator.txt";
+        var moderatorFilePath = @$"{BanManager.DataPath}/HT-DATA/Moderator.txt";
         var moderatorFriendCodes = File.ReadAllLines(moderatorFilePath);
 
-        var adminFilePath = @$"{BanManager.DataPath}/AUR-DATA/Admin.txt";
+        var adminFilePath = @$"{BanManager.DataPath}/HT-DATA/Admin.txt";
         var adminFriendCodes = File.ReadAllLines(adminFilePath);
 
         if (adminFriendCodes.Any(code => code.Contains(friendCode))) return 3;
@@ -499,18 +499,18 @@ public static class Utils
     {
         string t = DateTime.Now.ToString("yyyy-MM-dd_HH.mm.ss");
 #if ANDROID
-        var f = $"{BanManager.DataPath}/AUR-Logs/{t}";
+        var f = $"{BanManager.DataPath}/HT-Logs/{t}";
 #else
-        string f = $"{Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory)}/AUR-logs/";
+        string f = $"{Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory)}/HT-logs/";
 #endif
-        string filename = $"{f}AUR-{Main.ModVersion}-{t}.log";
+        string filename = $"{f}HT-{Main.ModVersion}-{t}.log";
         if (!Directory.Exists(f)) Directory.CreateDirectory(f);
         FileInfo file = new(@$"{Environment.CurrentDirectory}/BepInEx/LogOutput.log");
         file.CopyTo(@filename);
 
         if (PlayerControl.LocalPlayer != null)
         {
-            HudManager.Instance.Chat.AddChat(PlayerControl.LocalPlayer, $"/Dump command activated\n\nFile: AUR-{Main.ModVersion}-{t}");
+            HudManager.Instance.Chat.AddChat(PlayerControl.LocalPlayer, $"/Dump command activated\n\nFile: HT-{Main.ModVersion}-{t}");
 #if !ANDROID
             ProcessStartInfo psi = new("Explorer.exe") { Arguments = "/e,/select," + @filename.Replace("/", "\\") };
             Process.Start(psi);

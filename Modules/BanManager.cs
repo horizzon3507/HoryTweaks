@@ -20,20 +20,20 @@ public static class BanManager
 #endif
 
     public static string RemoveHtmlTags(this string str) => Regex.Replace(str, "<[^>]*?>", "");
-    private static readonly string DenyNameListPath = $"{DataPath}/AUR-DATA/Deniednames.txt";
-    private static string BanListPath = $"{DataPath}/AUR-DATA/Banlist.txt";
-    private static string BanWordPath = $"{DataPath}/AUR-DATA/Deniedwords.txt";
-    public static string VipListPath = $"{DataPath}/AUR-DATA/VIP.txt";
-    public static string ModeratorListPath = $"{DataPath}/AUR-DATA/Moderator.txt";
-    public static string AdminListPath = $"{DataPath}/AUR-DATA/Admin.txt";
-    private static string TemplatePath = $"{DataPath}/AUR-DATA/Templates.txt";
-    private static string StartWordsPath = $"{DataPath}/AUR-DATA/Startwords.txt";
+    private static readonly string DenyNameListPath = $"{DataPath}/HT-DATA/Deniednames.txt";
+    private static string BanListPath = $"{DataPath}/HT-DATA/Banlist.txt";
+    private static string BanWordPath = $"{DataPath}/HT-DATA/Deniedwords.txt";
+    public static string VipListPath = $"{DataPath}/HT-DATA/VIP.txt";
+    public static string ModeratorListPath = $"{DataPath}/HT-DATA/Moderator.txt";
+    public static string AdminListPath = $"{DataPath}/HT-DATA/Admin.txt";
+    private static string TemplatePath = $"{DataPath}/HT-DATA/Templates.txt";
+    private static string StartWordsPath = $"{DataPath}/HT-DATA/Startwords.txt";
     public static Dictionary<string, string> Templates = new();
     public static void Init()
     {
         try
         {
-            if (!Directory.Exists($"{DataPath}/AUR-DATA")) Directory.CreateDirectory($"{DataPath}/AUR-DATA");
+            if (!Directory.Exists($"{DataPath}/HT-DATA")) Directory.CreateDirectory($"{DataPath}/HT-DATA");
 
             CheckFile(DenyNameListPath, Translator.Get("bannameWelcome"), "DeniedNames.txt");
             CheckFile(BanListPath, Translator.Get("banlistWelcome"), "Banlist.txt");
@@ -121,7 +121,7 @@ public static class BanManager
 
         try
         {
-            if (!Directory.Exists($"{DataPath}/AUR-DATA")) Directory.CreateDirectory($"{DataPath}/AUR-DATA");
+            if (!Directory.Exists($"{DataPath}/HT-DATA")) Directory.CreateDirectory($"{DataPath}/HT-DATA");
             if (!File.Exists(BanListPath)) File.Create(BanListPath).Close();
 
             using StreamReader sr = new(BanListPath);

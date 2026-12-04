@@ -15,7 +15,7 @@ namespace HoryTweaks;
 // dotnet build -c release
 // dotnet build -c android
 
-[BepInAutoPlugin]
+[BepInAutoPlugin("HoryTweaks")]
 [BepInProcess("Among Us.exe")]
 public partial class Main : BasePlugin
 {
@@ -79,7 +79,7 @@ public partial class Main : BasePlugin
     public override void Load()
     {
         var handler = HoryTweaks.Logger.Handler("GitVersion");        
-        Logger = BepInEx.Logging.Logger.CreateLogSource("AmongUsRevamped");
+        Logger = BepInEx.Logging.Logger.CreateLogSource("HoryTweaks");
         HoryTweaks.Logger.Enable();
         Instance = this;
 

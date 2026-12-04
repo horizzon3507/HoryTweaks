@@ -18,6 +18,15 @@ internal static class ChatControllerTogglePatch
     }
 }
 
+[HarmonyPatch(typeof(ChatController), nameof(ChatController.GetPooledBubble))]
+internal static class ChatControllerGetPooledBubblePatch
+{
+    public static void Postfix(ChatBubble __result)
+    {
+        ChatTheme.ApplyBubble(__result);
+    }
+}
+
 [HarmonyPatch(typeof(ChatController), nameof(ChatController.Update))]
 internal static class ChatControllerUpdatePatch
 {

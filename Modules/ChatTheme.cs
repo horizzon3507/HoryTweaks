@@ -74,4 +74,23 @@ internal static class ChatTheme
             bubble.Background.color = LightBubbleColor;
         }
     }
+
+    private static void ApplyBubbles(ChatController chat)
+    {
+        if (chat.chatBubblePool == null || chat.chatBubblePool.activeChildren == null) return;
+
+        foreach (PoolableBehavior child in chat.chatBubblePool.activeChildren.ToArray())
+        {
+            if (child == null) continue;
+
+            ApplyBubble(child.GetComponent<ChatBubble>());
+        }
+    }
+
+    public static void ApplyToHud()
+    {
+        if (!HudManager.InstanceExists || HudManager.Instance == null || HudManager.Instance.Chat == null) return;
+
+        Apply(HudManager.Instance.Chat);
+    }
 }

@@ -130,20 +130,32 @@ namespace HoryTweaks
     {
         private const string Left = "MainUI/AspectScaler/LeftPanel/";
         private const string Repo = "https://github.com/horizzon3507/HoryTweaks";
-        private const string Request = "AccountManager/AccountTab/GameHeader/BarSprite/FriendsButton/Highlight/NewRequestActive/";
+        private const string Friends = "AccountTab/GameHeader/BarSprite/FriendsButton";
+        private const string Request = "AccountManager/" + Friends + "/Highlight/NewRequestActive/";
+
+        private static Transform menuButtons;
+        private static bool watchingSize;
 
         public static void Postfix(MainMenuManager __instance)
         {
             var root = __instance.transform;
-            var parent = root.Find(Left + "Main Buttons");
+            var parent = menuButtons = root.Find(Left + "Main Buttons");
             if (parent && __instance.quitButton)
             {
-                CreateButton(__instance, parent, "GitHubButton", new(3.55f, 4.05f, 1f),
+                CreateButton(__instance, parent, "GitHubButton",
                     new(153, 153, 153, 255), new(209, 209, 209, 255), () => Application.OpenURL(Repo), "GitHub");
-                CreateButton(__instance, parent, "LatestButton", new(5.25f, 4.05f, 1f),
+                CreateButton(__instance, parent, "LatestButton",
                     new(255, 215, 0, 255), new(255, 255, 30, 255), () => Application.OpenURL(Repo + "/releases/latest"), "Latest");
-                CreateButton(__instance, parent, "AnimationsButton", new(6.95f, 4.05f, 1f),
+                CreateButton(__instance, parent, "AnimationsButton",
                     new(139, 0, 0, 255), new(255, 127, 127, 255), () => SceneChanger.ChangeScene("AnimationTestScene"), "Animations");
+                PlaceButtons();
+                // The Friends button settles after this menu starts, and again after every resize.
+                new LateTask(PlaceButtons, 0f, "", TaskScope.Menu);
+                if (!watchingSize)
+                {
+                    ResolutionManager.add_ResolutionChanged((Action<float, int, int, bool>)((_, _, _, _) => new LateTask(PlaceButtons, 0f, "", TaskScope.Menu)));
+                    watchingSize = true;
+                }
                 var play = parent.Find("PlayButton/FontPlacer/Text_TMP");
                 if (play)
                 {
@@ -158,8 +170,9 @@ namespace HoryTweaks
             GameObject.Find("WindowShine")?.SetActive(false);
             root.Find("MainUI/Tint")?.gameObject.SetActive(false);
             FriendRequestIcons.HideIcons();
-            Object.Destroy(GameObject.Find(Request + "Text_TMP"));
-            Object.Destroy(GameObject.Find(Request + "Background"));
+            // The top bar rescales these every frame and stops at the first destroyed one, so only hide them.
+            GameObject.Find(Request + "Text_TMP")?.SetActive(false);
+            GameObject.Find(Request + "Background")?.SetActive(false);
             foreach (string name in new[] { "LeftPanel", "RightPanel", "MaskedBlackScreen" })
             {
                 var panel = GameObject.Find(name);
@@ -167,14 +180,36 @@ namespace HoryTweaks
             }
         }
 
-        private static void CreateButton(MainMenuManager menu, Transform parent, string name, Vector3 localPosition,
+        // Line the row up against the left edge of the Friends button at any aspect ratio.
+        private static void PlaceButtons()
+        {
+            const float gap = 0.12f;
+            var parent = menuButtons;
+            var friends = AccountManager.InstanceExists ? AccountManager.Instance.transform.Find(Friends) : null;
+            if (!parent || !friends) return;
+            float edge = friends.position.x - Width(friends.Find("Inactive")) / 2f - gap;
+            foreach (string name in new[] { "AnimationsButton", "LatestButton", "GitHubButton" })
+            {
+                var button = parent.Find(name);
+                if (!button) continue;
+                float width = Width(button.Find("Inactive"));
+                var position = button.position;
+                button.position = new Vector3(edge - width / 2f, position.y, position.z);
+                edge -= width + gap;
+            }
+        }
+
+        private static float Width(Transform face) =>
+            face && face.TryGetComponent<SpriteRenderer>(out var sprite) ? sprite.size.x * face.lossyScale.x : 0f;
+
+        private static void CreateButton(MainMenuManager menu, Transform parent, string name,
             Color32 normalColor, Color32 hoverColor, Action action, string label)
         {
             if (parent.Find(name)) return;
             var button = Object.Instantiate(menu.quitButton, parent);
             button.name = name;
 
-            button.transform.localPosition = localPosition;
+            button.transform.localPosition = new Vector3(0f, 4.05f, 1f);
             button.transform.localScale = new Vector3(0.8f, 1f, 1f);
             if (button.TryGetComponent<AspectPosition>(out var aspect)) aspect.enabled = false;
 

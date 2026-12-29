@@ -70,7 +70,7 @@ class OnPlayerJoinedPatch
         if (!AmongUsClient.Instance.AmHost || BanManager.CheckBanPlayer(client) ||
             BanManager.IsPlayerInDenyName(client, name)) return;
 
-        if (Options.KickInvalidFriendCodes.GetBool() && !AccessList.ValidCode(code))
+        if (Utils.IsOnlineGame && Options.KickInvalidFriendCodes.GetBool() && !AccessList.ValidCode(code))
         {
             bool ban = Options.TempBanInvalidFriendCodes.GetBool();
             AmongUsClient.Instance.KickPlayer(client.Id, ban);

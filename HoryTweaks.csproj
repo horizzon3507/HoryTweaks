@@ -30,6 +30,7 @@
         <PackageReference Include="BepInEx.AutoPlugin" Version="1.1.0" PrivateAssets="all" />
         <PackageReference Include="BepInEx.IL2CPP.MSBuild" Version="2.1.0-rc.1" PrivateAssets="all" ExcludeAssets="runtime" />
         
+        <Compile Remove="tests/**/*.cs" />
         <EmbeddedResource Include="Resources/Language/*.json" />
         <EmbeddedResource Include="Resources/Images/doger.png;Resources/Images/HoryTweaks-Mod.png;Resources/Images/DleksBanner*.png" />
     </ItemGroup>

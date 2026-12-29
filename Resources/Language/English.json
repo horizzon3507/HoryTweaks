@@ -9,6 +9,8 @@
   "gameMaster": "Game Master",
   "showFPS": "Show FPS",
   "autoStart": "Auto Start",
+  "instantStart": "Instant Start",
+  "scrollZoom": "Scroll To Zoom",
   "chatDarkMode": "Chat Dark Mode",
   "betterColorblindText": "Better Colorblind Text",
   "unlockEverything": "Unlock Everything",

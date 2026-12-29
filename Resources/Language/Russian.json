@@ -9,6 +9,8 @@
   "gameMaster": "Наблюдатель",
   "showFPS": "Показать FPS",
   "autoStart": "Авто Старт",
+  "instantStart": "Мгновенный старт",
+  "scrollZoom": "Масштаб колёсиком",
   "chatDarkMode": "Тёмный режим чата",
   "betterColorblindText": "Улучшенный текст для дальтоников",
   "unlockEverything": "Разблокировать Всё",

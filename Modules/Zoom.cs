@@ -17,7 +17,7 @@ public static class Zoom
         if (scroll == 0 && lastZoom == DefaultZoom) return;
         if (!AmongUsClient.Instance) return;
 
-        bool allowed = Utils.CanMove && (Utils.IsLobby || Utils.IsShip && !Utils.IsMeeting && Utils.IsDead);
+        bool allowed = Main.ScrollZoom.Value && Utils.CanMove && (Utils.IsLobby || Utils.IsShip && !Utils.IsMeeting && Utils.IsDead);
         if (allowed && scroll == 0) return;
         var camera = Camera.main;
         if (!camera || !__instance.UICamera || Screen.height == 0) return;

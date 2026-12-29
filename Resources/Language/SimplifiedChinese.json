@@ -9,6 +9,8 @@
   "gameMaster": "游戏主管(Game Master)",
   "showFPS": "显示帧率 (FPS)",
   "autoStart": "自动开始",
+  "instantStart": "立即开始",
+  "scrollZoom": "滚轮缩放",
   "chatDarkMode": "聊天深色模式",
   "betterColorblindText": "改进色盲文本",
   "unlockEverything": "解锁全部",

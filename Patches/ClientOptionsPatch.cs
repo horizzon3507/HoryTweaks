@@ -17,6 +17,10 @@ namespace HoryTweaks
                     new("showFPS", Main.ShowFps),
                     new("disableInfoWhenDead", Main.DisableInfoWhenDead),
                     new("autoStart", Main.AutoStart, GameStartManagerUpdatePatch.ToggleAutoStart),
+                    new("instantStart", Main.InstantStart),
+#if !ANDROID
+                    new("scrollZoom", Main.ScrollZoom),
+#endif
                     new("chatDarkMode", Main.ChatDarkMode, ChatTheme.ApplyToHud),
                     new("betterColorblindText", Main.BetterColorblindText, CosmeticsLayerPatch.UpdateAllColorblindText),
                     new("unlockEverything", Main.UnlockEverything, UnlockEverything.SyncExistingManager),

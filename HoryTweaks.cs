@@ -28,6 +28,8 @@ public partial class Main : BasePlugin
     public static ConfigEntry<bool> GM { get; private set; }
     public static ConfigEntry<bool> ShowFps { get; private set; }
     public static ConfigEntry<bool> AutoStart { get; private set; }
+    public static ConfigEntry<bool> InstantStart { get; private set; }
+    public static ConfigEntry<bool> ScrollZoom { get; private set; }
     public static ConfigEntry<bool> ChatDarkMode { get; private set; }
     public static ConfigEntry<bool> BetterColorblindText { get; private set; }
     public static ConfigEntry<bool> UnlockEverything { get; private set; }
@@ -90,6 +92,8 @@ public partial class Main : BasePlugin
         GM = Config.Bind("Client Options", "Game Master", false);
         ShowFps = Config.Bind("Client Options", "Show FPS", false);
         AutoStart = Config.Bind("Client Options", "Auto Start", false);
+        InstantStart = Config.Bind("Client Options", "Instant Start", false);
+        ScrollZoom = Config.Bind("Client Options", "Scroll Zoom", true);
         ChatDarkMode = Config.Bind("Client Options", "Chat Dark Mode", true);
         BetterColorblindText = Config.Bind("Client Options", "Better Colorblind Text", true);
         UnlockEverything = Config.Bind("Client Options", "Unlock Everything", false);

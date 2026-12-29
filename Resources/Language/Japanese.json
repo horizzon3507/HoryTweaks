@@ -9,6 +9,8 @@
   "gameMaster": "ゲームマスター",
   "showFPS": "FPSを表示",
   "autoStart": "自動スタート",
+  "instantStart": "即時スタート",
+  "scrollZoom": "スクロールでズーム",
   "chatDarkMode": "チャットのダークモード",
   "betterColorblindText": "色覚サポートテキスト改善",
   "unlockEverything": "すべて解除",

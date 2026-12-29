@@ -40,7 +40,7 @@ public static class GameStartManagerUpdatePatch
         if (!counting && CountingDown) Reset(Main.AutoStart.Value);
 
         if (counting && !CountingDown)
-            __instance.countDownTimer = Options.StartCountdown.GetInt();
+            __instance.countDownTimer = Main.InstantStart.Value ? 0f : Options.StartCountdown.GetInt();
         else if (!counting && Clock.Refresh(Time.unscaledTimeAsDouble, Utils.CheckValidData) &&
             Main.AutoStart.Value && Utils.Poll == null && Utils.AutomaticPolls?.Due(Time.unscaledTimeAsDouble) != true &&
             Clock.TryStart(Time.timeAsDouble, GameData.Instance?.PlayerCount ?? 0, Options.PlayerAutoStart.GetInt()))

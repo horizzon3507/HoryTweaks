@@ -8,6 +8,8 @@
   "gameMaster": "Spettatore",
   "showFPS": "Mostra FPS",
   "autoStart": "Avvio Automatico",
+  "instantStart": "Avvio Istantaneo",
+  "scrollZoom": "Zoom Con Rotellina",
   "chatDarkMode": "Modalità scura della chat",
   "betterColorblindText": "Testo per daltonici migliorato",
   "unlockEverything": "Sblocca Tutto",

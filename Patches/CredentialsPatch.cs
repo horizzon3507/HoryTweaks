@@ -138,12 +138,12 @@ namespace HoryTweaks
             var parent = root.Find(Left + "Main Buttons");
             if (parent && __instance.quitButton)
             {
-                CreateButton(__instance, parent, "GitHubButton", new(4f, 4.05f, 1f),
+                CreateButton(__instance, parent, "GitHubButton", new(3.55f, 4.05f, 1f),
                     new(153, 153, 153, 255), new(209, 209, 209, 255), () => Application.OpenURL(Repo), "GitHub");
-                CreateButton(__instance, parent, "LatestButton", new(5.7f, 4.05f, 1f),
+                CreateButton(__instance, parent, "LatestButton", new(5.25f, 4.05f, 1f),
                     new(255, 215, 0, 255), new(255, 255, 30, 255), () => Application.OpenURL(Repo + "/releases/latest"), "Latest");
-                CreateButton(__instance, parent, "AnimationTestSceneButton", new(0f, 2.65f, 1f),
-                    new(139, 0, 0, 255), new(255, 127, 127, 255), () => SceneChanger.ChangeScene("AnimationTestScene"), "Animation Tester");
+                CreateButton(__instance, parent, "AnimationsButton", new(6.95f, 4.05f, 1f),
+                    new(139, 0, 0, 255), new(255, 127, 127, 255), () => SceneChanger.ChangeScene("AnimationTestScene"), "Animations");
                 var play = parent.Find("PlayButton/FontPlacer/Text_TMP");
                 if (play)
                 {
@@ -175,8 +175,7 @@ namespace HoryTweaks
             button.name = name;
 
             button.transform.localPosition = localPosition;
-            button.transform.localScale = name == "AnimationTestSceneButton"
-                ? new Vector3(1.8f, 1.6f, 1f) : new Vector3(0.8f, 1f, 1f);
+            button.transform.localScale = new Vector3(0.8f, 1f, 1f);
             if (button.TryGetComponent<AspectPosition>(out var aspect)) aspect.enabled = false;
 
             button.OnClick = new();

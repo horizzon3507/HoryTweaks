@@ -31,7 +31,7 @@
         <PackageReference Include="BepInEx.IL2CPP.MSBuild" Version="2.1.0-rc.1" PrivateAssets="all" ExcludeAssets="runtime" />
         
         <EmbeddedResource Include="Resources/Language/*.json" />
-        <EmbeddedResource Include="Resources/Images/doger.png;Resources/Images/DleksBanner*.png" />
+        <EmbeddedResource Include="Resources/Images/doger.png;Resources/Images/HoryTweaks-Mod.png;Resources/Images/DleksBanner*.png" />
     </ItemGroup>
 
     <Target Name="Copy" AfterTargets="Build" Condition="'$(AmongUs)' != '' And '$(Configuration)' != 'Android'">

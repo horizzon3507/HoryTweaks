@@ -59,6 +59,17 @@ namespace HoryTweaks
         }
     }
 
+    [HarmonyPatch(typeof(ModManager), nameof(ModManager.ShowModStamp))]
+    internal static class ModStampPatch
+    {
+        // 256 pixels at this density match the size of the game's own stamp.
+        public static void Postfix(ModManager __instance)
+        {
+            var icon = Utils.LoadSprite("HoryTweaks.Resources.Images.HoryTweaks-Mod.png", 240f);
+            if (icon && __instance.ModStamp.sprite != icon) __instance.ModStamp.sprite = icon;
+        }
+    }
+
     [HarmonyPatch(typeof(HudManager), nameof(HudManager.Update))]
     public static class HudManager_Update
     {

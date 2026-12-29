@@ -30,6 +30,24 @@
 <img src="https://github.com/astra1dev/AUnlocker/assets/90265231/14226f03-a003-4efc-b27b-6df53fb394d6" width=410 height=240>****
 ‎ 
 
+# ✅ Compatibility
+
+| HoryTweaks | Among Us | BepInEx | Status |
+| --- | --- | --- | --- |
+| 2.4.0 | v19.1 (2026.12.1) | 6.0.0-be.785 | ✅ Tested in game on Steam |
+| 2.4.0 | v19.0 (2026.9.29) | 6.0.0-be.785 | 🟡 Built for this version, not tested in game |
+| 2.4.0 | v18.0 (2026.8.18) or older | - | ❌ Does not work |
+
+The main menu shows your game version in the bottom left corner. A game update can break the mod until a new release is listed here.
+
+| Platform | Status |
+| --- | --- |
+| Steam | ✅ Tested with Proton on Linux. Windows uses the same files |
+| Epic Games, Microsoft Store, Xbox App on PC | 🟡 Same files as Steam, not tested |
+| itch.io | 🟡 Not tested. This version of the game is 32-bit, so the .zip does not work. Install the x86 build of [BepInEx](https://builds.bepinex.dev/projects/bepinex_be) and add HT.dll |
+| Android | 🟡 Builds from source with `dotnet build -c Android`, not tested and not in the releases |
+| iOS and consoles | ❌ Not supported |
+
 # 🎮 Features (v2.4.0):
 
 ## <b>♠️ Client Side settings:</b>
@@ -120,7 +138,7 @@
 - `Shift`+click a color in the customization menu to make it your favorite. A yellow check marks it. HT asks for it when you join a lobby. If someone else has it, HT asks again once it is free, unless you pick another color first. `Shift`+click it again to clear it.
 - The selected outfit preset always follows what you wear. Pick another preset to switch your hat, skin, visor, pet and nameplate at once. Items you no longer own are skipped, not erased.
 - `/name` changes your name in the current lobby and allows names someone else already uses. Other players can only use it if you allow it in Access Levels, and always with the game's own name rules.
-- With Long & Symbol Names on, local and custom servers get the full name. Official servers expect at most 10 letters, numbers or spaces, so HT sends a shortened name when you connect to them. `/name` still sends exactly what you type, and a longer name on an official server can disconnect you.
+- With Long & Symbol Names on, local games show the full name. Official servers expect at most 10 letters, numbers or spaces, so HT sends a shortened name when you connect to them. Custom servers get the full name, and many of them refuse it with "Your username is too long". Turn the setting off before joining those. `/name` sends exactly what you type, and a longer name can disconnect you from any online server.
 - `/player` and `/history` results stay on your screen. Friend codes are never sent to the chat.
 
 ### Hotkeys

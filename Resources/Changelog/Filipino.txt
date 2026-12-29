@@ -1,0 +1,7 @@
+2.4.1 2026-12-29
+Ano ang bago sa bersyong ito
+Ipinapakita na ng News screen ng laro ang mga pagbabago sa bersyong ginagamit mo, sa iyong wika at kahit offline.
+Tinanggal na ang opsyon para sa mahahabang pangalan at simbolo. Sinusunod na ng mga pangalan ang sariling patakaran ng laro saanman, kaya hindi na tinatanggihan ng mga custom server ang mga ito dahil sa haba.
+Mag-Shift+click o pindutin nang matagal ang isang kulay para gawin itong paborito. Nasa parehong puwesto na ng check ng laro ang dilaw na check.
+Kinukuha ng HoryTweaks ang paborito mong kulay kapag libre ito: kapag minarkahan mo ito, kapag sumali ka sa lobby, at kapag umalis o nagpalit ng kulay ang manlalarong gumagamit nito.
+Hindi na natatakpan ng Animations button ang Friends button, anuman ang laki ng window.

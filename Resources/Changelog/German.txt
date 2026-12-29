@@ -1,0 +1,7 @@
+2.4.1 2026-12-29
+Neu in dieser Version
+Der Neuigkeiten-Bildschirm des Spiels zeigt jetzt die Änderungen deiner Version an, in deiner Sprache und sogar offline.
+Die Option für lange Namen und Symbole wurde entfernt. Namen folgen überall den Regeln des Spiels, daher lehnen eigene Server sie nicht mehr als zu lang ab.
+Klicke mit Umschalt auf eine Farbe oder halte sie gedrückt, um sie als Favorit zu markieren. Das gelbe Häkchen sitzt jetzt dort, wo das Spiel sein eigenes anzeigt.
+HoryTweaks nimmt deine Lieblingsfarbe, sobald sie frei ist: wenn du sie markierst, wenn du einer Lobby beitrittst und wenn der Spieler mit dieser Farbe geht oder sie wechselt.
+Der Knopf Animations überdeckt den Freunde-Knopf bei keiner Fenstergröße mehr.

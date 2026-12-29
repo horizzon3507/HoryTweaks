@@ -570,6 +570,26 @@ foreach (string invalid in new[] { null, "", "   ", "x_X", "♥", "elevenchars",
 Check(PlayerName.WithoutTags("<size=99>Bob</size>") == "size=99Bob/size" && PlayerName.WithoutTags(null) == null);
 Check(ReferenceEquals(PlayerName.WithoutTags(palette[0]), palette[0]));
 
+{
+    var english = Changelog.Load("English");
+    Check(english.Number == english.Version.Major * 1_000_000 + english.Version.Minor * 1000 + english.Version.Build);
+    Check(english.Title == $"HoryTweaks {english.Version}" && DateTime.TryParse(english.Date, out _));
+    int changes = english.Text.Count(c => c == '•');
+    string[] languages = ["English", "Latam", "Brazilian", "Portuguese", "Korean", "Russian", "Dutch", "Filipino", "French", "German",
+        "Italian", "Japanese", "Spanish", "SChinese", "TChinese", "Irish"];
+    foreach (string language in languages)
+    {
+        var translated = Changelog.Load(language);
+        Check(translated.Version == english.Version && translated.Date == english.Date && translated.Text.Count(c => c == '•') == changes);
+        Check(language == "English" || translated.Subtitle != english.Subtitle && translated.Text != english.Text);
+        Check(!translated.Text.Contains('<') && !translated.Text.Contains('\r'));
+    }
+    Check(Changelog.Load("Klingon") == english);
+    Check(Changelog.PickLanguage(Translator.SupportedLangs.English, "Brazilian") == "Brazilian");
+    Check(Changelog.PickLanguage(Translator.SupportedLangs.SimplifiedChinese, "English") == "SChinese");
+    foreach (var mod in Enum.GetValues<Translator.SupportedLangs>()) Check(languages.Contains(Changelog.PickLanguage(mod, "English")));
+}
+
 Check(ChatCommand.ArgumentOf("/name", "/NAME   João Dois ") == "João Dois" && ChatCommand.ArgumentOf("/name", "/name") == "");
 Check(ChatCommand.ArgumentOf("/name", "/names x") == null && ChatCommand.ArgumentOf("/name", "/nam") == null);
 Check(ChatCommand.ColorArgument("/colorall red") == null && ChatCommand.ArgumentOf("/colorall", "/colorall red") == "red");

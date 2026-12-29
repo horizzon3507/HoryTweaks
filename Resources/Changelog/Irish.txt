@@ -1,0 +1,7 @@
+2.4.1 2026-12-29
+Nuacht sa leagan seo
+Taispeánann scáileán Nuachta an chluiche athruithe an leagain atá in úsáid agat anois, i do theanga féin agus fiú as líne.
+Baineadh an rogha d'ainmneacha fada agus siombailí. Leanann ainmneacha rialacha an chluiche féin i ngach áit, mar sin ní dhiúltaíonn freastalaithe saincheaptha dóibh a thuilleadh toisc iad a bheith rófhada.
+Déan Shift+cliceáil ar dhath nó coinnigh síos é chun é a roghnú mar an dath is fearr leat. Tá an tic buí san áit chéanna le tic an chluiche anois.
+Glacann HoryTweaks an dath is fearr leat aon uair a bhíonn sé saor: nuair a mharcálann tú é, nuair a théann tú isteach i seomra, agus nuair a fhágann an t-imreoir a bhfuil sé air nó nuair a athraíonn sé dath.
+Ní chlúdaíonn an cnaipe Animations an cnaipe Cairde a thuilleadh, is cuma cén méid atá ar an bhfuinneog.

@@ -1,0 +1,7 @@
+2.4.1 2026-12-29
+Nouveautés de cette version
+L'écran Actualités du jeu affiche désormais les changements de la version que vous utilisez, dans votre langue et même hors ligne.
+L'option des noms longs et avec symboles a été supprimée. Les noms suivent partout les règles du jeu, et les serveurs personnalisés ne les refusent donc plus parce qu'ils sont trop longs.
+Faites Maj+clic ou maintenez une couleur pour en faire votre favorite. La coche jaune se trouve maintenant au même endroit que celle du jeu.
+HoryTweaks prend votre couleur favorite dès qu'elle est libre : quand vous la choisissez, quand vous rejoignez un salon et quand le joueur qui la porte part ou change de couleur.
+Le bouton Animations ne recouvre plus le bouton Amis, quelle que soit la taille de la fenêtre.

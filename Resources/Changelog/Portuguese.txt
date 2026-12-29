@@ -1,0 +1,7 @@
+2.4.1 2026-12-29
+Novidades desta versão
+O ecrã de Novidades do jogo mostra agora as alterações da versão que estás a usar, no teu idioma e mesmo sem internet.
+A opção de nomes longos e com símbolos foi removida. Os nomes seguem as regras do próprio jogo em todo o lado, por isso os servidores personalizados já não os recusam por serem longos.
+Usa Shift+clique ou mantém premida uma cor para a tornares favorita. O visto amarelo fica agora no mesmo lugar do visto do jogo.
+O HoryTweaks escolhe a tua cor favorita sempre que está livre: quando a marcas, quando entras numa sala e quando quem a está a usar sai ou muda de cor.
+O botão Animations já não fica por cima do botão Amigos, em qualquer tamanho de janela.

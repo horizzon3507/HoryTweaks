@@ -1,0 +1,7 @@
+2.4.1 2026-12-29
+Novità di questa versione
+La schermata Notizie del gioco ora mostra le modifiche della versione che stai usando, nella tua lingua e anche offline.
+L'opzione per nomi lunghi e con simboli è stata rimossa. I nomi seguono ovunque le regole del gioco, quindi i server personalizzati non li rifiutano più perché troppo lunghi.
+Usa Maiusc+clic o tieni premuto un colore per renderlo il tuo preferito. La spunta gialla ora si trova nello stesso punto di quella del gioco.
+HoryTweaks prende il tuo colore preferito ogni volta che è libero: quando lo scegli, quando entri in una lobby e quando chi lo indossa esce o cambia colore.
+Il pulsante Animations non copre più il pulsante Amici, con qualsiasi dimensione della finestra.

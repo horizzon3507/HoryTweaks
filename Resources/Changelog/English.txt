@@ -1,0 +1,7 @@
+2.4.1 2026-12-29
+What's new in this version
+The game's News screen now shows the changes of the version you are running, in your language and even offline.
+Long & Symbol Names is gone. Names follow the game's own rules everywhere, so custom servers no longer refuse them for being too long.
+Shift+click or hold a color to make it your favorite. The yellow check now sits where the game puts its own.
+HoryTweaks takes your favorite color whenever it is free: when you mark it, when you join a lobby, and when the player wearing it leaves or changes color.
+The Animations button no longer overlaps the Friends button at any window size.

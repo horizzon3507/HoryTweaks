@@ -1,0 +1,7 @@
+2.4.1 2026-12-29
+Nieuw in deze versie
+Het nieuwsscherm van het spel toont nu de wijzigingen van de versie die je gebruikt, in jouw taal en zelfs offline.
+De optie voor lange namen en symbolen is verwijderd. Namen volgen overal de regels van het spel, dus aangepaste servers weigeren ze niet meer omdat ze te lang zijn.
+Gebruik Shift+klik of houd een kleur ingedrukt om die als favoriet in te stellen. Het gele vinkje staat nu op dezelfde plek als dat van het spel.
+HoryTweaks neemt je favoriete kleur zodra die vrij is: als je hem markeert, als je een lobby binnenkomt en als de speler met die kleur vertrekt of van kleur wisselt.
+De knop Animations overlapt de knop Vrienden niet meer, bij geen enkele venstergrootte.

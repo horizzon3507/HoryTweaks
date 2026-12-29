@@ -267,7 +267,6 @@ internal static class SendChatPatch
             {
                 if (!Utils.TryGetColorId(color, out byte id)) return false;
                 PlayerControl.LocalPlayer.RpcSetColor(id);
-                FavoriteColor.Waiting = false;
             }
             else if (ChatCommand.ArgumentOf("/colorall", text) is { } everyone) ColorEveryone(chat, everyone);
             else if (ChatCommand.ArgumentOf("/name", typed) is { } name) Rename(chat, name);
@@ -294,12 +293,16 @@ internal static class SendChatPatch
             chat.AddChat(PlayerControl.LocalPlayer, Translator.Get("colorUnknown", LocalPages.Plain(color)));
             return;
         }
-        FavoriteColor.Waiting = false;
-        foreach (var player in PlayerControl.AllPlayerControls)
+        FavoriteColor.Paused = true;
+        try
         {
-            var data = player ? player.Data : null;
-            if (data && !data.Disconnected && data.DefaultOutfit?.ColorId != id) player.RpcSetColor(id);
+            foreach (var player in PlayerControl.AllPlayerControls)
+            {
+                var data = player ? player.Data : null;
+                if (data && !data.Disconnected && data.DefaultOutfit?.ColorId != id) player.RpcSetColor(id);
+            }
         }
+        finally { FavoriteColor.Paused = false; }
         chat.timeSinceLastMessage = 0.8f;
     }
 

@@ -9,45 +9,111 @@ namespace HoryTweaks;
 [HarmonyPatch]
 internal static class FavoriteColor
 {
-    // True until the player picks another color in the current lobby.
-    internal static bool Waiting;
+    private const float HoldTime = 0.5f;
+    // Set while the host recolors the whole lobby on purpose.
+    internal static bool Paused;
     private static SpriteRenderer mark;
+    private static int pressed = -1;
+    private static float pressedFor;
+    private static bool held;
 
-    private static bool IsSet => Main.FavoriteColor.Value >= 0 && Main.FavoriteColor.Value < Palette.PlayerColors.Length;
+    private static int Id => Main.FavoriteColor.Value;
+    private static bool IsSet => Id >= 0 && Id < Palette.PlayerColors.Length;
+
+    private static bool Wears(PlayerControl player)
+    {
+        var data = player ? player.Data : null;
+        return data && !data.Disconnected && data.DefaultOutfit?.ColorId == Id;
+    }
 
     // Joining already requests the saved color, so the favorite needs no request of its own.
     [HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.OnGameJoined)), HarmonyPrefix]
     private static void Join()
     {
-        Waiting = IsSet;
-        if (Waiting) DataManager.Player.Customization.Color = (byte)Main.FavoriteColor.Value;
+        if (IsSet) DataManager.Player.Customization.Color = (byte)Id;
     }
 
-    internal static void Reclaim(int leaver)
+    // The host answers a taken color with the next free one, so ask only while nobody wears it.
+    private static void Claim(PlayerControl leaver = null)
     {
         var local = PlayerControl.LocalPlayer;
-        if (!Waiting || !IsSet || !Utils.IsLobby || !local || !local.Data) return;
-        int color = Main.FavoriteColor.Value;
+        if (Paused || !IsSet || !Utils.IsLobby || !local || !local.Data) return;
         foreach (var player in PlayerControl.AllPlayerControls)
-        {
-            var data = player ? player.Data : null;
-            if (data && !data.Disconnected && data.ClientId != leaver && data.DefaultOutfit?.ColorId == color) return;
-        }
-        local.CmdCheckColor((byte)color);
+            if (player != leaver && Wears(player)) return;
+        local.CmdCheckColor((byte)Id);
+    }
+
+    [HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.OnPlayerLeft)), HarmonyPrefix]
+    private static void Leaving([HarmonyArgument(0)] InnerNet.ClientData client, out bool __state) =>
+        __state = client != null && Wears(client.Character);
+
+    [HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.OnPlayerLeft)), HarmonyPostfix]
+    private static void Left([HarmonyArgument(0)] InnerNet.ClientData client, bool __state)
+    {
+        if (__state) Claim(client.Character);
+    }
+
+    [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.SetColor)), HarmonyPrefix]
+    private static void Recoloring(PlayerControl __instance, int bodyColor, out bool __state) =>
+        __state = IsSet && bodyColor != Id && Utils.IsLobby && !__instance.AmOwner && Wears(__instance);
+
+    [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.SetColor)), HarmonyPostfix]
+    private static void Recolored(bool __state)
+    {
+        if (__state) Claim();
     }
 
     [HarmonyPatch(typeof(PlayerTab), nameof(PlayerTab.ClickEquip)), HarmonyPrefix]
     private static bool Click(PlayerTab __instance)
     {
-        if (!Input.GetKey(KeyCode.LeftShift) && !Input.GetKey(KeyCode.RightShift))
-        {
-            Waiting = false;
-            return true;
-        }
-        int color = __instance.currentColor;
-        Main.FavoriteColor.Value = Main.FavoriteColor.Value == color ? -1 : color;
-        ShowMark(__instance);
+        if (held) return false;
+        if (!Input.GetKey(KeyCode.LeftShift) && !Input.GetKey(KeyCode.RightShift)) return true;
+        int chip = Hovered(__instance);
+        Toggle(__instance, chip >= 0 ? chip : __instance.currentColor);
         return false;
+    }
+
+    // Color chips click on release. Holding one marks it first, and Click then drops the release.
+    [HarmonyPatch(typeof(PlayerTab), nameof(PlayerTab.Update)), HarmonyPostfix]
+    private static void Hold(PlayerTab __instance)
+    {
+        if (Input.GetMouseButtonDown(0))
+        {
+            pressed = Hovered(__instance);
+            pressedFor = 0f;
+            held = false;
+        }
+        else if (!Input.GetMouseButton(0))
+        {
+            pressed = -1;
+            if (!Input.GetMouseButtonUp(0)) held = false;
+        }
+        else if (pressed >= 0 && !held && (pressedFor += Time.deltaTime) >= HoldTime)
+        {
+            if (Hovered(__instance) == pressed)
+            {
+                held = true;
+                Toggle(__instance, pressed);
+            }
+            pressed = -1;
+        }
+    }
+
+    private static int Hovered(PlayerTab tab)
+    {
+        var camera = Camera.main;
+        if (!camera) return -1;
+        Vector2 pointer = camera.ScreenToWorldPoint(Input.mousePosition);
+        for (int i = 0; i < tab.ColorChips.Count; i++)
+            if (tab.ColorChips[i].TryGetComponent<BoxCollider2D>(out var hitbox) && hitbox.OverlapPoint(pointer)) return i;
+        return -1;
+    }
+
+    private static void Toggle(PlayerTab tab, int color)
+    {
+        Main.FavoriteColor.Value = Id == color ? -1 : color;
+        ShowMark(tab);
+        Claim();
     }
 
     [HarmonyPatch(typeof(PlayerTab), nameof(PlayerTab.OnEnable)), HarmonyPostfix]
@@ -55,14 +121,15 @@ internal static class FavoriteColor
     {
         if (mark) Object.Destroy(mark.gameObject);
         mark = null;
-        int color = Main.FavoriteColor.Value;
-        if (color < 0 || color >= __instance.ColorChips.Count) return;
-        var chip = __instance.ColorChips[color];
+        if (Id < 0 || Id >= __instance.ColorChips.Count) return;
+        var chip = __instance.ColorChips[Id];
         var check = chip.PlayerEquippedForeground.transform.Find("CheckMark");
         if (!check) return;
+        // Same spot as the game's own check, one step closer to the camera.
         var copy = Object.Instantiate(check, chip.transform);
         copy.name = "HT.Favorite";
-        copy.localPosition = new Vector3(check.localPosition.x, -check.localPosition.y, check.localPosition.z);
+        copy.position = check.position + Vector3.back;
+        copy.localScale = Vector3.Scale(check.localScale, check.parent.localScale);
         mark = copy.GetComponent<SpriteRenderer>();
         mark.color = Color.yellow;
     }

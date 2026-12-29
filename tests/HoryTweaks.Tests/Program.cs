@@ -564,14 +564,9 @@ foreach (string invalid in new[] { null, "", "Red,Blue", "Blue, Green", "-1", "1
 }
 
 foreach (string valid in new[] { "a", "Hory Hours", "0123456789", "Ñandú", "Игрок", "日本語", "한국어" })
-    Check(PlayerName.Valid(valid, false) && PlayerName.Valid(valid, true) && PlayerName.Standardize(valid) == valid);
-foreach (string symbols in new[] { "★ Hory ★", "x_X", "[HT] Gabriel", "♥", "elevenchars", "12345678901234567890" })
-    Check(!PlayerName.Valid(symbols, false) && PlayerName.Valid(symbols, true) && PlayerName.Valid(PlayerName.Standardize(symbols), false));
-foreach (string invalid in new[] { null, "", "   ", "<b>", "a>b", "a\nb", "a\u202Eb", "a\u200Bb", "🚀", "\uD83D", "\uE000", "123456789012345678901" })
-    Check(!PlayerName.Valid(invalid, true) && !PlayerName.Valid(invalid, false));
-Check(PlayerName.Standardize("★ Hory ★") == "Hory" && PlayerName.Standardize("a ★ b") == "a b");
-Check(PlayerName.Standardize("[HT] Gabriel") == "HT Gabriel" && PlayerName.Standardize("123456789 12") == "123456789");
-Check(PlayerName.Standardize("♥♥") == PlayerName.Fallback && PlayerName.Standardize(null) == PlayerName.Fallback);
+    Check(PlayerName.Valid(valid));
+foreach (string invalid in new[] { null, "", "   ", "x_X", "♥", "elevenchars", "<b>", "a\nb", "a\u202Eb", "a\u200Bb", "🚀", "\uD83D", "\uE000" })
+    Check(!PlayerName.Valid(invalid));
 Check(PlayerName.WithoutTags("<size=99>Bob</size>") == "size=99Bob/size" && PlayerName.WithoutTags(null) == null);
 Check(ReferenceEquals(PlayerName.WithoutTags(palette[0]), palette[0]));
 

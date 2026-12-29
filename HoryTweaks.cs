@@ -33,7 +33,6 @@ public partial class Main : BasePlugin
     public static ConfigEntry<bool> ChatDarkMode { get; private set; }
     public static ConfigEntry<bool> BetterColorblindText { get; private set; }
     public static ConfigEntry<bool> UnlockEverything { get; private set; }
-    public static ConfigEntry<bool> ExtendedNames { get; private set; }
     public static ConfigEntry<bool> LobbyMusic { get; private set; }
     public static ConfigEntry<bool> DisableInfoWhenDead { get; private set; }
     public static ConfigEntry<bool> DisableCommandHelper { get; private set; }
@@ -44,7 +43,6 @@ public partial class Main : BasePlugin
     public static ConfigEntry<int> FavoriteColor { get; private set; }
     public static ConfigEntry<int> OutfitSlot { get; private set; }
     internal static readonly ConfigEntry<string>[] Outfits = new ConfigEntry<string>[OutfitSlots];
-    public static ConfigEntry<string> ExtendedName { get; private set; }
 
     public static NormalGameOptionsV12 NormalOptions => GameOptionsManager.Instance != null ? GameOptionsManager.Instance.currentNormalGameOptions : null;
     public static HideNSeekGameOptionsV12 HideNSeekOptions => GameOptionsManager.Instance != null ? GameOptionsManager.Instance.currentHideNSeekGameOptions : null;
@@ -103,7 +101,6 @@ public partial class Main : BasePlugin
         ChatDarkMode = Config.Bind("Client Options", "Chat Dark Mode", true);
         BetterColorblindText = Config.Bind("Client Options", "Better Colorblind Text", true);
         UnlockEverything = Config.Bind("Client Options", "Unlock Everything", false);
-        ExtendedNames = Config.Bind("Client Options", "Long And Symbol Names", false);
         LobbyMusic = Config.Bind("Client Options", "Lobby Music", false);
         DisableInfoWhenDead = Config.Bind("Client Options", "Disable Task/Kill View", false);
         DisableCommandHelper = Config.Bind("Client Options", "Disable Command Helper", false);
@@ -111,7 +108,6 @@ public partial class Main : BasePlugin
         DisableChatModifier = Config.Bind("Client Options", "Disable Chat Modifications", false);
         DisableLobbyInfo = Config.Bind("Client Options", "Disable Lobby Info", false);
         FavoriteColor = Config.Bind("Profile", "Favorite Color", -1);
-        ExtendedName = Config.Bind("Profile", "Extended Name", "");
         OutfitSlot = Config.Bind("Profile", "Outfit Preset", 0);
         for (int i = 0; i < Outfits.Length; i++)
             Outfits[i] = Config.Bind("Profile", $"Outfit {i + 1}", "");

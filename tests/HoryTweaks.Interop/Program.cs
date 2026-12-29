@@ -19,7 +19,7 @@ resolver.AddSearchDirectory(Path.GetDirectoryName(typeof(object).Assembly.Locati
 using var plugin = AssemblyDefinition.ReadAssembly(args[0], new ReaderParameters { AssemblyResolver = resolver });
 var module = plugin.MainModule;
 var bytes = File.ReadAllBytes(args[0]);
-foreach (string name in new[] { "Sheriff", "SettingsSearch", "HT Search", "searchHT", "FixDarkThemeForSearchBar", "allCommandsFull", "/allmapvote" })
+foreach (string name in new[] { "Sheriff", "SettingsSearch", "HT Search", "searchHT", "FixDarkThemeForSearchBar", "allCommandsFull", "/allmapvote", "extendedNames", "ExtendedName" })
     if (bytes.AsSpan().IndexOf(Encoding.UTF8.GetBytes(name)) >= 0 || bytes.AsSpan().IndexOf(Encoding.Unicode.GetBytes(name)) >= 0)
         throw new InvalidDataException($"Removed feature found in {args[0]}: {name}");
 foreach (var name in new[] { "ChatHistory", "MatchSummary", "PlayerCard", "OutfitPresets", "FavoriteColor" })

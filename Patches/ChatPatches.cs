@@ -305,10 +305,9 @@ internal static class SendChatPatch
 
     private static void Rename(ChatController chat, string name)
     {
-        bool extended = Main.ExtendedNames.Value;
         string error = !Utils.IsLobby ? Translator.Get("lobbyOnly")
-            : PlayerName.Valid(name, extended) ? null
-            : Translator.Get(extended ? "nameInvalidExtended" : "nameInvalid", extended ? PlayerName.ExtendedLimit : PlayerName.GameLimit);
+            : PlayerName.Valid(name) ? null
+            : Translator.Get("nameInvalid", PlayerName.Limit);
         if (error != null)
         {
             chat.AddChat(PlayerControl.LocalPlayer, error);
@@ -418,8 +417,7 @@ public static class RPCHandlerPatch
         }
         if (ChatCommand.ArgumentOf("/name", message) is { } name)
         {
-            // Other players keep the game's own name rules even when the host allows longer names.
-            if (Utils.IsLobby && PlayerName.Valid(name, false) && Access() >= Options.SlashNameCmd.GetValue() &&
+            if (Utils.IsLobby && PlayerName.Valid(name) && Access() >= Options.SlashNameCmd.GetValue() &&
                 AmongUsClient.Instance.GetClient(player.Data.ClientId) is { } client && !BanManager.IsPlayerInDenyName(client, name))
                 player.RpcSetName(name);
             return;

@@ -9,6 +9,7 @@
   "showFPS": "Mostrar FPS",
   "autoStart": "Inicio automático",
   "chatDarkMode": "Modo oscuro del chat",
+  "betterColorblindText": "Texto para daltónicos mejorado",
   "enableLobbyMusic": "Música de la sala",
   "disableInfoWhenDead": "Ocultar información al morir",
   "disableCommandHelper": "Desactivar ayuda para comandos",

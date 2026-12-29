@@ -18,6 +18,7 @@ namespace HoryTweaks
                     new("disableInfoWhenDead", Main.DisableInfoWhenDead),
                     new("autoStart", Main.AutoStart, GameStartManagerUpdatePatch.ToggleAutoStart),
                     new("chatDarkMode", Main.ChatDarkMode, ChatTheme.ApplyToHud),
+                    new("betterColorblindText", Main.BetterColorblindText, CosmeticsLayerPatch.UpdateAllColorblindText),
                     new("enableLobbyMusic", Main.LobbyMusic),
                     new("disableCommandHelper", Main.DisableCommandHelper, CommandHelper.Refresh),
                     new("disableCompatibilityWarning", Main.DisableCompatibilityWarning),

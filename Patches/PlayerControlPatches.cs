@@ -10,6 +10,66 @@ using UnityEngine.UI;
 
 namespace HoryTweaks;
 
+[HarmonyPatch(typeof(CosmeticsLayer), nameof(CosmeticsLayer.GetColorBlindText))]
+internal static class CosmeticsLayerPatch
+{
+    internal static void UpdateAllColorblindText()
+    {
+        foreach (var player in PlayerControl.AllPlayerControls)
+        {
+            var layer = player ? player.cosmetics : null;
+            var label = layer ? layer.colorBlindText : null;
+            if (label) label.text = layer.GetColorBlindText();
+        }
+
+        var meeting = MeetingHud.Instance;
+        if (!meeting || meeting.playerStates == null) return;
+        foreach (var area in meeting.playerStates)
+            if (area) area.SetColorblindText();
+    }
+
+    public static bool Prefix(CosmeticsLayer __instance, ref string __result)
+    {
+        if (!Main.BetterColorblindText.Value) return true;
+
+        int colorId = __instance.bodyMatProperties.ColorId;
+        if (colorId < 0 || colorId >= Palette.PlayerColors.Length) return true;
+
+        string colorName = Palette.GetColorName(colorId);
+        if (string.IsNullOrEmpty(colorName))
+        {
+            __result = string.Empty;
+        }
+        else
+        {
+            string text = char.ToUpperInvariant(colorName[0]) + colorName[1..].ToLowerInvariant();
+            __result = Utils.ColorString(Palette.PlayerColors[colorId], text);
+        }
+
+        return false;
+    }
+}
+
+[HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.Shapeshift))]
+internal static class ShapeshiftColorblindPatch
+{
+    public static void Postfix(PlayerControl __instance, PlayerControl targetPlayer, bool animate)
+    {
+        if (!Main.BetterColorblindText.Value || !animate || __instance == null || targetPlayer == null || __instance.Data == null || targetPlayer.Data == null) return;
+        if (targetPlayer.Data.PlayerId != __instance.Data.PlayerId) return;
+
+        __instance.StartCoroutine(CoSetColorEarly(__instance));
+    }
+
+    private static System.Collections.IEnumerator CoSetColorEarly(PlayerControl player)
+    {
+        yield return new WaitForSeconds(0.3f);
+
+        if (player && player.cosmetics && player.Data?.DefaultOutfit is { } outfit && Main.BetterColorblindText.Value)
+            player.cosmetics.SetColor(outfit.ColorId);
+    }
+}
+
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.ReportDeadBody))]
 class ReportDeadBodyPatch
 {

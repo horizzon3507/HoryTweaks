@@ -11,7 +11,7 @@
         <AssemblyName>HT</AssemblyName>
         <RootNamespace>HoryTweaks</RootNamespace>
         <AssemblyTitle>HoryTweaks</AssemblyTitle>
-        <Version>2.3.0</Version>
+        <Version>2.4.0</Version>
         <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
         <Configurations>Release;Android</Configurations>
         <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>

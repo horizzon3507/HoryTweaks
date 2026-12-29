@@ -3,6 +3,8 @@
   "historyDesc": "Leggi la cronologia locale per pagina",
   "summaryDesc": "Vedi il riepilogo della partita per pagina",
   "playerDesc": "Mostra i dettagli di un giocatore. Li vedi solo tu. Senza nome elenca tutti",
+  "colorAllDesc": "Imposta il colore di tutti",
+  "colorUnknown": "Colore sconosciuto: {0}",
   "playerMissing": "Nessun giocatore trovato: {0}",
   "playerColor": "Colore",
   "playerLevel": "Livello",

@@ -268,6 +268,7 @@ internal static class SendChatPatch
                 if (!Utils.TryGetColorId(color, out byte id)) return false;
                 PlayerControl.LocalPlayer.RpcSetColor(id);
             }
+            else if (ChatCommand.ArgumentOf("/colorall", text) is { } everyone) ColorEveryone(chat, everyone);
             else if (RemovalCommand.TryParse(text, out var removal))
             {
                 if (!RemovePlayer(removal)) return false;
@@ -282,6 +283,21 @@ internal static class SendChatPatch
         }
         ClearInput(chat);
         return false;
+    }
+
+    private static void ColorEveryone(ChatController chat, string color)
+    {
+        if (!Utils.TryGetColorId(color, out byte id))
+        {
+            chat.AddChat(PlayerControl.LocalPlayer, Translator.Get("colorUnknown", LocalPages.Plain(color)));
+            return;
+        }
+        foreach (var player in PlayerControl.AllPlayerControls)
+        {
+            var data = player ? player.Data : null;
+            if (data && !data.Disconnected && data.DefaultOutfit?.ColorId != id) player.RpcSetColor(id);
+        }
+        chat.timeSinceLastMessage = 0.8f;
     }
 
     // Banning works by name and color. Commands are separated incase someone has a color as their name

@@ -3,6 +3,8 @@
   "historyDesc": "Ver historial local por página",
   "summaryDesc": "Ver resumen de la partida por página",
   "playerDesc": "Muestra los datos de un jugador. Solo tú los ves. Sin nombre lista a todos",
+  "colorAllDesc": "Cambia el color de todos",
+  "colorUnknown": "Color desconocido: {0}",
   "playerMissing": "No se encontró al jugador: {0}",
   "playerColor": "Color",
   "playerLevel": "Nivel",

@@ -4,6 +4,8 @@
   "historyDesc": "Read local chat history by page",
   "summaryDesc": "View match summary by page",
   "playerDesc": "Show a player's details. Only you see them. No name lists everyone",
+  "colorAllDesc": "Set everyone's color",
+  "colorUnknown": "Unknown color: {0}",
   "playerMissing": "No player found: {0}",
   "playerColor": "Color",
   "playerLevel": "Level",

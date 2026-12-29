@@ -4,6 +4,8 @@
   "historyDesc": "按页查看本地聊天记录",
   "summaryDesc": "按页查看对局总结",
   "playerDesc": "查看玩家详情，仅自己可见。不填名称则列出所有人",
+  "colorAllDesc": "更改所有人的颜色",
+  "colorUnknown": "未知颜色：{0}",
   "playerMissing": "未找到玩家：{0}",
   "playerColor": "颜色",
   "playerLevel": "等级",

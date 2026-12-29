@@ -1,0 +1,232 @@
+using AmongUs.Data;
+using System;
+using TMPro;
+using UnityEngine;
+
+namespace HoryTweaks;
+
+// Favorite color and outfit presets follow https://github.com/D1GQ/BetterAmongUs
+[HarmonyPatch]
+internal static class FavoriteColor
+{
+    // True until the player picks another color in the current lobby.
+    internal static bool Waiting;
+    private static SpriteRenderer mark;
+
+    private static bool IsSet => Main.FavoriteColor.Value >= 0 && Main.FavoriteColor.Value < Palette.PlayerColors.Length;
+
+    // Joining already requests the saved color, so the favorite needs no request of its own.
+    [HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.OnGameJoined)), HarmonyPrefix]
+    private static void Join()
+    {
+        Waiting = IsSet;
+        if (Waiting) DataManager.Player.Customization.Color = (byte)Main.FavoriteColor.Value;
+    }
+
+    internal static void Reclaim(int leaver)
+    {
+        var local = PlayerControl.LocalPlayer;
+        if (!Waiting || !IsSet || !Utils.IsLobby || !local || !local.Data) return;
+        int color = Main.FavoriteColor.Value;
+        foreach (var player in PlayerControl.AllPlayerControls)
+        {
+            var data = player ? player.Data : null;
+            if (data && !data.Disconnected && data.ClientId != leaver && data.DefaultOutfit?.ColorId == color) return;
+        }
+        local.CmdCheckColor((byte)color);
+    }
+
+    [HarmonyPatch(typeof(PlayerTab), nameof(PlayerTab.ClickEquip)), HarmonyPrefix]
+    private static bool Click(PlayerTab __instance)
+    {
+        if (!Input.GetKey(KeyCode.LeftShift) && !Input.GetKey(KeyCode.RightShift))
+        {
+            Waiting = false;
+            return true;
+        }
+        int color = __instance.currentColor;
+        Main.FavoriteColor.Value = Main.FavoriteColor.Value == color ? -1 : color;
+        ShowMark(__instance);
+        return false;
+    }
+
+    [HarmonyPatch(typeof(PlayerTab), nameof(PlayerTab.OnEnable)), HarmonyPostfix]
+    private static void ShowMark(PlayerTab __instance)
+    {
+        if (mark) Object.Destroy(mark.gameObject);
+        mark = null;
+        int color = Main.FavoriteColor.Value;
+        if (color < 0 || color >= __instance.ColorChips.Count) return;
+        var chip = __instance.ColorChips[color];
+        var check = chip.PlayerEquippedForeground.transform.Find("CheckMark");
+        if (!check) return;
+        var copy = Object.Instantiate(check, chip.transform);
+        copy.name = "HT.Favorite";
+        copy.localPosition = new Vector3(check.localPosition.x, -check.localPosition.y, check.localPosition.z);
+        mark = copy.GetComponent<SpriteRenderer>();
+        mark.color = Color.yellow;
+    }
+}
+
+[HarmonyPatch]
+internal static class OutfitPresets
+{
+    private const int Columns = 3;
+    private static readonly Color Selected = Color.yellow;
+    private static readonly PoolablePlayer[] Previews = new PoolablePlayer[Main.OutfitSlots];
+    private static readonly ButtonRolloverHandler[] Frames = new ButtonRolloverHandler[Main.OutfitSlots];
+    private static Transform panel;
+
+    private static int Slot
+    {
+        get => Math.Clamp(Main.OutfitSlot.Value, 0, Main.OutfitSlots - 1);
+        set => Main.OutfitSlot.Value = value;
+    }
+
+    private static Outfit Current
+    {
+        get
+        {
+            var worn = DataManager.Player.Customization;
+            return new(worn.Hat, worn.Skin, worn.Visor, worn.Pet, worn.NamePlate);
+        }
+    }
+
+    // The selected slot always mirrors what the player wears.
+    private static void Store()
+    {
+        string worn = Current.ToString();
+        if (Main.Outfits[Slot].Value != worn) Main.Outfits[Slot].Value = worn;
+    }
+
+    [HarmonyPatch(typeof(PlayerTab), nameof(PlayerTab.OnEnable)), HarmonyPostfix]
+    private static void Open(PlayerTab __instance)
+    {
+        Store();
+        if (!panel) Build(__instance);
+        if (!panel) return;
+        Fit(__instance);
+        for (int i = 0; i < Main.OutfitSlots; i++) Render(i);
+    }
+
+    [HarmonyPatch(typeof(PlayerTab), nameof(PlayerTab.ClickEquip)), HarmonyPostfix]
+    private static void Recolor(bool __runOriginal)
+    {
+        if (!__runOriginal || !panel) return;
+        for (int i = 0; i < Main.OutfitSlots; i++) Render(i);
+    }
+
+    private static void Build(PlayerTab tab)
+    {
+        var menu = PlayerCustomizationMenu.Instance;
+        var template = menu ? menu.equipButton : null;
+        var heading = tab.transform.Find("Text");
+        if (!template || !heading || !tab.PlayerPreview) return;
+
+        panel = new GameObject("HT.OutfitPresets") { layer = tab.gameObject.layer }.transform;
+        panel.SetParent(tab.transform, false);
+        var title = Object.Instantiate(heading, panel);
+        title.gameObject.DestroyTranslator();
+        title.localPosition = new Vector3(0.62f, heading.localPosition.y, heading.localPosition.z);
+        title.GetComponent<TextMeshPro>().text = Translator.Get("outfitPresets");
+
+        for (int i = 0; i < Main.OutfitSlots; i++)
+        {
+            int slot = i;
+            var button = Object.Instantiate(template, panel);
+            button.name = $"Preset{slot + 1}";
+            button.SetActive(true);
+            button.transform.localScale = Vector3.one;
+            button.transform.localPosition = new Vector3((slot % Columns - 1) * 1.2f, 1.12f - slot / Columns * 1.6f, -2f);
+
+            var frame = button.transform.Find("Background").GetComponent<SpriteRenderer>();
+            frame.size = new Vector2(1.1f, 1.5f);
+            var hitbox = button.GetComponent<BoxCollider2D>();
+            hitbox.offset = Vector2.zero;
+            hitbox.size = frame.size;
+            Frames[slot] = button.GetComponent<ButtonRolloverHandler>();
+
+            var label = button.GetComponentInChildren<TextMeshPro>();
+            label.DestroyTranslator();
+            label.text = $"{slot + 1}";
+            label.transform.localPosition = new Vector3(0f, -0.55f, -4f);
+
+            var preview = Previews[slot] = Object.Instantiate(tab.PlayerPreview, button.transform);
+            preview.name = "Preview";
+            preview.transform.localPosition = new Vector3(0f, 0.05f, -1f);
+            preview.transform.localScale = Vector3.one * 0.42f;
+
+            var click = button.GetComponent<PassiveButton>();
+            click.OnClick = new();
+            click.OnClick.AddListener((Action)(() => Wear(slot, tab)));
+        }
+    }
+
+    // Center the panel in the gap between the color grid and the player preview at any aspect ratio.
+    private static void Fit(PlayerTab tab)
+    {
+        const float grid = 1.2f, preview = 1.15f, width = 3.7f;
+        var player = PlayerCustomizationMenu.Instance.PreviewArea;
+        // Both sides anchor to the screen edges after this tab is enabled. Settle them before measuring.
+        foreach (var anchor in new[] { tab.GetComponent<AspectPosition>(), player.GetComponentInParent<AspectPosition>() })
+            if (anchor) anchor.AdjustPosition();
+        float gap = player.transform.position.x - preview - (tab.transform.position.x + grid);
+        float scale = Mathf.Clamp(gap / width, 0.3f, 1f);
+        panel.localScale = new Vector3(scale, scale, 1f);
+        panel.localPosition = new Vector3(grid + gap / 2f, 0f, 0f);
+    }
+
+    private static void Render(int slot)
+    {
+        var frame = Frames[slot];
+        frame.OutColor = slot == Slot ? Selected : Color.white;
+        frame.DoMouseOut();
+        var outfit = Owned(Outfit.Parse(Main.Outfits[slot].Value));
+        Previews[slot].UpdateFromPlayerOutfit(new NetworkedPlayerInfo.PlayerOutfit
+        {
+            ColorId = DataManager.Player.Customization.Color,
+            HatId = outfit.Hat,
+            SkinId = outfit.Skin,
+            VisorId = outfit.Visor,
+            PetId = outfit.Pet,
+            NamePlateId = outfit.Plate
+        }, PlayerMaterial.MaskType.None, false, true);
+        Previews[slot].ToggleName(false);
+    }
+
+    private static void Wear(int slot, PlayerTab tab)
+    {
+        if (slot == Slot) return;
+        Store();
+        int previous = Slot;
+        Slot = slot;
+        var worn = Current;
+        var next = Owned(Outfit.Parse(Main.Outfits[slot].Value));
+        var saved = DataManager.Player.Customization;
+        var player = PlayerControl.LocalPlayer;
+        // Send only what changed. The vanilla tabs save and broadcast each item the same way.
+        if (next.Hat != worn.Hat) { saved.Hat = next.Hat; if (player) player.RpcSetHat(next.Hat); }
+        if (next.Skin != worn.Skin) { saved.Skin = next.Skin; if (player) player.RpcSetSkin(next.Skin); }
+        if (next.Visor != worn.Visor) { saved.Visor = next.Visor; if (player) player.RpcSetVisor(next.Visor); }
+        if (next.Pet != worn.Pet) { saved.Pet = next.Pet; if (player) player.RpcSetPet(next.Pet); }
+        if (next.Plate != worn.Plate) { saved.NamePlate = next.Plate; if (player) player.RpcSetNamePlate(next.Plate); }
+
+        if (player) tab.PlayerPreview.UpdateFromLocalPlayer(PlayerMaterial.MaskType.None);
+        else tab.PlayerPreview.UpdateFromDataManager(PlayerMaterial.MaskType.None);
+        Render(previous);
+        Render(slot);
+    }
+
+    // An item can leave the account after it was saved. Skip it without erasing it from the slot.
+    private static Outfit Owned(Outfit outfit)
+    {
+        var items = HatManager.Instance;
+        string Keep(CosmeticData item, string id, string empty) => item && item.ProductId == id &&
+            (item.Free || DataManager.Player.Purchases.GetPurchase(item.ProductId, item.BundleId)) ? id : empty;
+        return new(Keep(items.GetHatById(outfit.Hat), outfit.Hat, HatData.EmptyId),
+            Keep(items.GetSkinById(outfit.Skin), outfit.Skin, SkinData.EmptyId),
+            Keep(items.GetVisorById(outfit.Visor), outfit.Visor, VisorData.EmptyId),
+            Keep(items.GetPetById(outfit.Pet), outfit.Pet, PetData.EmptyId),
+            Keep(items.GetNamePlateById(outfit.Plate), outfit.Plate, NamePlateData.EmptyId));
+    }
+}

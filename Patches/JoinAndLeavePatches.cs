@@ -94,6 +94,7 @@ class OnPlayerLeftPatch
         GameStartManagerUpdatePatch.RosterChanged();
         if (client == null) return;
         LobbyLabel.Forget(client.Id);
+        FavoriteColor.Reclaim(client.Id);
         if (!AmongUsClient.Instance.AmHost) return;
         Utils.Poll?.Leave(client.Id, Time.unscaledTimeAsDouble);
         Main.SayStartTimes.Remove(client.Id);

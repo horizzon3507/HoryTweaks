@@ -30,6 +30,7 @@ public partial class Main : BasePlugin
     public static ConfigEntry<bool> AutoStart { get; private set; }
     public static ConfigEntry<bool> ChatDarkMode { get; private set; }
     public static ConfigEntry<bool> BetterColorblindText { get; private set; }
+    public static ConfigEntry<bool> UnlockEverything { get; private set; }
     public static ConfigEntry<bool> LobbyMusic { get; private set; }
     public static ConfigEntry<bool> DisableInfoWhenDead { get; private set; }
     public static ConfigEntry<bool> DisableCommandHelper { get; private set; }
@@ -91,6 +92,7 @@ public partial class Main : BasePlugin
         AutoStart = Config.Bind("Client Options", "Auto Start", false);
         ChatDarkMode = Config.Bind("Client Options", "Chat Dark Mode", true);
         BetterColorblindText = Config.Bind("Client Options", "Better Colorblind Text", true);
+        UnlockEverything = Config.Bind("Client Options", "Unlock Everything", false);
         LobbyMusic = Config.Bind("Client Options", "Lobby Music", false);
         DisableInfoWhenDead = Config.Bind("Client Options", "Disable Task/Kill View", false);
         DisableCommandHelper = Config.Bind("Client Options", "Disable Command Helper", false);

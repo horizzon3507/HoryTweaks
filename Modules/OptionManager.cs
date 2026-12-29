@@ -1,58 +1,88 @@
 using AmongUs.GameOptions;
-using Hazel;
-using Il2CppInterop.Runtime.InteropTypes.Arrays;
-using System;
 
 namespace HoryTweaks;
 
-public static class OptionManager
+[HarmonyPatch]
+internal static class OptionManager
 {
-    private static float OldKillCooldown;
-    private static float OldGuardianCooldown;
+    private static float? originalCooldown;
+    private static (float Duration, bool Visible)? originalShield;
 
-    public static void SyncGameOptions()
+    internal static void SetCooldown(IntroCooldown plan)
     {
-        if (!AmongUsClient.Instance.AmHost) return;
-
-        var options = GameOptionsManager.Instance.CurrentGameOptions;
-
-        foreach (var component in GameManager.Instance.LogicComponents)
-        {
-            var logicOptions = component.TryCast<LogicOptions>();
-
-            if (logicOptions != null)
-            {
-                logicOptions.SetGameOptions(options);
-            }
-        }
-    }
-
-    public static void CacheOptions()
-    {
-        if (!AmongUsClient.Instance.AmHost) return;
-
-        OldKillCooldown = Main.NormalOptions.KillCooldown;
-        if (Main.NormalOptions.roleOptions.TryGetRoleOptions<GuardianAngelRoleOptionsV12>(RoleTypes.GuardianAngel, out var GuardianAngelOptions))
-        {
-            OldGuardianCooldown = GuardianAngelOptions.ProtectionDurationSeconds;
-        }
-    }
-
-    public static void RestoreOptions()
-    {
-        if (!AmongUsClient.Instance.AmHost) return;
-
-        if (Main.NormalOptions.KillCooldown != OldKillCooldown)
-        {
-            Main.NormalOptions.KillCooldown = OldKillCooldown;
-            Logger.Info("Force overrided Kill Cooldown back to original", "RestoreOptions");
-        }
-        if (Main.NormalOptions.roleOptions.TryGetRoleOptions<GuardianAngelRoleOptionsV12>(RoleTypes.GuardianAngel, out var GuardianAngelOptions) && GuardianAngelOptions.ProtectionDurationSeconds != OldGuardianCooldown)
-        {
-            GuardianAngelOptions.ProtectionDurationSeconds = OldGuardianCooldown;
-            Logger.Info("Force overrided Guardian Angel Cooldown back to original", "RestoreOptions");
-        }
-        
+        originalCooldown ??= Main.NormalOptions.KillCooldown;
+        Main.NormalOptions.KillCooldown = plan.Initial;
         SyncGameOptions();
+        new LateTask(() =>
+        {
+            if (!Utils.InGame || !AmongUsClient.Instance.AmHost || !originalCooldown.HasValue) return;
+            Main.NormalOptions.KillCooldown = 0.001f;
+            SyncGameOptions();
+        }, plan.Delay, "NoKcdEnabled");
+    }
+
+    internal static void SetShield(float duration, bool temporary)
+    {
+        if (!Main.NormalOptions.roleOptions.TryGetRoleOptions<GuardianAngelRoleOptionsV12>(
+            RoleTypes.GuardianAngel, out var shield)) return;
+        originalShield ??= (shield.ProtectionDurationSeconds, shield.ImpostorsCanSeeProtect);
+        shield.ProtectionDurationSeconds = duration;
+        if (temporary)
+        {
+            shield.ImpostorsCanSeeProtect = true;
+            new LateTask(() =>
+            {
+                if (!Utils.InGame || !AmongUsClient.Instance.AmHost) return;
+                RestoreShield();
+                SyncGameOptions();
+            }, duration, "RevertGAProtTime");
+        }
+        SyncGameOptions();
+    }
+
+    private static void RestoreShield()
+    {
+        if (originalShield is not { } saved) return;
+        if (Main.NormalOptions.roleOptions.TryGetRoleOptions<GuardianAngelRoleOptionsV12>(
+            RoleTypes.GuardianAngel, out var shield))
+        {
+            shield.ProtectionDurationSeconds = saved.Duration;
+            shield.ImpostorsCanSeeProtect = saved.Visible;
+        }
+        originalShield = null;
+    }
+
+    private static void SyncGameOptions()
+    {
+        if (!GameManager.Instance) return;
+        var options = GameOptionsManager.Instance.CurrentGameOptions;
+        foreach (var component in GameManager.Instance.LogicComponents)
+            component?.TryCast<LogicOptions>()?.SetGameOptions(options);
+    }
+
+    [HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.OnDisconnected)), HarmonyPrefix]
+    private static void Disconnect()
+    {
+        NormalGameEndChecker.firstDeath = "";
+        NormalGameEndChecker.LastWinReason = "";
+        CreateOptionsPickerPatch.ResetMap();
+        RestoreOptions();
+        if (AmongUsClient.Instance && AmongUsClient.Instance.AmHost) FixedUpdateInGamePatch.ApplyMode(0, false);
+        FixedUpdateInGamePatch.Mode = default;
+    }
+
+    [HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.OnGameEnd)), HarmonyPrefix]
+    internal static void RestoreOptions()
+    {
+        ChatDelivery.LeaveRoom();
+        Utils.CanCallMeetings = true;
+        if (!originalCooldown.HasValue && !originalShield.HasValue) return;
+        if (Main.NormalOptions != null)
+        {
+            if (originalCooldown is { } cooldown) Main.NormalOptions.KillCooldown = cooldown;
+            RestoreShield();
+        }
+        originalCooldown = null;
+        originalShield = null;
     }
 }

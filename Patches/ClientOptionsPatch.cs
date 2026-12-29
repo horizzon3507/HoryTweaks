@@ -1,6 +1,4 @@
 using System;
-using System.Diagnostics;
-using System.Diagnostics.CodeAnalysis;
 using UnityEngine;
 
 namespace HoryTweaks
@@ -9,79 +7,38 @@ namespace HoryTweaks
     [HarmonyPatch(typeof(OptionsMenuBehaviour), nameof(OptionsMenuBehaviour.Start))]
     public static class OptionsMenuBehaviourStartPatch
     {
-        private static ClientOptionItem GM;
-        private static ClientOptionItem ShowFPS;
-        private static ClientOptionItem AutoStart;
-        private static ClientOptionItem ChatDarkMode;
-        private static ClientOptionItem LobbyMusic;
-        private static ClientOptionItem DisableInfoWhenDead;
-        private static ClientOptionItem DisableCommandHelper;
-        private static ClientOptionItem DisableCompatibilityWarning;
-        private static ClientOptionItem DisableChatModifier;
-        private static ClientOptionItem DisableLobbyInfo;
-
         public static void Postfix(OptionsMenuBehaviour __instance)
         {
-            if (__instance.DisableMouseMovement == null) return;
-
-            if (GM == null || GM.ToggleButton == null)
+            try
             {
-                GM = ClientOptionItem.Create(Translator.Get("gameMaster"), Main.GM, __instance, GMButtonToggle);
-
-                static void GMButtonToggle()
-                {
-                    if (Main.GM.Value && Utils.IsLobby) HudManager.Instance.ShowPopUp(Translator.Get("gameMasterWarning"));
-                }
+                ClientOptionItem.Build(__instance,
+                [
+                    new("gameMaster", Main.GM, WarnGameMaster),
+                    new("showFPS", Main.ShowFps),
+                    new("disableInfoWhenDead", Main.DisableInfoWhenDead),
+                    new("autoStart", Main.AutoStart, GameStartManagerUpdatePatch.ToggleAutoStart),
+                    new("chatDarkMode", Main.ChatDarkMode, ChatTheme.ApplyToHud),
+                    new("enableLobbyMusic", Main.LobbyMusic),
+                    new("disableCommandHelper", Main.DisableCommandHelper, CommandHelper.Refresh),
+                    new("disableCompatibilityWarning", Main.DisableCompatibilityWarning),
+                    new("disableChatModifier", Main.DisableChatModifier, ChatControllerThemePatch.RefreshInput),
+                    new("disableLobbyInfo", Main.DisableLobbyInfo)
+                ]);
             }
+            catch (Exception error) { Logger.Exception(error, "ClientOptionItem.Build"); }
+        }
 
-            if (ShowFPS == null || ShowFPS.ToggleButton == null)
-                ShowFPS = ClientOptionItem.Create(Translator.Get("showFPS"), Main.ShowFps, __instance);
-
-            if (DisableInfoWhenDead == null || DisableInfoWhenDead.ToggleButton == null)
-                DisableInfoWhenDead = ClientOptionItem.Create(Translator.Get("disableInfoWhenDead"), Main.DisableInfoWhenDead, __instance);
-
-            if (AutoStart == null || AutoStart.ToggleButton == null)
-            {
-                AutoStart = ClientOptionItem.Create(Translator.Get("autoStart"), Main.AutoStart, __instance, AutoStartButtonToggle);
-
-                static void AutoStartButtonToggle()
-                {
-                    if (!Main.AutoStart.Value && GameStartManager.InstanceExists &&
-                        GameStartManager.Instance.startState == GameStartManager.StartingStates.Countdown)
-                    {
-                        GameStartManager.Instance.ResetStartState();
-                        Logger.SendInGame(Translator.Get("CancelStartCountDown"));
-                    }
-                }
-            }
-
-            if (ChatDarkMode == null || ChatDarkMode.ToggleButton == null)
-                ChatDarkMode = ClientOptionItem.Create(Translator.Get("chatDarkMode"), Main.ChatDarkMode, __instance, ChatTheme.ApplyToHud);
-
-            if (LobbyMusic == null || LobbyMusic.ToggleButton == null)
-                LobbyMusic = ClientOptionItem.Create(Translator.Get("enableLobbyMusic"), Main.LobbyMusic, __instance);
-
-            if (DisableCommandHelper == null || DisableCommandHelper.ToggleButton == null)
-                DisableCommandHelper = ClientOptionItem.Create(Translator.Get("disableCommandHelper"), Main.DisableCommandHelper, __instance);
-
-            if (DisableCompatibilityWarning == null || DisableCompatibilityWarning.ToggleButton == null)
-                DisableCompatibilityWarning = ClientOptionItem.Create(Translator.Get("disableCompatibilityWarning"), Main.DisableCompatibilityWarning, __instance);
-
-            if (DisableChatModifier == null || DisableChatModifier.ToggleButton == null)
-                DisableChatModifier = ClientOptionItem.Create(Translator.Get("disableChatModifier"), Main.DisableChatModifier, __instance);
-
-            if (DisableLobbyInfo == null || DisableLobbyInfo.ToggleButton == null)
-                DisableLobbyInfo = ClientOptionItem.Create(Translator.Get("disableLobbyInfo"), Main.DisableLobbyInfo, __instance);
+        private static void WarnGameMaster()
+        {
+            if (Main.GM.Value && Utils.IsLobby && HudManager.InstanceExists)
+                HudManager.Instance.ShowPopUp(Translator.Get("gameMasterWarning"));
         }
     }
 
     [HarmonyPatch(typeof(OptionsMenuBehaviour), nameof(OptionsMenuBehaviour.Close))]
     public static class OptionsMenuBehaviourClosePatch
     {
-        public static void Postfix()
-        {
-            ClientOptionItem.CustomBackground?.gameObject.SetActive(false);
-        }
+        public static void Postfix(OptionsMenuBehaviour __instance) => ClientOptionItem.Close(__instance);
     }
 
     // MY MODSTAMP IS FASTER THAN YOURS!!11!!!1
@@ -99,13 +56,11 @@ namespace HoryTweaks
     [HarmonyPatch(typeof(HudManager), nameof(HudManager.Update))]
     public static class HudManager_Update
     {
-	    public static void Postfix(HudManager __instance)
+        public static void Postfix(HudManager __instance)
         {
-            if (Main.GM.Value && AmongUsClient.Instance.AmHost)
-            {
-			    __instance.Chat.gameObject.SetActive(true);
-			    __instance.MapButton.gameObject.SetActive(true); 
-            }
+            if (!Main.GM.Value || !AmongUsClient.Instance || !AmongUsClient.Instance.AmHost) return;
+            if (__instance.Chat && !__instance.Chat.gameObject.activeSelf) __instance.Chat.gameObject.SetActive(true);
+            if (__instance.MapButton && !__instance.MapButton.gameObject.activeSelf) __instance.MapButton.gameObject.SetActive(true);
         }
     }
 }

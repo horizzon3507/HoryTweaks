@@ -1,60 +1,68 @@
 using System;
 using System.Runtime.CompilerServices;
 
-
 namespace HoryTweaks;
 
-class LateTask
+[Flags]
+internal enum TaskScope { Room = 1, Menu = 2, Rehost = 4 }
+
+internal sealed class LateTask
 {
-    public string name;
-    public float timer;
-    public bool shouldLog;
-    public Action action;
-    public static List<LateTask> Tasks = [];
-    public bool Run(float deltaTime)
-    {
-        timer -= deltaTime;
-        if (timer <= 0)
-        {
-            action();
-            return true;
-        }
-        return false;
-    }
-    public LateTask(Action action, float time, string name = "No Name Task", bool shoudLog = true, [CallerMemberName] string callerMethodName = "")
-    {
-        this.action = action;
-        this.timer = time;
-        if (name != "No Name Task")
-            this.name = name;
-        else
-            this.name = callerMethodName + " Task";
-        this.shouldLog = shoudLog;
+    private static PriorityQueue<LateTask, (double Due, long Sequence)> queue = new();
+    private static long sequence;
+    private static double now;
+    private static bool updating;
+    private readonly string name;
+    private readonly Action action;
+    private readonly TaskScope scope;
 
-        Tasks.Add(this);
-        if (name != "")
-            if (shoudLog)
-                Logger.Info("\"" + name + "\" is created", "LateTask");
-    }
-    public static void Update(float deltaTime)
+    internal static int Count => queue.Count;
+
+    internal LateTask(Action action, float time, string name = null, TaskScope scope = TaskScope.Room,
+        [CallerMemberName] string caller = "")
     {
-        foreach (var task in Tasks.ToArray())
+        if (!float.IsFinite(time)) throw new ArgumentOutOfRangeException(nameof(time));
+        this.action = action ?? throw new ArgumentNullException(nameof(action));
+        this.name = name ?? caller + " Task";
+        this.scope = scope;
+        queue.Enqueue(this, (now + Math.Max(0, time), sequence++));
+        if (this.name.Length > 0) Logger.Info($"\"{this.name}\" is created", "LateTask");
+    }
+
+    internal static void Cancel(TaskScope scope)
+    {
+        if (queue.Count == 0) return;
+        int removed = 0;
+        foreach (var entry in queue.UnorderedItems)
+            if ((entry.Element.scope & scope) != 0) removed++;
+        if (removed == 0) return;
+        if (removed == queue.Count) queue.Clear();
+        else queue = new(queue.UnorderedItems.Where(entry => (entry.Element.scope & scope) == 0));
+    }
+
+    internal static void Update(float deltaTime)
+    {
+        if (queue.Count == 0 || updating || !float.IsFinite(deltaTime) || deltaTime < 0) return;
+        now += deltaTime;
+        // Callbacks can add tasks or cancel the rest of the current batch.
+        long cutoff = sequence;
+        updating = true;
+        try
         {
-            try
+            while (queue.TryPeek(out var task, out var due) && due.Due <= now && due.Sequence < cutoff)
             {
-                if (task.Run(deltaTime))
+                queue.Dequeue();
+                try
                 {
-                    if (task.name is not "" && task.shouldLog)
-                        Logger.Info($"\"{task.name}\" is finished", "LateTask");
-
-                    Tasks.Remove(task);
+                    task.action();
+                    if (task.name.Length > 0) Logger.Info($"\"{task.name}\" is finished", "LateTask");
+                }
+                catch (Exception ex)
+                {
+                    Logger.Error($"{ex.GetType()}: {ex.Message}  in \"{task.name}\"\n{ex.StackTrace}", "LateTask.Error", false);
                 }
             }
-            catch (Exception ex)
-            {
-                Logger.Error($"{ex.GetType()}: {ex.Message}  in \"{task.name}\"\n{ex.StackTrace}", "LateTask.Error", false);
-                Tasks.Remove(task);
-            }
         }
+        finally { updating = false; }
     }
 }

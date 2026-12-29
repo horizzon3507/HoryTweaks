@@ -9,8 +9,14 @@ namespace HoryTweaks;
 [HarmonyPatch(typeof(LobbyBehaviour), nameof(LobbyBehaviour.Update))]
 internal static class LobbyBehaviourUpdatePatch
 {
+    private static float nextCheck;
+    private static bool lastEnabled;
     public static void Postfix(LobbyBehaviour __instance)
     {
+        bool enabled = Main.LobbyMusic.Value;
+        if (lastEnabled == enabled && Time.unscaledTime < nextCheck) return;
+        lastEnabled = enabled;
+        nextCheck = Time.unscaledTime + 0.5f;
         // ReSharper disable once ConvertToLocalFunction
         Func<ISoundPlayer, bool> lobbybgm = x => x.Name.Equals("MapTheme");
         ISoundPlayer mapThemeSound = SoundManager.Instance.soundPlayers.Find(lobbybgm);
@@ -36,7 +42,7 @@ public class LobbyStartPatch
 
     public static void Prefix()
     {
-        LobbyPaintSprite = Utils.LoadSprite("HoryTweaks.Resources.Images.doger.png", 290f);
+        if (!LobbyPaintSprite) LobbyPaintSprite = Utils.LoadSprite("HoryTweaks.Resources.Images.doger.png", 290f);
     }
 
     public static void Postfix(LobbyBehaviour __instance)

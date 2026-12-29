@@ -1,6 +1,11 @@
 {
   "LanguageID": "0",
 
+  "historyDesc": "Read local chat history by page",
+  "summaryDesc": "View match summary by page",
+  "summaryExile": "Ejected",
+  "summaryLeft": "Left",
+  "noSummary": "No completed match in this lobby.",
   "gameMaster": "Game Master",
   "showFPS": "Show FPS",
   "autoStart": "Auto Start",
@@ -252,8 +257,9 @@
   "disableSubmitScan": "Disable Submit Scan",
   "disableUploadData": "Disable Upload Data",
 
-  "allCommandsFull": "<b>ALL COMMANDS:</b>\n\n<b>/help</b>\nShow this message.\n<b>/ht, /socials</b>\nSend HoryTweaks social links.\n\n<b>/r</b>\nSend current mode description.\n<b>/l, /lastgame</b>\nSend last winner info.\n\n<b>/0kc, /0killcooldown</b>\nSend 0 Kill Cooldown mode description.\n<b>/sns, /shiftandseek</b>\nSend Shift and Seek mode description.\n<b>/sns2</b>\nSend extended Shift and Seek mode description\n<b>/pns, /poofandseek</b>\nSend Poof and Seek mode description.\n<b>/sp, /speedrun</b>\nSend Speedrun mode description.\n\n/<b>kick, /ban</b>\nKick or ban a player by name.\n<b>/ckick, /cban</b>\nKick or ban a player by color.\n\n<b>/vip /moderator /admin</b>\nAdd a player as VIP, Moderator, or Admin.\n<b>/removevip /removemoderator /removeadmin</b>\nRemove VIP, Moderator, or Admin from a player.\n\n<b>/eg, /endgame</b>\nEnd the current game.\n<b>/em, /endmeeting</b>\nEnd the current meeting.\n<b>/s, /start</b>\nBegin the game starting countdown.\n\n<b>/t {template}</b>\nSend a template from HT-DATA/templates.txt.\n\n<b>/col, /color, /colour</b>\nSet your color, can be used to bypass limits.\n\n<b>/seeker {name}</b>\nForce someone as Seeker in HnS.\n<b>/seekers</b>\nShow forced Seeker list.\n<b>/clearseeker</b>\nClear forced Seeker list.\n\n<b>/mapvote</b>\nStarts a customizable map vote maps.\n<b>/gmvote</b>\nStarts a customizable gamemode vote.\n\n<b>/private</b>\nSets lobby to private.\n<b>/public</b>\nSets lobby to public.",
+  "voteDesc": "Vote in the active map or mode poll.",
 
+  "translationResetFailed": "Could not reset the translation file. Check write permissions.",
   "translationReloaded": "Your file has successfully been reset.\nTo apply all changes, restart your game.",
 
   "templateWelcome": "# In this file you can add Templates, which serve as easy copy-paste alternatives.\n# To create a template, write a new line with the same formatting as the test Template below.\n# Note that Templates can't be longer than 120 characters and can't contain special characters. Having so will kick you.\n\ntest: this is an example template. Type '/t test' to see it.\n\nwelcome: Welcome! This lobby uses HoryTweaks {ModVersion} by Hory. Enjoy!",
@@ -278,7 +284,7 @@
   "adminRemove": "Successfully removed Admin from {0}.",
   "permFail": "Could not find user '{0}'. Did you write it correctly?",
 
-  "helpDesc": "Show all commands and what they do.",
+  "helpDesc": "Show commands by page.",
   "snsDesc": "Send Shift and Seek gamemode Description.",
   "snsTwoDesc": "Send Shift and Seek extended Description.",
   "0kcDesc": "Send 0 Kill Cooldown gamemode Description.",
@@ -286,17 +292,18 @@
   "pnsDesc": "Send Poof and Seek gamemode Description.",
   "egDesc": "End the current game.",
   "emDesc": "End the current meeting.",
+  "forceSkipDesc": "Force skip the current meeting. Use true to count current votes.",
   "htDesc": "Send HoryTweaks social links.",
   "sDesc": "Start the game countdown.",
-  "rDesc": "Sends current gamemode description.",
-  "rolesDesc": "Send all abilities/gamemode overview.",
+  "rDesc": "Send the current mode description.",
+  "rolesDesc": "Send the current mode description.",
   "kickDesc": "Kick a player by name.",
   "ckickDesc": "Kick a player by color.",
   "banDesc": "Ban a player by name.",
   "cbanDesc": "Ban a player by color.",
   "dumpDesc": "Copy LogOutput into a seperate file.",
   "colDesc": "Set your color.",
-  "reloadDesc": "Reload language file.",
+  "reloadDesc": "Back up changes and reset the language file.",
   "vipDesc": "Add user as VIP.",
   "moderatorDesc": "Add user as Moderator.",
   "adminDesc": "Add user as admin.",
@@ -357,7 +364,6 @@
   "afkBan": "{0} has been AFK for {1}s, banning user",
 
   "automaticMapPoll": "Automatic /mapvote After Rejoining",
-  "automaticAllMapPoll": "Automatic /allmapvote After Rejoining",
   "timeBeforeMapPoll": "Time Before Vote Starts",
   "automaticModePoll": "Automatic /gmvote After Rejoining",
 

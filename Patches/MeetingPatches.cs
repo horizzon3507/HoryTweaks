@@ -63,21 +63,13 @@ class MeetingHudStartPatch
 {
     public static void Postfix(MeetingHud __instance)
     {
-        if (!AmongUsClient.Instance.AmHost) return;
-
+        FixedUpdate.Afk.Clear();
+        if (!AmongUsClient.Instance.AmHost || !Utils.IsDead || Main.DisableInfoWhenDead.Value || !GameData.Instance) return;
         foreach (var playerState in __instance.playerStates)
         {
-            PlayerControl player = null;
-            foreach (var pc in PlayerControl.AllPlayerControls)
-            {
-                if (pc.PlayerId == playerState.PlayerId)
-                {
-                    player = pc;
-                    break;
-                }
-            }
-
-            if (player == null || !PlayerControl.LocalPlayer.Data.IsDead || Main.DisableInfoWhenDead.Value) continue;
+            if (!playerState || !playerState.NameText) continue;
+            var player = GameData.Instance.GetPlayerById(playerState.PlayerId)?.Object;
+            if (!player || !player.Data || !player.Data.Role) continue;
 
             var textTemplate = playerState.NameText;
             var taskText = GetProgressText(player);
@@ -93,24 +85,26 @@ class MeetingHudStartPatch
         }
     }
 
-    public static string GetProgressText(PlayerControl player)
+    internal static void RefreshNames()
     {
-        int totalTasks = 0;
-        int tasksCompleted = 0;
+        foreach (var player in PlayerControl.AllPlayerControls) RefreshName(player);
+    }
 
-        if (player.Data.Tasks != null && !player.Data.Role.IsImpostor)
-        {
-            foreach (var task in player.Data.Tasks)
-            {
-                totalTasks++;
-                if (task.Complete) tasksCompleted++;
-            }
-            return $"<color=green>({tasksCompleted}/{totalTasks})</color> - {Utils.GetRoleText(player)}";
-        }
-        else
-        {
-            return $"<color=red>({MurderPlayerPatch.killCount[player.Data.PlayerId]}†)</color> - {Utils.GetRoleText(player)}";
-        }
+    internal static void RefreshName(PlayerControl player, TaskProgress? progress = null)
+    {
+        if (!player || !player.Data || !player.Data.Role || !player.cosmetics || !player.cosmetics.nameText) return;
+        player.cosmetics.nameText.text = $"{player.Data.PlayerName}<size=90%>{GetProgressText(player, progress)}</size>";
+    }
+
+    private static string GetProgressText(PlayerControl player, TaskProgress? current = null)
+    {
+        byte id = player.PlayerId;
+        if (!Utils.StoredRoleText.TryGetValue(id, out var role)) role = Utils.GetRoleText(player);
+        if (player.Data.Role.IsImpostor)
+            return $"<color=red>({MatchSummary.Kills(id)}†)</color> - {role}";
+
+        var progress = current ?? MatchSummary.UpdateTasks(player.Data) ?? default;
+        return $"<color=green>({progress.Completed}/{progress.Total})</color> - {role}";
     }
 
     [HarmonyPatch(typeof(LogicOptionsNormal), nameof(LogicOptionsNormal.GetAnonymousVotes))]

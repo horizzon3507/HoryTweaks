@@ -1,148 +1,67 @@
-﻿using AmongUs.GameOptions;
-using Hazel;
-using InnerNet;
-using System;
-using UnityEngine;
+using AmongUs.GameOptions;
 
 namespace HoryTweaks;
 
 [HarmonyPatch(typeof(HudManager), nameof(HudManager.CoShowIntro))]
 internal static class CoShowIntroPatch
 {
-    public static void Postfix(IntroCutscene __instance)
+    public static void Postfix()
     {
-        Logger.Info(" Intro initiated", "CoShowIntro");
-
         if (!AmongUsClient.Instance.AmHost) return;
+        Logger.Info(" Intro initiated", "CoShowIntro");
+        bool normal = !Utils.isHideNSeek;
+        int mode = normal ? Options.Gamemode.GetValue() : -1;
+        bool shieldTeam = mode == 1 && !Options.SNSSuicideMode.GetBool();
+        string first = NormalGameEndChecker.firstDeath;
+        NormalGameEndChecker.firstDeath = "";
+        bool shieldFirst = normal && mode != 1 && !string.IsNullOrEmpty(first) && Options.ShieldFirstDeath.GetBool();
+        TeamShield.Pending = false;
+        if (shieldTeam) OptionManager.SetShield(254f, false);
 
-        OptionManager.CacheOptions();
-
-        foreach (var p in PlayerControl.AllPlayerControls)
+        foreach (var player in PlayerControl.AllPlayerControls)
         {
-            if (p.cosmetics.nameText.text != p.Data.PlayerName)
+            if (!player || !player.Data || player.Data.Disconnected) continue;
+            var data = player.Data;
+            var cosmetics = player.cosmetics;
+            if (cosmetics && cosmetics.nameText && cosmetics.nameText.text != data.PlayerName)
+                cosmetics.nameText.text = data.PlayerName;
+            player.protectedByGuardianId = -1;
+            PlayerControlCompleteTaskPatch.playerTasksCompleted[player.PlayerId] = 0;
+            Logger.Info($" {data.PlayerName} -> {data.RoleType}", "RoleInfo");
+
+            if (data.IsDead || !cosmetics) continue;
+            if (shieldFirst && first == data.PlayerName)
             {
-                p.cosmetics.nameText.text = p.Data.PlayerName;             
+                shieldFirst = false;
+                int duration = Options.ShieldFirstDeathDuration.GetInt();
+                OptionManager.SetShield(duration, true);
+                Logger.Info($" {data.PlayerName} has been granted a shield for {duration}s", "RoleInfo");
             }
-
-            p.protectedByGuardianId = -1;
-
-            if (NormalGameEndChecker.firstDeath != null && NormalGameEndChecker.firstDeath == p.Data.PlayerName && Options.ShieldFirstDeath.GetBool() && Options.Gamemode.GetValue() != 1)
-            {
-                if (Main.NormalOptions.roleOptions.TryGetRoleOptions<GuardianAngelRoleOptionsV12>(RoleTypes.GuardianAngel, out var GuardianAngelOptions))
-                {
-                    var oldGA = GuardianAngelOptions.ImpostorsCanSeeProtect;
-                    var oldGAProt = GuardianAngelOptions.ProtectionDurationSeconds;
-                    GuardianAngelOptions.ProtectionDurationSeconds = Options.ShieldFirstDeathDuration.GetFloat();
-                    GuardianAngelOptions.ImpostorsCanSeeProtect = true;
-
-                    _ = new LateTask(() =>
-                    {   GuardianAngelOptions.ImpostorsCanSeeProtect = oldGA;
-                        GuardianAngelOptions.ProtectionDurationSeconds = oldGAProt + 6;
-                        OptionManager.SyncGameOptions();
-                    }, Options.ShieldFirstDeathDuration.GetFloat(), "RevertGAProtTime");  
-                }
-
-                OptionManager.SyncGameOptions();
-                p.RpcProtectPlayer(p, p.cosmetics.ColorId);
-                p.Data.MarkDirty();
-                Logger.Info($" {p.Data.PlayerName} has been granted a shield for {Options.ShieldFirstDeathDuration.GetInt()}s", "RoleInfo");           
-            }
-
-            p.cosmetics.nameText.text = p.Data.PlayerName;
-
-            MurderPlayerPatch.killCount[p.PlayerId] = 0;
-            MurderPlayerPatch.misfireCount[p.PlayerId] = 0;
-            PlayerControlCompleteTaskPatch.playerTasksCompleted[p.PlayerId] = 0;
-            PlayerControlCompleteTaskPatch.tasksPerPlayer[p.PlayerId] = 0;
-
-            Logger.Info($" {p.Data.PlayerName} -> {p.Data.RoleType}", "RoleInfo");
+            else if (!shieldTeam || data.RoleType == RoleTypes.Shapeshifter) continue;
+            player.RpcProtectPlayer(player, cosmetics.ColorId);
+            data.MarkDirty();
         }
 
-        if (Options.DisableAnnoyingMeetingCalls.GetBool() && !Utils.isHideNSeek)
+        if (!normal) return;
+        if (Options.DisableAnnoyingMeetingCalls.GetBool())
         {
             Utils.CanCallMeetings = false;
-            _ = new LateTask(() =>
-            {       
-                Utils.CanCallMeetings = true;
-            }, 34f, "MeetingEnabled");     
+            new LateTask(() => Utils.CanCallMeetings = true, 34f, "MeetingEnabled");
         }
 
-        if (Options.Gamemode.GetValue() == 1 && !Utils.isHideNSeek)
-        {
-            if (Options.SNSChatInGameExtend.GetBool())
+        bool extra = shieldTeam && Options.SNSChatInGameExtend2.GetBool();
+        if (mode == 1 && Options.SNSChatInGameExtend.GetBool()) SendChatPatch.DescribeMode("/sns", extra: extra);
+        else if (extra)
+            new LateTask(() =>
             {
-                Utils.ModeratorChatCommand("Shift and Seek:\n\nImpostors can only kill someone while shapeshifted as them\nMeetings & Reports = Off", $"Crewmates win by tasks/surviving {Options.CrewAutoWinsGameAfter.GetInt()}s\nImpostors win by killing Crewmates", true);
-            }
+                if (Utils.InGame && AmongUsClient.Instance.AmHost && HudManager.InstanceExists && HudManager.Instance.Chat)
+                    SendChatPatch.DescribeMode("/sns2", HudManager.Instance.Chat);
+            }, 6.6f, "SNSChatInGameExtend2");
 
-            if (!Options.SNSSuicideMode.GetBool())
-            {
-                if (Main.NormalOptions.roleOptions.TryGetRoleOptions<GuardianAngelRoleOptionsV12>(RoleTypes.GuardianAngel, out var GuardianAngelOptions))
-                {
-                    GuardianAngelOptions.ProtectionDurationSeconds = 254f;
-                }
-                OptionManager.SyncGameOptions();
-            
-                foreach (var p in PlayerControl.AllPlayerControls)
-                {
-                    if (p.Data == null || p.Data.IsDead || p.Data.RoleType == RoleTypes.Shapeshifter) continue;
-                    p.RpcProtectPlayer(p, p.cosmetics.ColorId);
-                    p.Data.MarkDirty();
-                }
-
-                if (Options.SNSChatInGameExtend2.GetBool())
-                {
-                    _ = new LateTask(() =>
-                    {
-                        Utils.ChatCommand(DestroyableSingleton<HudManager>.Instance.Chat, "Correctly killing a target will directly turn them into a ghost and leave no dead body", "", false);
-                    }, 6.6f, "SNSChatInGameExtend2");    
-                }
-            }
-        }
-
-        if ((GameOptionsManager.Instance.CurrentGameOptions.GetFloat(FloatOptionNames.KillCooldown) == 0.001f) && !Options.DisablePeacePeriod.GetBool())
-        {
-            Main.NormalOptions.KillCooldown = 5f;
-            OptionManager.SyncGameOptions();
-
-            _ = new LateTask(() =>
-            {       
-                Main.NormalOptions.KillCooldown = 0.001f;
-                OptionManager.SyncGameOptions();
-            }, 13f, "NoKcdEnabled");     
-        }
-
-        if (Options.Gamemode.GetValue() == 3 && !Utils.isHideNSeek)
-        {
-            if (Options.PNSChatInGame.GetBool())
-            {
-                Main.NormalOptions.KillCooldown = 5f;
-                OptionManager.SyncGameOptions();
-
-                _ = new LateTask(() =>
-                {       
-                    Main.NormalOptions.KillCooldown = 0.001f;
-                    OptionManager.SyncGameOptions();
-                }, 18f, "NoKcdEnabled");
-            }
-            else
-            {
-                Main.NormalOptions.KillCooldown = 8f;
-                OptionManager.SyncGameOptions();
-
-                _ = new LateTask(() =>
-                {       
-                    Main.NormalOptions.KillCooldown = 0.001f;
-                    OptionManager.SyncGameOptions();
-                }, 13f, "NoKcdEnabled");
-            }          
-        }
-
-        if (Options.Gamemode.GetValue() == 3 && Options.PNSChatInGameExtend.GetBool() && !Utils.isHideNSeek)
-        {
-            Utils.ModeratorChatCommand($"Poof and Seek:\n\nImpostors can only move while vanished\n Meetings & Reports = Off\nVisibly moving {Options.BadMoveTimeToSuicide.GetInt()}s as Phantom = Suicide", $"Crewmates win by doing tasks or surviving {Options.PNSCrewAutoWinsGameAfter.GetInt()}s\nImpostors win by killing everyone", true);
-        }
-
-        NormalGameEndChecker.firstDeath = "";
+        var plan = IntroCooldown.Choose(mode, Options.PNSChatInGame.GetBool(),
+            Main.NormalOptions.KillCooldown, Options.DisablePeacePeriod.GetBool());
+        if (plan.HasValue) OptionManager.SetCooldown(plan.Value);
+        if (mode == 3 && Options.PNSChatInGameExtend.GetBool()) SendChatPatch.DescribeMode("/pns");
     }
 }
 
@@ -151,11 +70,6 @@ class BeginCrewmatePatch
 {
     public static void Postfix(IntroCutscene __instance)
     {
-        if (!AmongUsClient.Instance.AmHost) return;
-
-        if (Main.GM.Value)
-        {
-            __instance.TeamTitle.text = "Game Master";
-        }
+        if (AmongUsClient.Instance.AmHost && Main.GM.Value) __instance.TeamTitle.text = "Game Master";
     }
 }

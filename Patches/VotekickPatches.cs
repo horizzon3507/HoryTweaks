@@ -8,30 +8,20 @@ namespace HoryTweaks;
 [HarmonyPatch(typeof(VoteBanSystem), nameof(VoteBanSystem.AddVote))]
 internal static class AddVotePatch
 {
-    public static bool Prefix(VoteBanSystem __instance, [HarmonyArgument(0)] int srcClient, [HarmonyArgument(1)] int clientId)
+    public static bool Prefix([HarmonyArgument(0)] int srcClient, [HarmonyArgument(1)] int clientId)
     {
-        if (!AmongUsClient.Instance.AmHost) return true;
-
-        PlayerControl pc = Utils.GetClientById(srcClient)?.Character;
-        PlayerControl target = Utils.GetClientById(clientId)?.Character;
-
-        if (AmongUsClient.Instance.ClientId == srcClient)
-        {
-            Logger.Info($" Kicked {target.Data.PlayerName}, {target.Data.FriendCode}", "KickPatch");
-        }
+        var client = AmongUsClient.Instance;
+        if (!client.AmHost) return true;
+        if (client.ClientId == srcClient && client.FindClientById(clientId)?.Character?.Data is { } data)
+            Logger.Info($" Kicked {data.PlayerName}, {data.FriendCode}", "KickPatch");
         return false;
-
     }
 }
 
 [HarmonyPatch(typeof(VoteBanSystem), nameof(VoteBanSystem.CmdAddVote))]
 internal static class CmdAddVotePatch
 {
-    public static bool Prefix([HarmonyArgument(0)] int clientId)
-    {
-        if (!AmongUsClient.Instance.AmHost) return true;
-        else return false;
-    }
+    public static bool Prefix() => !AmongUsClient.Instance.AmHost;
 }
 
 [HarmonyPatch(typeof(BanMenu), nameof(BanMenu.SetVisible))]

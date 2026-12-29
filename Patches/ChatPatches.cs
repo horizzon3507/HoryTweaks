@@ -9,68 +9,53 @@ using TMPro;
 
 namespace HoryTweaks;
 
-[HarmonyPatch(typeof(ChatController), nameof(ChatController.Update))]
+[HarmonyPatch]
 internal static class ChatControllerThemePatch
 {
-    [HarmonyPriority(Priority.First)]
-    public static void Prefix(ChatController __instance)
+    [HarmonyPatch(typeof(ChatController), nameof(ChatController.OnEnable)), HarmonyPostfix]
+    private static void Enable(ChatController __instance)
     {
         ChatTheme.ApplyInput(__instance);
+        Configure(__instance);
     }
-}
 
-[HarmonyPatch(typeof(ChatController), nameof(ChatController.Toggle))]
-internal static class ChatControllerTogglePatch
-{
-    public static void Postfix(ChatController __instance)
+    [HarmonyPatch(typeof(ChatController), nameof(ChatController.Toggle)), HarmonyPostfix]
+    private static void Toggle(ChatController __instance)
     {
+        if (!__instance.IsOpenOrOpening) return;
+        Configure(__instance);
         ChatTheme.Apply(__instance);
     }
-}
 
-[HarmonyPatch(typeof(ChatController), nameof(ChatController.GetPooledBubble))]
-internal static class ChatControllerGetPooledBubblePatch
-{
-    public static void Postfix(ChatBubble __result)
+    [HarmonyPatch(typeof(ChatController), nameof(ChatController.GetPooledBubble)), HarmonyPostfix]
+    private static void Bubble(ChatBubble __result) => ChatTheme.ApplyBubble(__result);
+
+    [HarmonyPatch(typeof(ChatBubble), nameof(ChatBubble.SetName)), HarmonyPostfix]
+    private static void Name(ChatBubble __instance) => ChatTheme.ApplyBubble(__instance);
+
+    [HarmonyPatch(typeof(ChatController), nameof(ChatController.UpdateChatMode)), HarmonyPostfix]
+    internal static void Configure(ChatController __instance)
     {
-        ChatTheme.ApplyBubble(__result);
+        if (!__instance || !__instance.freeChatField) return;
+        var box = __instance.freeChatField.textArea;
+        bool modified = !Main.DisableChatModifier.Value;
+        if (!box || !modified && box.allowAllCharacters) return;
+        box.characterLimit = modified ? 120 : 100;
+        box.AllowSymbols = box.AllowEmail = modified;
+        if (__instance.freeChatField.charCountText && box.text != null) __instance.freeChatField.UpdateCharCount();
+        Cooldown(__instance);
     }
-}
 
-[HarmonyPatch(typeof(ChatController), nameof(ChatController.Update))]
-internal static class ChatControllerUpdatePatch
-{
-
-    public static void Postfix(ChatController __instance)
+    [HarmonyPatch(typeof(ChatController), nameof(ChatController.SendChat)), HarmonyPostfix]
+    private static void Cooldown(ChatController __instance)
     {
-        if (!__instance||!__instance.freeChatField||!__instance.freeChatField.textArea) return;
-
-        if (Main.DisableChatModifier.Value && !__instance.freeChatField.textArea.allowAllCharacters)
-        {
-            __instance.freeChatField.textArea.AllowSymbols = false;
-            __instance.freeChatField.textArea.AllowEmail = false;
-            __instance.freeChatField.textArea.characterLimit = 100;
-        }
-        if (!Main.DisableChatModifier.Value)
-        {
-            if (__instance.timeSinceLastMessage < 0.9f)
-            {
-                __instance.timeSinceLastMessage = 0.9f;
-            }
-
-            __instance.freeChatField.textArea.AllowSymbols = true;
-            __instance.freeChatField.textArea.AllowEmail = true;
-            __instance.freeChatField.textArea.characterLimit = 120;            
-        }
+        if (!Main.DisableChatModifier.Value && __instance.timeSinceLastMessage < 0.9f)
+            __instance.timeSinceLastMessage = 0.9f;
     }
-}
 
-[HarmonyPatch(typeof(ChatBubble), nameof(ChatBubble.SetName))]
-internal static class ChatBubbleSetNamePatch
-{
-    public static void Postfix(ChatBubble __instance)
+    internal static void RefreshInput()
     {
-        ChatTheme.ApplyBubble(__instance);
+        if (HudManager.InstanceExists && HudManager.Instance) Configure(HudManager.Instance.Chat);
     }
 }
 
@@ -84,13 +69,13 @@ internal static class SendChatPatch
 
         for (int i = 0; i < input.Length; i++)
         {
-            if (char.IsDigit(input[i]) && ++digitCount > 5)
+            if (input[i] is >= '0' and <= '9' && ++digitCount > 5)
             {
                 var sb = new System.Text.StringBuilder(input.Length);
 
                 foreach (char c in input)
                 {
-                    if (char.IsDigit(c))
+                    if (c is >= '0' and <= '9')
                         sb.Append(Main.CircledDigits[c - '0']);
                     else
                         sb.Append(c);
@@ -101,622 +86,251 @@ internal static class SendChatPatch
         return input;
     }
 
+    internal static void SendTemplate(string name, ChatController chat = null)
+    {
+        BanManager.LoadTemplates();
+        if (!BanManager.Templates.TryGetValue(name, out var raw))
+        {
+            if (!chat) return;
+            Logger.Info($"Could not find template '{name}'", "TemplateManager");
+            chat.AddChat(PlayerControl.LocalPlayer, $"Template '{name}' not found.");
+            return;
+        }
+        string message = BanManager.CheckTemplate(raw);
+        if (message.Length == 0) return;
+        if (message.Length > 120)
+            HudManager.Instance?.Chat?.AddChat(PlayerControl.LocalPlayer, Translator.Get("tooLongTemplate"));
+        else Utils.Reply(chat, message);
+    }
+
+    internal static bool ControlGame(string text, Func<int> access = null)
+    {
+        if (text is "/em" or "/endmeeting")
+        {
+            if (!Utils.InGame || !MeetingVotes.Open(MeetingHud.Instance) ||
+                access != null && access() < Options.SlashEndMeetingCmd.GetValue()) return true;
+            MeetingHud.Instance.RpcClose();
+            foreach (var player in PlayerControl.AllPlayerControls)
+                if (player && player.Data?.RoleType == RoleTypes.Shapeshifter)
+                    player.CmdCheckRevertShapeshift(false);
+            return true;
+        }
+
+        if (text is not ("/s" or "/start" or "/eg" or "/endgame" or "/private" or "/public")) return false;
+        if (access != null && access() < Options.SlashStartAndEndGameCmd.GetValue()) return true;
+        if (text is "/eg" or "/endgame")
+        {
+            if (Utils.InGame && GameManager.Instance) GameManager.Instance.RpcEndGame(GameOverReason.ImpostorDisconnect, false);
+        }
+        else if (Utils.IsLobby)
+        {
+            if (text is "/private" or "/public") AmongUsClient.Instance.ChangeGamePublic(text == "/public");
+            else if (GameStartManager.InstanceExists) GameStartManager.Instance.BeginGame();
+        }
+        return true;
+    }
+
+    internal static bool ShareInfo(string text, ChatController chat, Func<int> access = null)
+    {
+        if (text is "/mapvote" or "/gmvote")
+        {
+            if (Utils.IsLobby && (access == null || access() >= Options.SlashMapAndSeekerCmd.GetValue()))
+            {
+                if (text == "/mapvote") Utils.MapVote(access != null);
+                else Utils.ModeVote(access != null);
+            }
+            return true;
+        }
+        if (text is "/l" or "/lastgame" or "/ht" or "/socials")
+        {
+            if (access != null && access() < Options.SlashLastGameCmd.GetValue()) return true;
+            string reply = text is "/ht" or "/socials"
+                ? "HT socials:\n\ng i t h u b . c o m /\nhorizzon3507/HoryTweaks"
+                : Utils.InGame ? null : NormalGameEndChecker.LastWinReason;
+            if (!string.IsNullOrEmpty(reply)) Utils.Reply(chat, reply);
+            return true;
+        }
+        if (!text.StartsWith("/t ", StringComparison.Ordinal)) return DescribeMode(text, chat, access);
+        if (access == null || access() >= Options.SlashRolesAndGamemodeCmd.GetValue())
+            SendTemplate(text[3..].Trim(), chat);
+        return true;
+    }
+
+    internal static bool DescribeMode(string text, ChatController chat = null, Func<int> access = null, bool extra = false)
+    {
+        const string detail = "Correctly killing a target will directly turn them into a ghost and leave no dead body";
+        bool current = text is "/r" or "/roles";
+        if (current)
+        {
+            text = Options.Gamemode.GetValue() switch
+            {
+                1 => "/sns",
+                2 => "/sr",
+                3 => "/pns",
+                _ when GameOptionsManager.Instance.CurrentGameOptions.GetFloat(FloatOptionNames.KillCooldown) == 0.001f => "/0kc",
+                _ => ""
+            };
+        }
+
+        (string first, string second) = text switch
+        {
+            "/0kc" or "/0killcooldown" => ("0 Kill Cooldown:\n\nImpostors have no kill cooldown, and optionally can't kill after a game starts for 5 seconds", null),
+            "/sns" or "/shiftandseek" => ("Shift and Seek:\n\nImpostors can only kill someone while shapeshifted as them\nMeetings & Reports = Off", $"Crewmates win by tasks/surviving {Options.CrewAutoWinsGameAfter.GetInt()}s\nImpostors win by killing Crewmates"),
+            "/sns2" or "/shiftandseek2" => (detail, null),
+            "/sr" or "/speedrun" => ($"Speedrun:\n\nEveryone is a crewmate. The 1st player to finish tasks wins the game. Game auto ends after {Options.GameAutoEndsAfter.GetInt()}s", null),
+            "/pns" or "/poofandseek" => ($"Poof and Seek:\n\nImpostors can only move while vanished\n Meetings & Reports = Off\nVisibly moving {Options.BadMoveTimeToSuicide.GetInt()}s as Phantom = Suicide", $"Crewmates win by doing tasks or surviving {Options.PNSCrewAutoWinsGameAfter.GetInt()}s\nImpostors win by killing everyone"),
+            _ => (null, null)
+        };
+        if (first == null && !current) return false;
+        if (access != null && access() < Options.SlashRolesAndGamemodeCmd.GetValue()) return true;
+        if (first != null) Utils.Reply(chat, first, second, extra ? detail : null);
+        if (current && chat) chat.timeSinceLastMessage = 0.8f;
+        return true;
+    }
+
+    internal static void ClearInput(ChatController chat)
+    {
+        var input = chat.freeChatField.textArea;
+        input.Clear();
+        input.SetText(string.Empty);
+    }
+
+    private static bool EditAccess(ChatController chat, string text)
+    {
+        int space = text.IndexOf(' ');
+        if (space < 0 || text[0] != '/') return false;
+        string command = text[1..space];
+        bool remove = command.StartsWith("remove", StringComparison.Ordinal);
+        string level = remove ? command[6..] : command;
+        string path = level switch
+        {
+            "vip" => BanManager.VipListPath,
+            "moderator" => BanManager.ModeratorListPath,
+            "admin" => BanManager.AdminListPath,
+            _ => null
+        };
+        if (path == null) return false;
+
+        string name = text[(space + 1)..].Trim();
+        string message = Translator.Get("permFail", LocalPages.Plain(name));
+        var target = PlayerTarget.Find(name);
+        try
+        {
+            if (target && Utils.Access.Edit(path, target.FriendCode, remove))
+                message = Translator.Get(level + (remove ? "Remove" : "Add"), target.PlayerName);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Logger.Exception(e, "EditAccess");
+        }
+        chat.AddChat(PlayerControl.LocalPlayer, message);
+        return true;
+    }
+
     public static bool Prefix(ChatController __instance)
     {
-        string msgtext = __instance.freeChatField.textArea.text.Trim();
-        string text = msgtext.ToLower();
-        string converted = ConvertNum(msgtext);
-
+        if (!__instance.freeChatField || !__instance.freeChatField.textArea || !PlayerControl.LocalPlayer) return true;
+        string typed = __instance.freeChatField.textArea.text ?? "";
+        string msgtext = typed.Trim();
+        if (ChatHistory.Handle(__instance, typed, msgtext)) return false;
         if (!AmongUsClient.Instance.AmHost) return true;
+        if (msgtext.Length > 0 && msgtext[0] == '/')
+        {
+            if (!Command(__instance, msgtext.ToLowerInvariant())) return false;
+        }
+        else if (__instance.timeSinceLastMessage < 3f || ChatDelivery.Busy) return false;
+        Logger.Info($" {PlayerControl.LocalPlayer.Data.PlayerName}: {msgtext}", "SendChat");
+        return true;
+    }
 
+    private static bool Command(ChatController chat, string text)
+    {
         if (text == "/reload")
         {
-            HudManager.Instance.Chat.AddChat(PlayerControl.LocalPlayer, $"{Translator.Get("translationReloaded")}");
-            Translator.Reload();
-            __instance.freeChatField.textArea.Clear();
-            __instance.freeChatField.textArea.SetText(string.Empty);
-            return false;
+            string key = Translator.Reload() ? "translationReloaded" : "translationResetFailed";
+            chat.AddChat(PlayerControl.LocalPlayer, Translator.Get(key));
         }
-
-        if (text == "/dump")
+        else if (text == "/dump") Utils.DumpLog();
+        else if (text == "/forceskip" || text.StartsWith("/forceskip ", StringComparison.Ordinal))
         {
-            Utils.DumpLog();
-            __instance.freeChatField.textArea.Clear();
-            __instance.freeChatField.textArea.SetText(string.Empty);
-            return false;
-        }
-        if (text == "/help")
-        {
-            HudManager.Instance.Chat.AddChat(PlayerControl.LocalPlayer, $"{Translator.Get("allCommandsFull")}");
-            __instance.freeChatField.textArea.Clear();
-            __instance.freeChatField.textArea.SetText(string.Empty);
-            return false;
-        }
-
-        if (text == "/s" || text == "/start")
-        {
-            GameStartManager.Instance.BeginGame();
-            __instance.freeChatField.textArea.Clear();
-            __instance.freeChatField.textArea.SetText(string.Empty);
-            return false;
-        }
-
-        if (text == "/eg" || text == "/endgame")
-        {
-            __instance.freeChatField.textArea.Clear();
-            __instance.freeChatField.textArea.SetText(string.Empty);
-
-            if (!Utils.InGame) return false;
-            GameManager.Instance.RpcEndGame(GameOverReason.ImpostorDisconnect, false);
-            return false;
-        }
-
-        if (text == "/em" || text == "/endmeeting")
-        {
-            __instance.freeChatField.textArea.Clear();
-            __instance.freeChatField.textArea.SetText(string.Empty);
-            
-            if ( !Utils.InGame || !Utils.IsMeeting) return false;
-            MeetingHud.Instance.RpcClose();
-
-            foreach (PlayerControl p in PlayerControl.AllPlayerControls)
+            if (Utils.IsMeeting)
             {
-                if (p.Data.RoleType == RoleTypes.Shapeshifter)
-                {
-                    p.CmdCheckRevertShapeshift(false);
-                }
-            }
-            return false;
-        }
-
-        if (text == "/private")
-        {
-            __instance.freeChatField.textArea.Clear();
-            __instance.freeChatField.textArea.SetText(string.Empty);
-            
-            if (Utils.InGame) return false;
-            AmongUsClient.Instance.ChangeGamePublic(false);
-        }
-
-        if (text == "/public")
-        {
-            __instance.freeChatField.textArea.Clear();
-            __instance.freeChatField.textArea.SetText(string.Empty);
-            
-            if (Utils.InGame) return false;
-            AmongUsClient.Instance.ChangeGamePublic(true);
-        }
-
-        if (text.StartsWith("/vip "))
-        {
-            PlayerControl target = null;
-            string arg = text.Substring(5).Trim();
-
-            foreach (PlayerControl p in PlayerControl.AllPlayerControls)
-            {
-                if (p.Data == null || p == PlayerControl.LocalPlayer) continue;
-
-                if (p.Data.PlayerName.Equals(arg, StringComparison.OrdinalIgnoreCase))
-                {
-                    target = p;
-                    break;
-                }
-            }
-            if (target == null)
-            {
-                HudManager.Instance.Chat.AddChat(PlayerControl.LocalPlayer, Translator.Get("permFail", arg));
-            }
-            else
-            {
-                File.AppendAllText(BanManager.VipListPath, "\n" + target.Data.FriendCode);
-                HudManager.Instance.Chat.AddChat(PlayerControl.LocalPlayer, Translator.Get("vipAdd", target.Data.PlayerName));
-            }
-
-            __instance.freeChatField.textArea.Clear();
-            __instance.freeChatField.textArea.SetText(string.Empty);
-            return false;
-        }
-
-        if (text.StartsWith("/moderator "))
-        {
-            PlayerControl target = null;
-            string arg = text.Substring(11).Trim();
-
-            foreach (PlayerControl p in PlayerControl.AllPlayerControls)
-            {
-                if (p.Data == null || p == PlayerControl.LocalPlayer) continue;
-
-                if (p.Data.PlayerName.Equals(arg, StringComparison.OrdinalIgnoreCase))
-                {
-                    target = p;
-                    break;
-                }
-            }
-            if (target == null)
-            {
-                HudManager.Instance.Chat.AddChat(PlayerControl.LocalPlayer, Translator.Get("permFail", arg));
-            }
-            else
-            {
-                File.AppendAllText(BanManager.ModeratorListPath, "\n" + target.Data.FriendCode);
-                HudManager.Instance.Chat.AddChat(PlayerControl.LocalPlayer, Translator.Get("moderatorAdd", target.Data.PlayerName));
-            }
-
-            __instance.freeChatField.textArea.Clear();
-            __instance.freeChatField.textArea.SetText(string.Empty);
-            return false;
-        }
-
-        if (text.StartsWith("/admin "))
-        {
-            PlayerControl target = null;
-            string arg = text.Substring(7).Trim();
-
-            foreach (PlayerControl p in PlayerControl.AllPlayerControls)
-            {
-                if (p.Data == null || p == PlayerControl.LocalPlayer) continue;
-
-                if (p.Data.PlayerName.Equals(arg, StringComparison.OrdinalIgnoreCase))
-                {
-                    target = p;
-                    break;
-                }
-            }
-            if (target == null)
-            {
-                HudManager.Instance.Chat.AddChat(PlayerControl.LocalPlayer, Translator.Get("permFail", arg));
-            }
-            else
-            {
-                File.AppendAllText(BanManager.AdminListPath, "\n" + target.Data.FriendCode);
-                HudManager.Instance.Chat.AddChat(PlayerControl.LocalPlayer, Translator.Get("adminAdd", target.Data.PlayerName));
-            }
-
-            __instance.freeChatField.textArea.Clear();
-            __instance.freeChatField.textArea.SetText(string.Empty);
-            return false;
-        }
-
-        if (text.StartsWith("/removevip "))
-        {
-            PlayerControl target = null;
-            string arg = text.Substring(11).Trim();
-
-            foreach (PlayerControl p in PlayerControl.AllPlayerControls)
-            {
-                if (p.Data == null || p == PlayerControl.LocalPlayer) continue;
-
-                if (p.Data.PlayerName.Equals(arg, StringComparison.OrdinalIgnoreCase))
-                {
-                    target = p;
-                    break;
-                }
-            }
-            if (target == null)
-            {
-                HudManager.Instance.Chat.AddChat(PlayerControl.LocalPlayer, Translator.Get("permFail", arg));
-            }
-            else
-            {
-                File.WriteAllLines(BanManager.VipListPath, File.ReadAllLines(BanManager.VipListPath).Where(x => x.Trim() != target.Data.FriendCode));
-                HudManager.Instance.Chat.AddChat(PlayerControl.LocalPlayer, Translator.Get("vipRemove", target.Data.PlayerName));
-            }
-            __instance.freeChatField.textArea.Clear();
-            __instance.freeChatField.textArea.SetText(string.Empty);
-            return false;
-        }
-
-        if (text.StartsWith("/removemoderator "))
-        {
-            PlayerControl target = null;
-            string arg = text.Substring(17).Trim();
-
-            foreach (PlayerControl p in PlayerControl.AllPlayerControls)
-            {
-                if (p.Data == null || p == PlayerControl.LocalPlayer) continue;
-
-                if (p.Data.PlayerName.Equals(arg, StringComparison.OrdinalIgnoreCase))
-                {
-                    target = p;
-                    break;
-                }
-            }
-            if (target == null)
-            {
-                HudManager.Instance.Chat.AddChat(PlayerControl.LocalPlayer, Translator.Get("permFail", arg));
-            }
-            else
-            {
-                File.WriteAllLines(BanManager.ModeratorListPath, File.ReadAllLines(BanManager.ModeratorListPath).Where(x => x.Trim() != target.Data.FriendCode));
-                HudManager.Instance.Chat.AddChat(PlayerControl.LocalPlayer, Translator.Get("moderatorRemove", target.Data.PlayerName));
-            }
-            __instance.freeChatField.textArea.Clear();
-            __instance.freeChatField.textArea.SetText(string.Empty);
-            return false;
-        }
-
-        if (text.StartsWith("/removeadmin "))
-        {
-            PlayerControl target = null;
-            string arg = text.Substring(13).Trim();
-
-            foreach (PlayerControl p in PlayerControl.AllPlayerControls)
-            {
-                if (p.Data == null || p == PlayerControl.LocalPlayer) continue;
-
-                if (p.Data.PlayerName.Equals(arg, StringComparison.OrdinalIgnoreCase))
-                {
-                    target = p;
-                    break;
-                }
-            }
-            if (target == null)
-            {
-                HudManager.Instance.Chat.AddChat(PlayerControl.LocalPlayer, Translator.Get("permFail", arg));
-            }
-            else
-            {
-                File.WriteAllLines(BanManager.AdminListPath, File.ReadAllLines(BanManager.AdminListPath).Where(x => x.Trim() != target.Data.FriendCode));
-                HudManager.Instance.Chat.AddChat(PlayerControl.LocalPlayer, Translator.Get("adminRemove", target.Data.PlayerName));
-            }
-            __instance.freeChatField.textArea.Clear();
-            __instance.freeChatField.textArea.SetText(string.Empty);
-            return false;
-        }
-
-        if (text.StartsWith("/seeker "))
-        {
-            if (!Utils.IsLobby || !Utils.isHideNSeek)
-            {
-                __instance.freeChatField.textArea.Clear();
-                __instance.freeChatField.textArea.SetText(string.Empty);
-                return false;
-            }
-
-            string argSeeker = text.Substring(8).Trim();
-            bool found = false;
-
-            foreach (PlayerControl p in PlayerControl.AllPlayerControls)
-            {
-                if (p.Data == null) continue;
-
-                if (p.Data.PlayerName.Equals(argSeeker, StringComparison.OrdinalIgnoreCase))
-                {
-                    found = true;
-                    PlayerControlSetRolePatch.manualSeekers.Add(p.PlayerId);
-                    break;
-                }
-            }
-
-            if (found)
-            {
-                List<string> names = new();
-
-                foreach (PlayerControl pl in PlayerControl.AllPlayerControls)
-                {
-                    if (PlayerControlSetRolePatch.manualSeekers.Contains(pl.PlayerId)) names.Add(pl.Data.PlayerName);
-                }
-                HudManager.Instance.Chat.AddChat(PlayerControl.LocalPlayer, Translator.Get("seekers") + string.Join(", ", names));
-            }
-
-            if (!found)
-            {
-                HudManager.Instance.Chat.AddChat(PlayerControl.LocalPlayer, $"Player '{argSeeker}' not found.");   
-            }
-
-            __instance.freeChatField.textArea.Clear();
-            __instance.freeChatField.textArea.SetText(string.Empty);
-            return false;
-        }
-
-        if (text == "/clearseeker")
-        {
-            PlayerControlSetRolePatch.manualSeekers.Clear();
-            HudManager.Instance.Chat.AddChat(PlayerControl.LocalPlayer, Translator.Get("clearedSeekers"));
-
-            __instance.freeChatField.textArea.Clear();
-            __instance.freeChatField.textArea.SetText(string.Empty);
-            return false;
-        }
-
-        if (text == "/seekers")
-        {
-            List<string> n = new();
-
-            foreach (PlayerControl pc in PlayerControl.AllPlayerControls)
-            {
-                if (PlayerControlSetRolePatch.manualSeekers.Contains(pc.PlayerId)) n.Add(pc.Data.PlayerName);
-            }
-            HudManager.Instance.Chat.AddChat(PlayerControl.LocalPlayer, Translator.Get("seekers") + string.Join(", ", n));
-
-            __instance.freeChatField.textArea.Clear();
-            __instance.freeChatField.textArea.SetText(string.Empty);
-            return false;      
-        }
-
-        if (__instance.timeSinceLastMessage < 3f || OnGameJoinedPatch.WaitingForChat) return false;
-
-        if (text == "/mapvote")
-        {
-            if (Utils.IsLobby)
-            {
-                Utils.MapVote(false);
-
-                __instance.freeChatField.textArea.Clear();
-                __instance.freeChatField.textArea.SetText(string.Empty);
-                return false;   
+                string arg = text["/forceskip".Length..].Trim();
+                if (arg is "" or "true" or "false") Utils.ForceSkipMeeting(arg == "true");
+                else chat.AddChat(PlayerControl.LocalPlayer, Translator.Get("forceSkipDesc"));
             }
         }
-
-        if (text == "/gmvote")
+        else if (!ControlGame(text) && !EditAccess(chat, text) && !HandleSeekers(text, chat))
         {
-            if (Utils.IsLobby)
+            if (chat.timeSinceLastMessage < 3f || ChatDelivery.Busy) return false;
+            if (ChatCommand.ColorArgument(text) is { } color)
             {
-                Utils.ModeVote(false);
-
-                __instance.freeChatField.textArea.Clear();
-                __instance.freeChatField.textArea.SetText(string.Empty);
-                return false;   
+                if (!Utils.TryGetColorId(color, out byte id)) return false;
+                PlayerControl.LocalPlayer.RpcSetColor(id);
             }
-        }
-
-        if (text == "/vote a")
-        {
-            if (Utils.MapVoteActive)
+            else if (RemovalCommand.TryParse(text, out var removal))
             {
-                if (Utils.HasVoted.Contains(PlayerControl.LocalPlayer.Data.PlayerId)) return true;
-                Utils.skeldVotes++;
-                Utils.HasVoted.Add(PlayerControl.LocalPlayer.Data.PlayerId);
+                if (!RemovePlayer(removal)) return false;
             }
-            else if (Utils.ModeVoteActive)
+            else if (!ShareInfo(text, chat))
             {
-                if (Utils.HasModeVoted.Contains(PlayerControl.LocalPlayer.Data.PlayerId)) return true;
-                Utils.standardVotes++;
-                Utils.HasModeVoted.Add(PlayerControl.LocalPlayer.Data.PlayerId);
-            }
-        }
-        if (text == "/vote b")
-        {
-            if (Utils.MapVoteActive)
-            {
-                if (Utils.HasVoted.Contains(PlayerControl.LocalPlayer.Data.PlayerId)) return true;
-                Utils.miraVotes++;
-                Utils.HasVoted.Add(PlayerControl.LocalPlayer.Data.PlayerId);
-            }
-            else if (Utils.ModeVoteActive)
-            {
-                if (Utils.HasModeVoted.Contains(PlayerControl.LocalPlayer.Data.PlayerId)) return true;
-                Utils.noKillCooldownVotes++;
-                Utils.HasModeVoted.Add(PlayerControl.LocalPlayer.Data.PlayerId);
-            }
-        }
-        if (text == "/vote c")
-        {
-            if (Utils.MapVoteActive)
-            {
-                if (Utils.HasVoted.Contains(PlayerControl.LocalPlayer.Data.PlayerId)) return true;
-                Utils.polusVotes++;
-                Utils.HasVoted.Add(PlayerControl.LocalPlayer.Data.PlayerId);
-            }
-            else if (Utils.ModeVoteActive)
-            {
-                if (Utils.HasModeVoted.Contains(PlayerControl.LocalPlayer.Data.PlayerId)) return true;
-                Utils.speedrunVotes++;
-                Utils.HasModeVoted.Add(PlayerControl.LocalPlayer.Data.PlayerId);
-            }
-        }
-        if (text == "/vote d")
-        {
-            if (Utils.MapVoteActive)
-            {
-                if (Utils.HasVoted.Contains(PlayerControl.LocalPlayer.Data.PlayerId)) return true;
-                Utils.airshipVotes++;
-                Utils.HasVoted.Add(PlayerControl.LocalPlayer.Data.PlayerId);
-            }
-            else if (Utils.ModeVoteActive)
-            {
-                if (Utils.HasModeVoted.Contains(PlayerControl.LocalPlayer.Data.PlayerId)) return true;
-                Utils.shiftAndSeekVotes++;
-                Utils.HasModeVoted.Add(PlayerControl.LocalPlayer.Data.PlayerId);
-            }
-        }
-        if (text == "/vote e")
-        {
-            if (Utils.MapVoteActive)
-            {
-                if (Utils.HasVoted.Contains(PlayerControl.LocalPlayer.Data.PlayerId)) return true;
-                Utils.fungleVotes++;
-                Utils.HasVoted.Add(PlayerControl.LocalPlayer.Data.PlayerId);
-            }
-            else if (Utils.ModeVoteActive)
-            {
-                if (Utils.HasModeVoted.Contains(PlayerControl.LocalPlayer.Data.PlayerId)) return true;
-                Utils.poofAndSeekVotes++;
-                Utils.HasModeVoted.Add(PlayerControl.LocalPlayer.Data.PlayerId);
-            }
-        }
-        if (text == "/vote f")
-        {
-            if (Utils.MapVoteActive)
-            {
-                if (Utils.HasVoted.Contains(PlayerControl.LocalPlayer.Data.PlayerId)) return true;
-                Utils.dleksVotes++;
-                Utils.HasVoted.Add(PlayerControl.LocalPlayer.Data.PlayerId);
-            }
-        }
-
-        if (text == "/l" || text == "/lastgame")
-        {
-            if (string.IsNullOrEmpty(NormalGameEndChecker.LastWinReason) || Utils.InGame) return false;
-            Utils.ChatCommand(__instance, $"{NormalGameEndChecker.LastWinReason}", "", false);
-
-            __instance.freeChatField.textArea.Clear();
-            __instance.freeChatField.textArea.SetText(string.Empty);
-            return false;
-        }
-
-        if (text == "/ht" || text == "/socials")
-        {
-            Utils.ChatCommand(__instance, "HT socials:\n\ng i t h u b . c o m /\nhorizzon3507/HoryTweaks", "", false);
-            return false;
-        }
-
-        if (text == "/0kc" || text == "/0killcooldown")
-        {
-            Utils.ChatCommand(__instance, "0 Kill Cooldown:\n\nImpostors have no kill cooldown, and optionally can't kill after a game starts for 5 seconds", "", false);
-            return false;
-        }
-
-        if (text == "/sns" || text == "/shiftandseek")
-        {
-            Utils.ChatCommand(__instance, "Shift and Seek:\n\nImpostors can only kill someone while shapeshifted as them\nMeetings & Reports = Off", $"Crewmates win by tasks/surviving {Options.CrewAutoWinsGameAfter.GetInt()}s\nImpostors win by killing Crewmates", true);
-            return false;
-        }
-        if (text == "/sns2" || text == "/shiftandseek2")
-        {
-            Utils.ChatCommand(__instance, "Correctly killing a target will directly turn them into a ghost and leave no dead body", "", false);
-            return false;
-        }
-
-        if (text == "/sr" || text == "/speedrun")
-        {
-            Utils.ChatCommand(__instance, $"Speedrun:\n\nEveryone is a crewmate. The 1st player to finish tasks wins the game. Game auto ends after {Options.GameAutoEndsAfter.GetInt()}s", "", false);
-            return false;
-        }
-
-        if (text == "/pns" || text == "/poofandseek")
-        {
-            Utils.ChatCommand(__instance, $"Poof and Seek:\n\nImpostors can only move while vanished\n Meetings & Reports = Off\nVisibly moving {Options.BadMoveTimeToSuicide.GetInt()}s as Phantom = Suicide", $"Crewmates win by doing tasks or surviving {Options.PNSCrewAutoWinsGameAfter.GetInt()}s\nImpostors win by killing everyone", true);
-            return false;
-        }
-
-        if (text == "/r" || text == "/roles")
-        {
-            switch (Options.Gamemode.GetValue())
-            {
-                case 0:
-                if (GameOptionsManager.Instance.CurrentGameOptions.GetFloat(FloatOptionNames.KillCooldown) == 0.001f)
-                {
-                    Utils.ChatCommand(__instance, "0 Kill Cooldown:\n\nImpostors have no kill cooldown, and optionally can't kill after a game starts for 5 seconds", "", false);
-                }
-                break;
-
-                case 1:
-                Utils.ChatCommand(__instance, "Shift and Seek:\n\nImpostors can only kill someone while shapeshifted as them\nMeetings & Reports = Off", $"Crewmates win by tasks/surviving {Options.CrewAutoWinsGameAfter.GetInt()}s\nImpostors win by killing Crewmates", true); 
-                break;
-
-                case 2:
-                Utils.ChatCommand(__instance, $"Speedrun:\n\nEveryone is a crewmate. The 1st player to finish tasks wins the game. Game auto ends after {Options.GameAutoEndsAfter.GetInt()}s", "", false);
-                break;
-
-                case 3:
-                Utils.ChatCommand(__instance, $"Poof and Seek:\n\nImpostors can only move while vanished\n Meetings & Reports = Off\nVisibly moving {Options.BadMoveTimeToSuicide.GetInt()}s as Phantom = Suicide", $"Crewmates win by doing tasks or surviving {Options.PNSCrewAutoWinsGameAfter.GetInt()}s\nImpostors win by killing everyone", true);
-                break;
-            }
-            __instance.timeSinceLastMessage = 0.8f;
-            __instance.freeChatField.textArea.Clear();
-            __instance.freeChatField.textArea.SetText(string.Empty);
-            return false;
-        }
-
-        if (text.StartsWith("/t "))
-        {
-            BanManager.LoadTemplates();
-
-            string templateName = text[3..].Trim().ToLower();
-
-            if (BanManager.Templates.TryGetValue(templateName, out string templateMessage))
-            {
-                if (templateMessage.Length < 121)
-                {
-                    Utils.ChatCommand(__instance, BanManager.CheckTemplate(templateMessage), "", false);
-                }
-                else
-                {
-                    HudManager.Instance.Chat.AddChat(PlayerControl.LocalPlayer, Translator.Get("tooLongTemplate")); 
-                }
-            }
-            else
-            {
-                Logger.Info($"Could not find template '{templateName}'", "TemplateManager");
-                HudManager.Instance.Chat.AddChat(PlayerControl.LocalPlayer, $"Template '{templateName}' not found.");
-            }
-            __instance.freeChatField.textArea.Clear();
-            __instance.freeChatField.textArea.SetText(string.Empty);
-            return false;
-        }
-        
-        bool col1 = text.StartsWith("/col ");
-        bool col2  = text.StartsWith("/color ");
-        bool col3 = text.StartsWith("/colour ");
-
-        if (col1 || col2 || col3)
-        {
-            string argCol = text.Substring(col1 ? 5 : col2 ? 7 : col3 ? 8 : 0).Trim();
-
-            if (Utils.TryGetColorId(argCol, out byte colId) && (col1 || col2 || col3))
-            {
-                PlayerControl.LocalPlayer.RpcSetColor(colId);
-                __instance.freeChatField.textArea.Clear();
-                __instance.freeChatField.textArea.SetText(string.Empty);
-            }
-
-            return false;
-        }
-
-        else
-        {
-
-            bool isKick = text.StartsWith("/kick ");
-            bool isBan  = text.StartsWith("/ban ");
-
-            bool isColorKick = text.StartsWith("/ckick ");
-            bool isColorBan  = text.StartsWith("/cban ");
-
-            bool banLog = isBan || isColorBan;
-
-            if (!isKick && !isBan && !isColorKick && !isColorBan)
-            {
-                
+                Utils.Poll?.Vote(PlayerControl.LocalPlayer.Data.ClientId, text, Time.unscaledTimeAsDouble);
                 //__instance.freeChatField.textArea.SetText(converted);
                 //Utils.ChatCommand(__instance, $"{converted}", "", false);
-                Logger.Info($" {PlayerControl.LocalPlayer.Data.PlayerName}: {msgtext}", "SendChat");
                 return true;
             }
-
-            string arg = text.Substring(isKick ? 6 : isBan ? 5 : isColorKick ? 7 : isColorBan ? 6 : 0).Trim();
-
-            PlayerControl target = null;
-
-            foreach (PlayerControl p in PlayerControl.AllPlayerControls)
-            {
-                if (p.Data == null || p == PlayerControl.LocalPlayer) continue;
-
-                if ((isKick || isBan) && p.Data.PlayerName.Equals(arg, StringComparison.OrdinalIgnoreCase))
-                {
-                    target = p;
-                    break;
-                }
-
-                if ((isColorKick || isColorBan) && Utils.TryGetColorId(arg, out byte colorId))
-                {
-                    if (p.Data.DefaultOutfit.ColorId == colorId)
-                    {
-                        target = p;
-                        break;
-                    }
-                }
-            }
-
-            if (target != null)
-            {
-                AmongUsClient.Instance.KickPlayer(target.Data.ClientId, isBan || isColorBan);
-                Logger.Info($" {(banLog ? "banned" : "kicked")} {target.Data.PlayerName}", "Kick&BanCommand");
-                __instance.freeChatField.textArea.Clear();
-                __instance.freeChatField.textArea.SetText(string.Empty);
-            }
-            return false;
         }
+        ClearInput(chat);
+        return false;
+    }
+
+    // Banning works by name and color. Commands are separated incase someone has a color as their name
+    internal static bool RemovePlayer(RemovalCommand command, string actor = null)
+    {
+        var data = PlayerTarget.Find(command.Target, command.ByColor);
+        if (!data || actor != null && Utils.Access.Lookup(data.FriendCode) > 0) return false;
+        string name = data.PlayerName;
+        AmongUsClient.Instance.KickPlayer(data.ClientId, command.Ban);
+        Logger.Info($" {actor} {(command.Ban ? "banned" : "kicked")} {name}", "Kick&BanCommand");
+        return true;
+    }
+
+    internal static bool HandleSeekers(string text, ChatController chat, Func<int> access = null)
+    {
+        bool clear = text is "/clearseeker" or "/clearseekers";
+        bool add = text.StartsWith("/seeker ", StringComparison.Ordinal);
+        if (!clear && !add && (access != null || text != "/seekers")) return false;
+        if (access != null && access() < Options.SlashMapAndSeekerCmd.GetValue()) return true;
+        var selected = SeekerSelection.Manual;
+        if (clear)
+        {
+            selected.Clear();
+            chat.AddChat(PlayerControl.LocalPlayer, Translator.Get("clearedSeekers"));
+            return true;
+        }
+        if (add && (!Utils.IsLobby || !Utils.isHideNSeek)) return true;
+        if (add)
+        {
+            string name = text[8..].Trim();
+            var target = PlayerTarget.Find(name, allowOwner: !Main.GM.Value);
+            if (!target)
+            {
+                chat.AddChat(PlayerControl.LocalPlayer, Translator.Get("permFail", LocalPages.Plain(name)));
+                return true;
+            }
+            if (!selected.Contains(target.ClientId)) selected.Add(target.ClientId);
+        }
+        var names = new Dictionary<int, string>();
+        foreach (var player in PlayerControl.AllPlayerControls)
+        {
+            if (!player || Main.GM.Value && player.AmOwner) continue;
+            var data = player.Data;
+            if (data && !data.Disconnected && selected.Contains(data.ClientId)) names[data.ClientId] = LocalPages.Plain(data.PlayerName);
+        }
+        int limit = Options.NumSeekers.GetInt();
+        var ordered = selected.Where(names.ContainsKey).Select(id => names[id]);
+        chat.AddChat(PlayerControl.LocalPlayer, Translator.Get("seekers") + $"({names.Count}/{limit}) " + string.Join(", ", ordered));
+        return true;
     }
 }
 
@@ -724,371 +338,47 @@ internal static class SendChatPatch
 public static class RPCHandlerPatch
 {
     public static void Prefix(PlayerControl __instance, [HarmonyArgument(0)] byte callId, [HarmonyArgument(1)] MessageReader reader)
-	{
-        if (!AmongUsClient.Instance.AmHost) return;
+    {
+        if ((RpcCalls)callId != RpcCalls.SendChat || !AmongUsClient.Instance.AmHost || !__instance) return;
+        var data = __instance.Data;
+        if (!data || data.Disconnected) return;
+        var copy = MessageReader.Get(reader);
+        string message;
+        try { message = copy.ReadString(); }
+        finally { copy.Recycle(); }
+        if (string.IsNullOrWhiteSpace(message)) return;
+        Logger.Info($" {data.PlayerName}: {message}", "SendChat");
 
-        var rpcType = (RpcCalls)callId;
-        MessageReader subReader = MessageReader.Get(reader);
+        int? level = null;
+        bool command = message[0] == '/';
+        bool moderate = Options.EnableDeniedWords.GetBool() || Options.AutoKickStart.GetBool() && Utils.IsLobby;
+        if (!command && !moderate) return;
+        string text = message.ToLowerInvariant();
+        if (moderate && BanManager.Moderate(__instance, text, ref level)) return;
+        if (command) Dispatch(__instance, text.TrimEnd(), level);
+    }
 
-        switch (rpcType)
+    private static void Dispatch(PlayerControl player, string text, int? level)
+    {
+        int Access() => level ??= Utils.Access.Lookup(player.Data.FriendCode);
+        if (SendChatPatch.ControlGame(text, Access)) return;
+        if (SendChatPatch.HandleSeekers(text, HudManager.Instance.Chat, Access)) return;
+        if (ChatCommand.ColorArgument(text) is { } color)
         {
-            case RpcCalls.SendChat:
-            {
-                string msgtext = subReader.ReadString();
-                string text = msgtext.ToLower();
-
-                Logger.Info($" {__instance.Data.PlayerName}: {msgtext}", "SendChat");
-                
-                BanManager.IsStartWord(__instance, text);
-                BanManager.IsWordBanned(__instance, text);
-
-                if (text.StartsWith("/seeker ") && Utils.CheckAccessLevel(__instance.Data.FriendCode) >= Options.SlashMapAndSeekerCmd.GetValue())
-                {
-                    if (!Utils.IsLobby || !Utils.isHideNSeek)
-                    {
-                        return;
-                    }
-
-                    string argSeeker = text.Substring(8).Trim();
-                    bool found = false;
-
-                    foreach (PlayerControl p in PlayerControl.AllPlayerControls)
-                    {
-                        if (p.Data == null) continue;
-
-                        if (p.Data.PlayerName.Equals(argSeeker, StringComparison.OrdinalIgnoreCase))
-                        {
-                            found = true;
-                            PlayerControlSetRolePatch.manualSeekers.Add(p.PlayerId);
-                            break;
-                        }
-                    }
-
-                    if (found)
-                    {
-                        List<string> names = new();
-
-                        foreach (PlayerControl pl in PlayerControl.AllPlayerControls)
-                        {
-                            if (PlayerControlSetRolePatch.manualSeekers.Contains(pl.PlayerId)) names.Add(pl.Data.PlayerName);
-                        }
-                        HudManager.Instance.Chat.AddChat(PlayerControl.LocalPlayer, Translator.Get("seekers") + string.Join(", ", names));
-                    }
-
-                    if (!found)
-                    {
-                        HudManager.Instance.Chat.AddChat(PlayerControl.LocalPlayer, $"Player '{argSeeker}' not found.");   
-                    }
-                }
-
-                if (text == "/clearseeker")
-                {
-                    if (Utils.CheckAccessLevel(__instance.Data.FriendCode) < Options.SlashMapAndSeekerCmd.GetValue()) return;
-                    PlayerControlSetRolePatch.manualSeekers.Clear();
-                    HudManager.Instance.Chat.AddChat(PlayerControl.LocalPlayer, Translator.Get("clearedSeekers"));
-                }
-
-                bool col1 = text.StartsWith("/col ");
-                bool col2  = text.StartsWith("/color ");
-                bool col3 = text.StartsWith("/colour ");
-
-                if ((col1 || col2 || col3) && !Utils.InGame)
-                {
-                    string argCol = text.Substring(col1 ? 5 : col2 ? 7 : col3 ? 8 : 0).Trim();
-
-                    if (Utils.TryGetColorId(argCol, out byte colId))
-                    {
-                        if (Utils.CheckAccessLevel(__instance.Data.FriendCode) >= Options.SlashColorCmd.GetValue())
-                        {
-                            if (colId > 17 && !Options.AllowFortegreen.GetBool()) return;
-                            __instance.RpcSetColor(colId);
-                        }    
-                    }
-                }
-
-                // Banning works by name and color. Commands are separated incase someone has a color as their name
-                bool isKick = text.StartsWith("/kick ");
-                bool isBan  = text.StartsWith("/ban ");
-
-                bool isColorKick = text.StartsWith("/ckick ");
-                bool isColorBan  = text.StartsWith("/cban ");
-
-                bool banLog = isBan || isColorBan;
-
-                if (isKick || isBan || isColorKick || isColorBan)
-                {
-                    if (Utils.CheckAccessLevel(__instance.Data.FriendCode) >= Options.SlashKickCmd.GetValue())
-                    {
-                        string arg = text.Substring(isKick ? 6 : isBan ? 5 : isColorKick ? 7 : isColorBan ? 6 : 0).Trim();
-
-                        PlayerControl target = null;
-
-                        foreach (PlayerControl p in PlayerControl.AllPlayerControls)
-                        {
-                            if (p.Data == null || p == PlayerControl.LocalPlayer || Utils.CheckAccessLevel(p.Data.FriendCode) >= 1) continue;
-
-                            if ((isKick || isBan) && p.Data.PlayerName.Equals(arg, StringComparison.OrdinalIgnoreCase))
-                            {
-                                target = p;
-                                break;
-                            }
-
-                            if ((isColorKick || isColorBan) && Utils.TryGetColorId(arg, out byte colorId))
-                            {
-                                if (p.Data.DefaultOutfit.ColorId == colorId)
-                                {
-                                    target = p;
-                                    break;
-                                }
-                            }
-                        }
-                        if (banLog && Utils.CheckAccessLevel(__instance.Data.FriendCode) < Options.SlashBanCmd.GetValue()) return;
-
-                        if (target != null)
-                        {
-                            AmongUsClient.Instance.KickPlayer(target.Data.ClientId, isBan || isColorBan);
-                            Logger.Info($" {__instance.Data.PlayerName} {(banLog ? "banned" : "kicked")} {target.Data.PlayerName}", "Kick&BanCommand");
-                        }
-                    }
-                }
-
-                if (text == "/eg" || text == "/endgame")
-                {
-                    if (Utils.CheckAccessLevel(__instance.Data.FriendCode) < Options.SlashStartAndEndGameCmd.GetValue()) return;
-                    GameManager.Instance.RpcEndGame(GameOverReason.ImpostorDisconnect, false);
-                }
-
-                if (text == "/em" || text == "/endmeeting")
-                {
-                    if (Utils.IsMeeting)
-                    {
-                        if (Utils.CheckAccessLevel(__instance.Data.FriendCode) < Options.SlashEndMeetingCmd.GetValue()) return;
-                        MeetingHud.Instance.RpcClose();
-
-                        foreach (PlayerControl p in PlayerControl.AllPlayerControls)
-                        {
-                            if (p.Data.RoleType == RoleTypes.Shapeshifter)
-                            {
-                                p.CmdCheckRevertShapeshift(false);
-                            }
-                        }
-                    }
-                }
-
-                if (text == "/private")
-                {
-                    if (Utils.CheckAccessLevel(__instance.Data.FriendCode) < Options.SlashStartAndEndGameCmd.GetValue() || Utils.InGame) return;
-                    AmongUsClient.Instance.ChangeGamePublic(false);
-                }
-
-                if (text == "/public")
-                {
-                    if (Utils.CheckAccessLevel(__instance.Data.FriendCode) < Options.SlashStartAndEndGameCmd.GetValue() || Utils.InGame) return;
-                    AmongUsClient.Instance.ChangeGamePublic(true);
-                }
-
-                if (text == "/s" || text == "/start")
-                {
-                    if (Utils.CheckAccessLevel(__instance.Data.FriendCode) < Options.SlashStartAndEndGameCmd.GetValue()) return;
-                    GameStartManager.Instance.BeginGame();
-                }
-
-                if (OnGameJoinedPatch.WaitingForChat || GameStartManagerUpdatePatch.CountingDown) return;
-
-                if (text == "/mapvote")
-                {
-                    if (Utils.IsLobby)
-                    {
-                        if (Utils.CheckAccessLevel(__instance.Data.FriendCode) < Options.SlashMapAndSeekerCmd.GetValue()) return;
-                        Utils.MapVote(true);
-                    }
-                }
-
-                if (text == "/gmvote")
-                {
-                    if (Utils.IsLobby)
-                    {
-                        if (Utils.CheckAccessLevel(__instance.Data.FriendCode) < Options.SlashMapAndSeekerCmd.GetValue()) return;
-                        Utils.ModeVote(true);
-                    }
-                }
-
-                if (text == "/vote a")
-                {
-                    if (Utils.MapVoteActive)
-                    {
-                        if (Utils.HasVoted.Contains(__instance.Data.PlayerId)) return;
-                        Utils.skeldVotes++;
-                        Utils.HasVoted.Add(__instance.Data.PlayerId);
-                    }
-                    else if (Utils.ModeVoteActive)
-                    {
-                        if (Utils.HasModeVoted.Contains(__instance.Data.PlayerId)) return;
-                        Utils.standardVotes++;
-                        Utils.HasModeVoted.Add(__instance.Data.PlayerId);
-                    }
-                }
-                if (text == "/vote b")
-                {
-                    if (Utils.MapVoteActive)
-                    {
-                        if (Utils.HasVoted.Contains(__instance.Data.PlayerId)) return;
-                        Utils.miraVotes++;
-                        Utils.HasVoted.Add(__instance.Data.PlayerId);
-                    }
-                    else if (Utils.ModeVoteActive)
-                    {
-                        if (Utils.HasModeVoted.Contains(__instance.Data.PlayerId)) return;
-                        Utils.noKillCooldownVotes++;
-                        Utils.HasModeVoted.Add(__instance.Data.PlayerId);
-                    }
-                }
-                if (text == "/vote c")
-                {
-                    if (Utils.MapVoteActive)
-                    {
-                        if (Utils.HasVoted.Contains(__instance.Data.PlayerId)) return;
-                        Utils.polusVotes++;
-                        Utils.HasVoted.Add(__instance.Data.PlayerId);
-                    }
-                    else if (Utils.ModeVoteActive)
-                    {
-                        if (Utils.HasModeVoted.Contains(__instance.Data.PlayerId)) return;
-                        Utils.speedrunVotes++;
-                        Utils.HasModeVoted.Add(__instance.Data.PlayerId);
-                    }
-                }
-                if (text == "/vote d")
-                {
-                    if (Utils.MapVoteActive)
-                    {
-                        if (Utils.HasVoted.Contains(__instance.Data.PlayerId)) return;
-                        Utils.airshipVotes++;
-                        Utils.HasVoted.Add(__instance.Data.PlayerId);
-                    }
-                    else if (Utils.ModeVoteActive)
-                    {
-                        if (Utils.HasModeVoted.Contains(__instance.Data.PlayerId)) return;
-                        Utils.shiftAndSeekVotes++;
-                        Utils.HasModeVoted.Add(__instance.Data.PlayerId);
-                    }
-                }
-                if (text == "/vote e")
-                {
-                    if (Utils.MapVoteActive)
-                    {
-                        if (Utils.HasVoted.Contains(__instance.Data.PlayerId)) return;
-                        Utils.fungleVotes++;
-                        Utils.HasVoted.Add(__instance.Data.PlayerId);
-                    }
-                    else if (Utils.ModeVoteActive)
-                    {
-                        if (Utils.HasModeVoted.Contains(__instance.Data.PlayerId)) return;
-                        Utils.poofAndSeekVotes++;
-                        Utils.HasModeVoted.Add(__instance.Data.PlayerId);
-                    }
-                }
-                if (text == "/vote f")
-                {
-                    if (Utils.MapVoteActive)
-                    {
-                        if (Utils.HasVoted.Contains(__instance.Data.PlayerId)) return;
-                        Utils.dleksVotes++;
-                        Utils.HasVoted.Add(__instance.Data.PlayerId);
-                    }
-                }
-
-                if (text == "/l" || text == "/lastgame")
-                {
-                    if (Utils.CheckAccessLevel(__instance.Data.FriendCode) < Options.SlashLastGameCmd.GetValue()) return;
-                    if (string.IsNullOrEmpty(NormalGameEndChecker.LastWinReason) || Utils.InGame) return;
-                    Utils.ModeratorChatCommand($"{NormalGameEndChecker.LastWinReason}", "", false);
-                }
-
-                if (text == "/ht" || text == "/socials")
-                {
-                    if (Utils.CheckAccessLevel(__instance.Data.FriendCode) < Options.SlashLastGameCmd.GetValue()) return;
-                    Utils.ModeratorChatCommand("HT socials:\n\ng i t h u b . c o m /\nhorizzon3507/HoryTweaks", "", false);
-                }
-
-                if (text == "/0kc" || text == "/0killcooldown")
-                {
-                    if (Utils.CheckAccessLevel(__instance.Data.FriendCode) < Options.SlashRolesAndGamemodeCmd.GetValue()) return;
-                    Utils.ModeratorChatCommand("0 Kill Cooldown:\n\nImpostors have no kill cooldown, and optionally can't kill after a game starts for 5 seconds", "", false);
-                }
-                if (text == "/sns" || text == "/shiftandseek")
-                {
-                    if (Utils.CheckAccessLevel(__instance.Data.FriendCode) < Options.SlashRolesAndGamemodeCmd.GetValue()) return;
-                    Utils.ModeratorChatCommand("Shift and Seek:\n\nImpostors can only kill someone while shapeshifted as them\nMeetings & Reports = Off", $"Crewmates win by tasks/surviving {Options.CrewAutoWinsGameAfter.GetInt()}s\nImpostors win by killing Crewmates", true);
-                }
-                if (text == "/sns2" || text == "/shiftandseek2")
-                {
-                    if (Utils.CheckAccessLevel(__instance.Data.FriendCode) < Options.SlashRolesAndGamemodeCmd.GetValue()) return;
-                    Utils.ModeratorChatCommand("Correctly killing a target will directly turn them into a ghost and leave no dead body", "", false);
-                }
-
-                if (text == "/sr" || text == "/speedrun")
-                {
-                    if (Utils.CheckAccessLevel(__instance.Data.FriendCode) < Options.SlashRolesAndGamemodeCmd.GetValue()) return;
-                    Utils.ModeratorChatCommand($"Speedrun:\n\nEveryone is a crewmate. The 1st player to finish tasks wins the game. Game auto ends after {Options.GameAutoEndsAfter.GetInt()}s", "", false);
-                }
-
-                if (text == "/pns" || text == "/poofandseek")
-                {
-                    if (Utils.CheckAccessLevel(__instance.Data.FriendCode) < Options.SlashRolesAndGamemodeCmd.GetValue()) return;
-                    Utils.ModeratorChatCommand($"Poof and Seek:\n\nImpostors can only move while vanished\n Meetings & Reports = Off\nVisibly moving {Options.BadMoveTimeToSuicide.GetInt()}s as Phantom = Suicide", $"Crewmates win by doing tasks or surviving {Options.PNSCrewAutoWinsGameAfter.GetInt()}s\nImpostors win by killing everyone", true);
-                }
-
-                if (text == "/r" || text == "/roles")
-                {
-                    if (Utils.CheckAccessLevel(__instance.Data.FriendCode) < Options.SlashRolesAndGamemodeCmd.GetValue()) return;
-                    switch (Options.Gamemode.GetValue())
-                    {
-                        case 0:
-                        if (GameOptionsManager.Instance.CurrentGameOptions.GetFloat(FloatOptionNames.KillCooldown) == 0.001f)
-                        {
-                            Utils.ModeratorChatCommand("0 Kill Cooldown:\n\nImpostors have no kill cooldown, and optionally can't kill after a game starts for 5 seconds", "", false);
-                        }
-                        break;
-
-                        case 1:
-                        Utils.ModeratorChatCommand("Shift and Seek:\n\nImpostors can only kill someone while shapeshifted as them\nMeetings & Reports = Off", $"Crewmates win by tasks/surviving {Options.CrewAutoWinsGameAfter.GetInt()}s\nImpostors win by killing Crewmates", true);           
-                        break;
-
-                        case 2:
-                        Utils.ModeratorChatCommand($"Speedrun:\n\nEveryone is a crewmate. The 1st player to finish tasks wins the game. Game auto ends after {Options.GameAutoEndsAfter.GetInt()}s", "", false);
-                        break;
-
-                        case 3:
-                        Utils.ModeratorChatCommand($"Poof and Seek:\n\nImpostors can only move while vanished\n Meetings & Reports = Off\nVisibly moving {Options.BadMoveTimeToSuicide.GetInt()}s as Phantom = Suicide", $"Crewmates win by doing tasks or surviving {Options.PNSCrewAutoWinsGameAfter.GetInt()}s\nImpostors win by killing everyone", true);
-                        break;
-
-                    }
-                }
-
-                if (Utils.CheckAccessLevel(__instance.Data.FriendCode) < Options.SlashRolesAndGamemodeCmd.GetValue()) return;
-
-                if (text.StartsWith("/t "))
-                {
-                    BanManager.LoadTemplates();
-
-                    string templateName = text[3..].Trim().ToLower();
-
-                    if (BanManager.Templates.TryGetValue(templateName, out string templateMessage))
-                    {
-                        if (templateMessage.Length < 121)
-                        {  
-                            Utils.ModeratorChatCommand(BanManager.CheckTemplate(templateMessage), "", false);
-                        }
-                        else
-                        {
-                            HudManager.Instance.Chat.AddChat(PlayerControl.LocalPlayer, Translator.Get("tooLongTemplate"));                            
-                        }
-                    }
-                }
-                break;
-            }
+            if (!Utils.InGame && Utils.TryGetColorId(color, out byte id) &&
+                Access() >= Options.SlashColorCmd.GetValue() && (id <= 17 || Options.AllowFortegreen.GetBool()))
+                player.RpcSetColor(id);
+            return;
         }
+        if (RemovalCommand.TryParse(text, out var removal))
+        {
+            if (removal.Allowed(Access(), Options.SlashKickCmd.GetValue(), Options.SlashBanCmd.GetValue()))
+                SendChatPatch.RemovePlayer(removal, player.Data.PlayerName ?? "");
+            return;
+        }
+        Utils.Poll?.Vote(player.Data.ClientId, text, Time.unscaledTimeAsDouble);
+        if (!ChatDelivery.Busy && !GameStartManagerUpdatePatch.CountingDown)
+            SendChatPatch.ShareInfo(text, null, Access);
     }
 }
 
@@ -1097,10 +387,8 @@ public static class FreeChatInputFieldUpdateCharCountPatch
 {
     public static void Postfix(FreeChatInputField __instance)
     {
-        if (!Main.DisableChatModifier.Value)
-        {
-            __instance.charCountText.SetText($"{__instance.textArea.text.Length}/120");            
-        }
+        if (!Main.DisableChatModifier.Value && __instance.charCountText && __instance.textArea)
+            __instance.charCountText.SetText($"{__instance.textArea.text?.Length ?? 0}/120");
     }
 }
 
@@ -1110,23 +398,23 @@ public static class TextBoxTMPUpdatePatch
 {
     public static void Postfix(TextBoxTMP __instance)
     {
-        if (!Main.DisableChatModifier.Value && __instance.hasFocus)
-        {
-            if (!Input.GetKey(KeyCode.LeftControl) && !Input.GetKey(KeyCode.RightControl)) return;
+        if (!__instance.hasFocus) return;
+        CommandHelper.TryAutocomplete(__instance);
 
-            if (Input.GetKeyDown(KeyCode.C))
-            {
-                GUIUtility.systemCopyBuffer = __instance.text;
-            }
-            if (Input.GetKeyDown(KeyCode.V))
-            {
-             __instance.SetText(__instance.text + GUIUtility.systemCopyBuffer);
-            }
-            if (Input.GetKeyDown(KeyCode.X))
-            {
-                GUIUtility.systemCopyBuffer = __instance.text;
-                __instance.SetText("");
-            }
+        if (Main.DisableChatModifier.Value) return;
+        ChatHistory.Recall(__instance);
+        if (!(Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl))) return;
+        bool cut = Input.GetKeyDown(KeyCode.X);
+        if (cut || Input.GetKeyDown(KeyCode.C))
+        {
+            GUIUtility.systemCopyBuffer = __instance.text;
+            if (cut) __instance.SetText("");
+        }
+        else if (Input.GetKeyDown(KeyCode.V))
+        {
+            string current = __instance.text ?? "";
+            string next = LocalPages.Paste(current, GUIUtility.systemCopyBuffer, __instance.characterLimit);
+            if (next != current) __instance.SetText(next);
         }
     }
 }

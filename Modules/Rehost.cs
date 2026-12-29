@@ -13,7 +13,9 @@ namespace HoryTweaks
         {
            Logger.Info($" Disconnected due to {reason}/{stringReason}, ping:{__instance.Ping})", "DisconnectManager");
 
-            if (!EOSManager.Instance.loginFlowFinished || EOSManager.Instance.authExpiredCallbackTriggered)
+            LateTask.Cancel(TaskScope.Rehost);
+            if (reason != DisconnectReasons.NewConnection) Rehosting = false;
+            if (EOSManager.Instance && (!EOSManager.Instance.loginFlowFinished || EOSManager.Instance.authExpiredCallbackTriggered))
             {
                 Logger.Info("Attempted to log in using EOS", "DisconnectManager");
                 EOSManager.Instance.AdultPermissionsFlow();
@@ -23,11 +25,12 @@ namespace HoryTweaks
 
             _ = new LateTask(() =>
             {
+                if (!Options.Rehost.GetBool() || !AmongUsClient.Instance || Utils.IsLobby || Utils.InGame || !PSManager.Instance) return;
                 Rehosting = true;
                 PSManager.Instance.CreateGame(GameModes.Normal);
                 Logger.Info(Translator.Get("rehostSuccess"), "DisconnectManager");
 
-            }, 5f, "RehostManager");
+            }, 5f, "RehostManager", TaskScope.Rehost);
         }
     }
 }

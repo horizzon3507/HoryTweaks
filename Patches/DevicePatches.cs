@@ -1,195 +1,141 @@
 using System;
 using Hazel;
-using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using UnityEngine;
 
 namespace HoryTweaks;
 
 // https://github.com/ykundesu/SuperNewRoles/blob/master/SuperNewRoles/Mode/SuperHostRoles/BlockTool.cs
+[HarmonyPatch(typeof(ShipStatus), nameof(ShipStatus.Start))]
 internal static class DisableDevice
 {
-    public static readonly List<byte> DesyncComms = [];
+    private static readonly HashSet<int> Blocked = new();
+    private static readonly List<MapArea> Areas = new(4);
     private static int frame;
+    private static byte map;
+    private static bool initialized;
 
-    public static readonly Dictionary<string, Vector2> DevicePos = new()
+    public static void Postfix()
     {
-        ["SkeldAdmin"] = new(3.48f, -8.62f),
-        ["SkeldCamera"] = new(-13.06f, -2.45f),
-        ["MiraHQAdmin"] = new(21.02f, 19.09f),
-        ["MiraHQDoorLog"] = new(16.22f, 5.82f),
-        ["PolusLeftAdmin"] = new(22.80f, -21.52f),
-        ["PolusRightAdmin"] = new(24.66f, -21.52f),
-        ["PolusCamera"] = new(2.96f, -12.74f),
-        ["PolusVital"] = new(26.70f, -15.94f),
-        ["DleksAdmin"] = new(-3.48f, -8.62f),
-        ["DleksCamera"] = new(13.06f, -2.45f),
-        ["AirshipCockpitAdmin"] = new(-22.32f, 0.91f),
-        ["AirshipRecordsAdmin"] = new(19.89f, 12.60f),
-        ["AirshipCamera"] = new(8.10f, -9.63f),
-        ["AirshipVital"] = new(25.24f, -7.94f),
-        ["FungleVital"] = new(-2.50f, -9.80f),
-        ["SubmergedVital"] = new(5f, 32.54f),
-        ["SubmergedLeftAdmin"] = new(-9.45f, 10.16f),
-        ["SubmergedRightAdmin"] = new(-7.07f, 10.16f),
-        ["SubmergedCamera"] = new(-3.41f, -34.56f)
-    };
+        Blocked.Clear();
+        Areas.Clear();
+        frame = 0;
+        initialized = AmongUsClient.Instance.AmHost;
+        if (!initialized || !Options.DisableDevices.GetBool()) return;
+        map = Utils.GetActiveMapId();
+        Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppArrayBase<MapConsole> admins = null;
+        Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppArrayBase<SystemConsole> consoles = null;
 
-    public static bool DoDisable => Options.DisableDevices.GetBool();
-
-    public static float UsableDistance => Main.CurrentMap switch
-    {
-        MapNames.Skeld => 1.5f,
-        MapNames.MiraHQ => 2.2f,
-        MapNames.Polus => 1.4f,
-        MapNames.Dleks => 1.5f,
-        MapNames.Airship => 1.6f,
-        MapNames.Fungle => 1.7f,
-        _ => 2f
-    };
-
-    public static void FixedUpdate()
-    {
-        if (!AmongUsClient.Instance.AmHost || ShipStatus.Instance == null || !OnGameStartPatch.PastStartScreen) return;
-        frame = frame == 5 ? 0 : ++frame;
-        if (frame != 0) return;
-
-        if (!DoDisable) return;
-
-        foreach (PlayerControl pc in Main.AllPlayerControls)
+        void Add(OptionItem option, MapArea area, string name, bool admin = false)
         {
-            if (pc.Data.IsDead || (Main.GM.Value && pc == PlayerControl.LocalPlayer)) continue;
-            
+            if (!option.GetBool()) return;
+            Areas.Add(area);
+            if (admin)
+            {
+                foreach (var panel in admins ??= Object.FindObjectsOfType<MapConsole>(true))
+                    if (panel && (name == null || panel.name == name))
+                        Disable(map is 0 or 1 or 3 ? (Collider2D)panel.GetComponent<CircleCollider2D>() : panel.GetComponent<BoxCollider2D>());
+            }
+            else
+            {
+                foreach (var panel in consoles ??= Object.FindObjectsOfType<SystemConsole>(true))
+                    if (panel && panel.name == name)
+                        Disable(map switch
+                        {
+                            0 or 3 => panel.GetComponent<PolygonCollider2D>(),
+                            4 when name == "panel_vitals" => panel.GetComponent<CircleCollider2D>(),
+                            _ => panel.GetComponent<BoxCollider2D>()
+                        });
+            }
+        }
+
+        switch (map)
+        {
+            case 0 or 3:
+                float sign = map == 0 ? 1 : -1;
+                Add(Options.DisableSkeldAdmin, new(sign * 3.48f, -8.62f, 1.5f), null, true);
+                Add(Options.DisableSkeldCamera, new(sign * -13.06f, -2.45f, 1.5f), "SurvConsole");
+                break;
+            case 1:
+                Add(Options.DisableMiraHQAdmin, new(21.02f, 19.09f, 2.2f), null, true);
+                Add(Options.DisableMiraHQDoorLog, new(16.22f, 5.82f, 2.2f), "SurvLogConsole");
+                break;
+            case 2:
+                Add(Options.DisablePolusAdmin, new(22.80f, -21.52f, 1.4f), null, true);
+                if (Options.DisablePolusAdmin.GetBool()) Areas.Add(new(24.66f, -21.52f, 1.4f));
+                Add(Options.DisablePolusCamera, new(2.96f, -12.74f, 1.4f), "Surv_Panel");
+                Add(Options.DisablePolusVital, new(26.70f, -15.94f, 1.4f), "panel_vitals");
+                break;
+            case 4:
+                Add(Options.DisableAirshipCockpitAdmin, new(-22.32f, 0.91f, 1.6f), "panel_cockpit_map", true);
+                Add(Options.DisableAirshipRecordsAdmin, new(19.89f, 12.60f, 1.6f), "records_admin_map", true);
+                Add(Options.DisableAirshipCamera, new(8.10f, -9.63f, 1.6f), "task_cams");
+                Add(Options.DisableAirshipVital, new(25.24f, -7.94f, 1.6f), "panel_vitals");
+                break;
+            case 5:
+                Add(Options.DisableFungleVital, new(-2.50f, -9.80f, 1.7f), "VitalsConsole");
+                break;
+        }
+    }
+
+    private static void Disable(Collider2D collider)
+    {
+        if (collider) collider.enabled = false;
+    }
+
+    private static bool NearDevice(PlayerControl player)
+    {
+        var pos = player.GetTruePosition();
+        foreach (var area in Areas)
+            if (area.Contains(pos.x, pos.y)) return true;
+        return false;
+    }
+
+    internal static void Forget(int clientId) => Blocked.Remove(clientId);
+
+    internal static void FixedUpdate()
+    {
+        if (!initialized && ShipStatus.Instance && OnGameStartPatch.PastStartScreen) Postfix();
+        if (Areas.Count == 0 || !OnGameStartPatch.PastStartScreen || ++frame < 6) return;
+        frame = 0;
+        var ship = ShipStatus.Instance;
+        if (!ship) return;
+        if (ship.Systems.TryGetValue(SystemTypes.Comms, out var system) &&
+            (map is 1 or 5 ? system.TryCast<HqHudSystemType>()?.IsActive : system.TryCast<HudOverrideSystemType>()?.IsActive) == true)
+        {
+            Blocked.Clear();
+            return;
+        }
+
+        foreach (var player in PlayerControl.AllPlayerControls)
+        {
+            if (!player || player.AmOwner || player.PlayerId >= 254) continue;
+            var data = player.Data;
+            if (!data || data.Disconnected || data.ClientId < 0) continue;
             try
             {
-                var doComms = false;
-                Vector2 PlayerPos = pc.GetTruePosition();
-
-                if (!Utils.IsActive(SystemTypes.Comms))
+                int id = data.ClientId;
+                bool block = !data.IsDead && !player.inVent && NearDevice(player);
+                if (Blocked.Contains(id) == block) continue;
+                Send(player, id, block ? (byte)128 : (byte)16);
+                if (block) Blocked.Add(id);
+                else
                 {
-                    switch (Main.NormalOptions.MapId)
-                    {
-                        case 0:
-                            if (Options.DisableSkeldAdmin.GetBool()) doComms |= Vector2.Distance(PlayerPos, DevicePos["SkeldAdmin"]) <= UsableDistance;
-                            if (Options.DisableSkeldCamera.GetBool()) doComms |= Vector2.Distance(PlayerPos, DevicePos["SkeldCamera"]) <= UsableDistance;
-                            break;
-                        case 1:
-                            if (Options.DisableMiraHQAdmin.GetBool()) doComms |= Vector2.Distance(PlayerPos, DevicePos["MiraHQAdmin"]) <= UsableDistance;
-                            if (Options.DisableMiraHQDoorLog.GetBool()) doComms |= Vector2.Distance(PlayerPos, DevicePos["MiraHQDoorLog"]) <= UsableDistance;
-                            break;
-                        case 2:
-                            if (Options.DisablePolusAdmin.GetBool())
-                            {
-                                doComms |= Vector2.Distance(PlayerPos, DevicePos["PolusLeftAdmin"]) <= UsableDistance;
-                                doComms |= Vector2.Distance(PlayerPos, DevicePos["PolusRightAdmin"]) <= UsableDistance;
-                            }
-
-                            if (Options.DisablePolusCamera.GetBool()) doComms |= Vector2.Distance(PlayerPos, DevicePos["PolusCamera"]) <= UsableDistance;
-                            if (Options.DisablePolusVital.GetBool()) doComms |= Vector2.Distance(PlayerPos, DevicePos["PolusVital"]) <= UsableDistance;
-                            break;
-                        case 3:
-                            if (Options.DisableSkeldAdmin.GetBool()) doComms |= Vector2.Distance(PlayerPos, DevicePos["DleksAdmin"]) <= UsableDistance;
-                            if (Options.DisableSkeldCamera.GetBool()) doComms |= Vector2.Distance(PlayerPos, DevicePos["DleksCamera"]) <= UsableDistance;
-                            break;
-                        case 4:
-                            if (Options.DisableAirshipCockpitAdmin.GetBool()) doComms |= Vector2.Distance(PlayerPos, DevicePos["AirshipCockpitAdmin"]) <= UsableDistance;
-                            if (Options.DisableAirshipRecordsAdmin.GetBool()) doComms |= Vector2.Distance(PlayerPos, DevicePos["AirshipRecordsAdmin"]) <= UsableDistance;
-                            if (Options.DisableAirshipCamera.GetBool()) doComms |= Vector2.Distance(PlayerPos, DevicePos["AirshipCamera"]) <= UsableDistance;
-                            if (Options.DisableAirshipVital.GetBool()) doComms |= Vector2.Distance(PlayerPos, DevicePos["AirshipVital"]) <= UsableDistance;
-                            break;
-                        case 5:
-                            if (Options.DisableFungleVital.GetBool()) doComms |= Vector2.Distance(PlayerPos, DevicePos["FungleVital"]) <= UsableDistance;
-                            break;
-                    }
-                }
-
-                if (doComms && !pc.inVent)
-                {
-                    if (!DesyncComms.Contains(pc.PlayerId))
-                    {
-                        DesyncComms.Add(pc.PlayerId);
-                        SendDesyncRepair(pc, SystemTypes.Comms, 128);
-                    }
-                }
-                else if (!doComms && DesyncComms.Contains(pc.PlayerId))
-                {
-                    DesyncComms.Remove(pc.PlayerId);
-                    SendDesyncRepair(pc, SystemTypes.Comms, 16);
-
-                    if (Main.NormalOptions.MapId is 1 or 5) SendDesyncRepair(pc, SystemTypes.Comms, 17);
+                    if (map is 1 or 5) Send(player, id, 17);
+                    Blocked.Remove(id);
                 }
             }
             catch (Exception ex) { Logger.Exception(ex, "DisableDevice"); }
         }
     }
-    public static void SendDesyncRepair(PlayerControl target, SystemTypes systemType, byte amount)
+
+    private static void Send(PlayerControl target, int clientId, byte amount)
     {
-        if (!AmongUsClient.Instance.AmHost) return;
-        if (target == null || target.Data == null || target.Data.ClientId == AmongUsClient.Instance.HostId) return;
-
-        MessageWriter writer = AmongUsClient.Instance.StartRpcImmediately(
-            ShipStatus.Instance.NetId,
-            (byte)RpcCalls.UpdateSystem,
-            SendOption.Reliable,
-            target.Data.ClientId
-        );
-
-        writer.Write((byte)systemType);
+        var client = AmongUsClient.Instance;
+        var writer = client.StartRpcImmediately(ShipStatus.Instance.NetId,
+            (byte)RpcCalls.UpdateSystem, SendOption.Reliable, clientId);
+        writer.Write((byte)SystemTypes.Comms);
         writer.WritePacked(target.NetId);
         writer.Write(amount);
-
-        AmongUsClient.Instance.FinishRpcImmediately(writer);
-    }
-}
-
-[HarmonyPatch(typeof(ShipStatus), nameof(ShipStatus.Start))]
-public class RemoveDisableDevicesPatch
-{
-    public static void Postfix()
-    {
-        if (!Options.DisableDevices.GetBool() || !AmongUsClient.Instance.AmHost) return;
-
-        UpdateDisableDevices();
-    }
-
-    public static void UpdateDisableDevices()
-    {
-        PlayerControl player = PlayerControl.LocalPlayer;
-
-        Il2CppArrayBase<MapConsole> admins = Object.FindObjectsOfType<MapConsole>(true);
-        Il2CppArrayBase<SystemConsole> consoles = Object.FindObjectsOfType<SystemConsole>(true);
-        if (admins == null || consoles == null) return;
-
-        switch (Main.NormalOptions.MapId)
-        {
-            case 3:
-            case 0:
-                if (Options.DisableSkeldAdmin.GetBool()) admins[0].gameObject.GetComponent<CircleCollider2D>().enabled = false;
-                if (Options.DisableSkeldCamera.GetBool()) consoles.DoIf(x => x.name == "SurvConsole", x => x.gameObject.GetComponent<PolygonCollider2D>().enabled = false);
-                break;
-            case 1:
-                if (Options.DisableMiraHQAdmin.GetBool()) admins[0].gameObject.GetComponent<CircleCollider2D>().enabled = false;
-                if (Options.DisableMiraHQDoorLog.GetBool()) consoles.DoIf(x => x.name == "SurvLogConsole", x => x.gameObject.GetComponent<BoxCollider2D>().enabled = false);
-
-                break;
-            case 2:
-                if (Options.DisablePolusAdmin.GetBool()) admins.Do(x => x.gameObject.GetComponent<BoxCollider2D>().enabled = false);
-                if (Options.DisablePolusCamera.GetBool()) consoles.DoIf(x => x.name == "Surv_Panel", x => x.gameObject.GetComponent<BoxCollider2D>().enabled = false);
-                if (Options.DisablePolusVital.GetBool()) consoles.DoIf(x => x.name == "panel_vitals", x => x.gameObject.GetComponent<BoxCollider2D>().enabled = false);
-                break;
-            case 4:
-                admins.Do(x =>
-                {
-                    if ((Options.DisableAirshipCockpitAdmin.GetBool() && x.name == "panel_cockpit_map") ||
-                        (Options.DisableAirshipRecordsAdmin.GetBool() && x.name == "records_admin_map"))
-                        x.gameObject.GetComponent<BoxCollider2D>().enabled = false;
-                });
-
-                if (Options.DisableAirshipCamera.GetBool()) consoles.DoIf(x => x.name == "task_cams", x => x.gameObject.GetComponent<BoxCollider2D>().enabled = false);
-                if (Options.DisableAirshipVital.GetBool()) consoles.DoIf(x => x.name == "panel_vitals", x => x.gameObject.GetComponent<CircleCollider2D>().enabled = false);
-                break;
-            case 5:
-                if (Options.DisableFungleVital.GetBool()) consoles.DoIf(x => x.name == "VitalsConsole", x => x.gameObject.GetComponent<BoxCollider2D>().enabled = false);
-                break;
-        }
+        client.FinishRpcImmediately(writer);
     }
 }

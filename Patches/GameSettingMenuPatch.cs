@@ -10,54 +10,35 @@ namespace HoryTweaks
     {
         private static GameOptionsMenu templateGameOptionsMenu;
         private static PassiveButton templateGameSettingsButton;
-        static Dictionary<TabGroup, PassiveButton> ModSettingsButtons = new();
-        static Dictionary<TabGroup, GameOptionsMenu> ModSettingsTabs = new();
+        private static readonly Dictionary<TabGroup, PassiveButton> Buttons = new();
+        private static readonly Dictionary<TabGroup, (GameOptionsMenu Menu, int Preset)> Tabs = new();
 
-        [HarmonyPatch(nameof(GameSettingMenu.Start)), HarmonyPrefix]
-        [HarmonyPriority(Priority.First)]
-        public static void StartPostfix(GameSettingMenu __instance)
+        private static GameSettingMenu owner;
+
+        private static void EnsureButtons(GameSettingMenu __instance)
         {
-            ModSettingsButtons = new();
-            int tabNum = 0;
+            if (Buttons.Count != 0) return;
+            var parent = __instance.GameSettingsButton.transform.parent;
             foreach (var tab in Enum.GetValues<TabGroup>())
             {
-
-                var button = Object.Instantiate(templateGameSettingsButton, __instance.GameSettingsButton.transform.parent);
+                var button = Object.Instantiate(templateGameSettingsButton, parent);
+                string title = Utils.GetTabName(tab);
+                button.name = "Button_" + title;
                 button.gameObject.SetActive(true);
-                button.name = "Button_" + Utils.GetTabName(tab);
                 var label = button.GetComponentInChildren<TextMeshPro>();
                 label.DestroyTranslator();
-                label.text = Utils.GetTabName(tab);
+                label.text = title;
 
-                Vector3 offset = new (0.0f, 0.5f * (tabNum / 2), 0.0f);
-                button.transform.localPosition = ((tabNum % 2 == 0) ? new Vector3(-3.9f, -0.9f, 0f) : new Vector3(-2.4f, -0.9f, 0f)) - offset;
+                int index = (int)tab;
+                button.transform.localPosition = new(index % 2 == 0 ? -3.9f : -2.4f, -0.9f - 0.5f * (index / 2), 0f);
                 button.transform.localScale = new(0.45f, 0.6f, 1f);
-
-                var buttonComponent = button.GetComponent<PassiveButton>();
-                buttonComponent.OnClick = new();
-                buttonComponent.OnClick.AddListener((Action)(() => __instance.ChangeTab((int)tab + 3, false)));
-                ModSettingsButtons.Add(tab, button);
-                ++tabNum;
-            }
-
-            ModGameOptionsMenu.OptionList = new();
-            ModGameOptionsMenu.BehaviourList = new();
-            ModGameOptionsMenu.CategoryHeaderList = new();
-
-            ModSettingsTabs = new();
-            foreach (var tab in Enum.GetValues<TabGroup>())
-            {
-                var setTab = Object.Instantiate(templateGameOptionsMenu, __instance.GameSettingsTab.transform.parent);
-                setTab.name = Utils.GetTabName(tab);
-                setTab.gameObject.SetActive(false);
-                ModSettingsTabs.Add(tab, setTab);
-            }
-            foreach (var tab in Enum.GetValues<TabGroup>())
-            {
-                if (ModSettingsButtons.TryGetValue(tab, out var button))
-                    __instance.ControllerSelectable.Add(button);
+                button.OnClick = new();
+                button.OnClick.AddListener((Action)(() => __instance.ChangeTab(index + 3, false)));
+                Buttons.Add(tab, button);
+                __instance.ControllerSelectable.Add(button);
             }
         }
+
         private static void SetDefaultButton(GameSettingMenu __instance)
         {
             var gamepreset = __instance.GamePresetsButton;
@@ -78,26 +59,22 @@ namespace HoryTweaks
         [HarmonyPatch(nameof(GameSettingMenu.ChangeTab)), HarmonyPrefix]
         public static bool ChangeTabPrefix(GameSettingMenu __instance, ref int tabNum, [HarmonyArgument(1)] bool previewOnly)
         {
-            if (!previewOnly)
-                ModGameOptionsMenu.TabIndex = tabNum;
-            GameOptionsMenu settingsTab;
-            PassiveButton button;
-
-            if ((previewOnly && Controller.currentTouchType == Controller.TouchType.Joystick) || !previewOnly)
+            bool show = !previewOnly || Controller.currentTouchType == Controller.TouchType.Joystick;
+            var group = (TabGroup)(tabNum - 3);
+            Buttons.TryGetValue(group, out var selected);
+            if (tabNum >= 3 && !selected) return false;
+            if (show)
             {
-                foreach (var tab in Enum.GetValues<TabGroup>())
+                var previous = (TabGroup)(ModGameOptionsMenu.TabIndex - 3);
+                ModGameOptionsMenu.TabIndex = tabNum;
+                if (previous != group && Tabs.TryGetValue(previous, out var old))
                 {
-                    if (ModSettingsTabs.TryGetValue(tab, out settingsTab) && settingsTab != null)
-                        settingsTab.gameObject.SetActive(false);
-                }
-                foreach (var tab in Enum.GetValues<TabGroup>())
-                {
-                    if (ModSettingsButtons.TryGetValue(tab, out button) && button != null)
-                        button.SelectButton(false);
+                    if (old.Menu) old.Menu.gameObject.SetActive(false);
+                    if (Buttons.TryGetValue(previous, out var button) && button) button.SelectButton(false);
                 }
             }
             if (tabNum < 3) return true;
-            if ((previewOnly && Controller.currentTouchType == Controller.TouchType.Joystick) || !previewOnly)
+            if (show)
             {
                 __instance.PresetsTab.gameObject.SetActive(false);
                 __instance.GameSettingsTab.gameObject.SetActive(false);
@@ -106,58 +83,59 @@ namespace HoryTweaks
                 __instance.GameSettingsButton.SelectButton(false);
                 __instance.RoleSettingsButton.SelectButton(false);
 
-                if (ModSettingsTabs.TryGetValue((TabGroup)(tabNum - 3), out settingsTab) && settingsTab != null)
+                var (settings, preset) = Tabs.GetValueOrDefault(group);
+                if (!settings)
                 {
-                    settingsTab.gameObject.SetActive(true);
-                    __instance.MenuDescriptionText.DestroyTranslator();
-                    switch ((TabGroup)(tabNum - 3))
-                    {
-                        case TabGroup.SystemSettings:
-                            __instance.MenuDescriptionText.text = Translator.Get("systemSettingsDesc");
-                            break;
-                        case TabGroup.ModerationSettings:
-                            __instance.MenuDescriptionText.text = Translator.Get("moderationSettingsDesc");
-                            break;
-                        case TabGroup.ModSettings:
-                            __instance.MenuDescriptionText.text = Translator.Get("gameplaySettingsDesc");
-                            break;
-                        case TabGroup.GamemodeSettings:
-                            __instance.MenuDescriptionText.text = Translator.Get("gamemodeSettingsDesc");
-                            break;
-                    }
+                    settings = Object.Instantiate(templateGameOptionsMenu, __instance.GameSettingsTab.transform.parent);
+                    settings.name = Utils.GetTabName(group);
+                    preset = OptionItem.CurrentPreset;
+                    Tabs[group] = (settings, preset);
                 }
+                settings.gameObject.SetActive(true);
+                if (preset != OptionItem.CurrentPreset) RefreshPreset(settings, group);
+                __instance.MenuDescriptionText.DestroyTranslator();
+                __instance.MenuDescriptionText.text = Utils.GetTabName(group, true);
             }
-            if (previewOnly)
-            {
-                __instance.ToggleLeftSideDarkener(false);
-                __instance.ToggleRightSideDarkener(true);
-                return false;
-            }
-            __instance.ToggleLeftSideDarkener(true);
-            __instance.ToggleRightSideDarkener(false);
-            if (ModSettingsButtons.TryGetValue((TabGroup)(tabNum - 3), out button) && button != null)
-                button.SelectButton(true);
+            __instance.ToggleLeftSideDarkener(!previewOnly);
+            __instance.ToggleRightSideDarkener(previewOnly);
+            if (!previewOnly) selected.SelectButton(true);
             return false;
+        }
+
+        internal static void RefreshPreset(GameOptionsMenu menu, TabGroup group)
+        {
+            GameOptionsMenuPatch.ReCreateSettings(menu, group, true);
+            Tabs[group] = (menu, OptionItem.CurrentPreset);
         }
 
         [HarmonyPatch(nameof(GameSettingMenu.OnEnable)), HarmonyPrefix]
         private static bool OnEnablePrefix(GameSettingMenu __instance)
         {
-            if (templateGameOptionsMenu == null)
+            if (owner != __instance)
+            {
+                owner = __instance;
+                ModGameOptionsMenu.Reset();
+                Buttons.Clear();
+                Tabs.Clear();
+                templateGameOptionsMenu = null;
+                templateGameSettingsButton = null;
+            }
+            if (!templateGameOptionsMenu)
             {
                 templateGameOptionsMenu = Object.Instantiate(__instance.GameSettingsTab, __instance.GameSettingsTab.transform.parent);
                 templateGameOptionsMenu.gameObject.SetActive(false);
             }
-            if (templateGameSettingsButton == null)
+            if (!templateGameSettingsButton)
             {
                 templateGameSettingsButton = Object.Instantiate(__instance.GameSettingsButton, __instance.GameSettingsButton.transform.parent);
                 templateGameSettingsButton.gameObject.SetActive(false);
             }
+            EnsureButtons(__instance);
             SetDefaultButton(__instance);
             ControllerManager.Instance.OpenOverlayMenu(__instance.name, __instance.BackButton, __instance.DefaultButtonSelected, __instance.ControllerSelectable, false);
             DestroyableSingleton<HudManager>.Instance.menuNavigationPrompts.SetActive(false);
             if (Controller.currentTouchType != Controller.TouchType.Joystick)
-                __instance.ChangeTab(1, Controller.currentTouchType == Controller.TouchType.Joystick);
+                __instance.ChangeTab(1, false);
             __instance.StartCoroutine(__instance.CoSelectDefault());
             return false;
         }
@@ -165,21 +143,18 @@ namespace HoryTweaks
         [HarmonyPatch(nameof(GameSettingMenu.Close)), HarmonyPostfix]
         private static void ClosePostfix(GameSettingMenu __instance)
         {
-            foreach (var button in ModSettingsButtons.Values)
-                Object.Destroy(button);
-            foreach (var tab in ModSettingsTabs.Values)
-                Object.Destroy(tab);
-            ModSettingsButtons = new();
-            ModSettingsTabs = new();
-        }
-    }
-
-    [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.RpcSyncSettings))]
-    public class RpcSyncSettingsPatch
-    {
-        public static void Postfix()
-        {
-            OptionItem.SyncAllOptions();
+            if (owner != __instance) return;
+            foreach (var button in Buttons.Values)
+            {
+                if (!button) continue;
+                __instance.ControllerSelectable.Remove(button);
+                Object.Destroy(button.gameObject);
+            }
+            foreach (var (tab, _) in Tabs.Values)
+                if (tab) Object.Destroy(tab.gameObject);
+            ModGameOptionsMenu.Reset();
+            Buttons.Clear();
+            Tabs.Clear();
         }
     }
 }

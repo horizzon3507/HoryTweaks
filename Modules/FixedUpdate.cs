@@ -1,7 +1,4 @@
 using AmongUs.GameOptions;
-using Hazel;
-using System;
-using System.Runtime.CompilerServices;
 using InnerNet;
 using UnityEngine;
 
@@ -10,274 +7,225 @@ namespace HoryTweaks;
 [HarmonyPatch(typeof(InnerNetClient), nameof(InnerNetClient.FixedUpdate))]
 public static class FixedUpdate
 {
-    public static Dictionary<byte, float> BadMovementTimer = new Dictionary<byte, float>();
-    public static readonly Dictionary<string, Vector2> SpawnRange = new()
+    internal static readonly Dictionary<int, float> BadMovementTimer = new();
+    internal static readonly AfkTracker Afk = new();
+    private static readonly List<PlayerControl> Phantoms = new(3);
+    internal static bool RolesChanged = true;
+
+    internal static void ResetMovement()
     {
-        ["Skeld"] = new(-0.8f, 1.2f),
-        ["Mira"] = new(-4.4f, 2.4f),
-        ["MiraMeeting"] = new(23.9f, 2.6f),
-        ["Polus"] = new(16.6f, -1.1f),
-        ["PolusMeeting"] = new(19.5f, -16.9f),
-        ["AirshipMeeting"] = new(11f, 15.3f),
-        ["Fungle"] = new(-9.8f, 1.8f),
-        ["FungleMeetings"] = new(-3.1f, -1.3f)
-    };
+        BadMovementTimer.Clear();
+        Phantoms.Clear();
+        RolesChanged = true;
+    }
+    private static float nextLobbyTick;
 
-    public static float Range = 4f;
-
-    public static Dictionary<byte, Vector2> Position = new Dictionary<byte, Vector2>();
     public static void Postfix()
     {
-        if (Utils.InGame && !Utils.IsMeeting && !ExileController.Instance)
+        var client = AmongUsClient.Instance;
+        if (!client) return;
+        float now = Time.unscaledTime;
+        if (now >= nextLobbyTick)
         {
-            Main.GameTimer += Time.fixedDeltaTime;
-            Main.AfkTimer += Time.fixedDeltaTime;
+            nextLobbyTick = now + 0.2f;
+            FixedUpdateInGamePatch.Tick();
         }
 
-        GameObject n = GameObject.Find("NewRequestInactive");
-        if (n != null)
+        if (client.GameState != InnerNetClient.GameStates.Started || MeetingHud.Instance || ExileController.Instance) return;
+        float delta = Time.fixedDeltaTime;
+        Main.GameTimer += delta;
+        Main.AfkTimer += delta;
+        if (!client.AmHost)
         {
-            n.SetActive(false);
+            RolesChanged = true;
+            return;
         }
-
-        GameObject nr = GameObject.Find("NewRequest");
-        if (nr != null)
-        {
-            nr.SetActive(false);
-        }
-
-        if (!AmongUsClient.Instance.AmHost) return;
         DisableDevice.FixedUpdate();
 
-        if (Main.AfkTimer >= Options.AfkTimer.GetInt())
+        bool second = Main.AfkTimer >= 1f;
+        if (second)
         {
             Main.AfkTimer = 0;
-
-            if (!Options.EnableAfkDetection.GetBool()) return;
-
-            foreach (var p in PlayerControl.AllPlayerControls)
-            {
-                if (p.Data == null || p == PlayerControl.LocalPlayer || p.Data.IsDead) continue;
-                
-                Vector2 newPos = p.GetTruePosition();
-
-                if (Options.OnlyDetectSpawn.GetBool() && !IsSpawn(newPos))
-                {
-                    Position[p.PlayerId] = newPos;
-                    continue;
-                }
-
-                if (Position.TryGetValue(p.PlayerId, out Vector2 oldPos))
-                {
-                    if (Vector2.Distance(oldPos, newPos) < 0.05f)
-                    {
-                        switch (Options.AfkPenalty.GetValue())
-                        {
-                            case 0:
-                                AmongUsClient.Instance.KickPlayer(p.Data.ClientId, false);
-                                Logger.Info(Translator.Get("afkKick", p.Data.PlayerName, Options.AfkTimer.GetInt()), "AfkManagement");
-                                Logger.SendInGame(Translator.Get("afkKick", p.Data.PlayerName, Options.AfkTimer.GetInt()));
-                                break;
-
-                            case 1:
-                                AmongUsClient.Instance.KickPlayer(p.Data.ClientId, true);
-                                Logger.Info(Translator.Get("afkBan", p.Data.PlayerName, Options.AfkTimer.GetInt()), "AfkManagement");
-                                Logger.SendInGame(Translator.Get("afkBan", p.Data.PlayerName, Options.AfkTimer.GetInt()));
-                                break;
-
-                            case 2:
-                                Logger.Info(Translator.Get("afkNotify", p.Data.PlayerName, Options.AfkTimer.GetInt()), "AfkManagement");
-                                Logger.SendInGame(Translator.Get("afkNotify", p.Data.PlayerName, Options.AfkTimer.GetInt()));
-                                break;
-                        }
-                    }
-                }
-                Position[p.PlayerId] = p.GetTruePosition();
-            }
+            if (OnGameStartPatch.PastStartScreen && Options.EnableAfkDetection.GetBool()) CheckAfk(Options.AfkTimer.GetInt());
+            else Afk.Clear();
         }
 
-        if (Options.Gamemode.GetValue() == 3 && !Utils.isHideNSeek)
+        int mode = Options.Gamemode.GetValue();
+        if (mode == 1)
         {
-            foreach (var p in PlayerControl.AllPlayerControls)
+            if (TeamShield.Due(second) && !Options.SNSSuicideMode.GetBool() && !Utils.isHideNSeek)
+                TeamShield.Refresh();
+            return;
+        }
+        if (mode != 3 || !OnGameStartPatch.PastStartScreen || Utils.isHideNSeek) return;
+        if (second || RolesChanged)
+        {
+            RolesChanged = false;
+            Phantoms.Clear();
+            foreach (var candidate in PlayerControl.AllPlayerControls)
             {
-                if (p.Data.RoleType == RoleTypes.Phantom && !p.PhantomFadeActive && !p.Data.IsDead && p.MyPhysics.GetVelocity() != new Vector2(0, 0) && OnGameStartPatch.PastStartScreen)
-                {
-                    if (!BadMovementTimer.ContainsKey(p.Data.PlayerId))
-                    {
-                        BadMovementTimer[p.Data.PlayerId] = 0f;
-                    }
-
-                    BadMovementTimer[p.Data.PlayerId] += Time.fixedDeltaTime;
-
-                    if (BadMovementTimer[p.Data.PlayerId] > Options.BadMoveTimeToSuicide.GetInt())
-                    {
-                        p.RpcSetRole(RoleTypes.ImpostorGhost);
-                        Logger.Info($" {p.Data.PlayerName} wrongfully moved for {Options.BadMoveTimeToSuicide.GetInt()}s and suicided", "SNSKillManager");
-                        Logger.SendInGame($" {p.Data.PlayerName} wrongfully moved for {Options.BadMoveTimeToSuicide.GetInt()}s and suicided");
-                    }
-                }
+                if (!candidate) continue;
+                var info = candidate.Data;
+                if (info && info.RoleType == RoleTypes.Phantom) Phantoms.Add(candidate);
             }
         }
-
-        if (Options.Gamemode.GetValue() == 1 && !Utils.isHideNSeek && !Utils.IsLobby && !Options.SNSSuicideMode.GetBool())
+        if (Phantoms.Count == 0) return;
+        int limit = Options.BadMoveTimeToSuicide.GetInt();
+        foreach (var player in Phantoms)
         {
-            foreach (var p in PlayerControl.AllPlayerControls)
-            {
-                if (p.Data == null || p.Data.IsDead || p.Data.RoleType == RoleTypes.Shapeshifter) continue;
-
-                if (p.protectedByGuardianId == -1)
-                {
-                    p.RpcProtectPlayer(p, p.cosmetics.ColorId);
-                }
-                p.Data.MarkDirty();
-            }
+            if (!player) continue;
+            var data = player.Data;
+            if (!data || data.Disconnected || data.IsDead || data.ClientId < 0 ||
+                data.RoleType != RoleTypes.Phantom || player.PhantomFadeActive) continue;
+            var physics = player.MyPhysics;
+            if (!physics || physics.GetVelocity() == Vector2.zero) continue;
+            int id = data.ClientId;
+            float elapsed = BadMovementTimer.GetValueOrDefault(id) + delta;
+            BadMovementTimer[id] = elapsed;
+            if (elapsed <= limit) continue;
+            player.RpcSetRole(RoleTypes.ImpostorGhost);
+            string message = $" {data.PlayerName} wrongfully moved for {limit}s and suicided";
+            Logger.Info(message, "SNSKillManager");
+            Logger.SendInGame(message);
         }
     }
 
-    private static bool IsSpawn(Vector2 pos)
+    private static void CheckAfk(int interval)
     {
-        switch (Utils.GetActiveMapId())
+        bool spawnOnly = Options.OnlyDetectSpawn.GetBool();
+        byte map = spawnOnly ? Utils.GetActiveMapId() : (byte)0;
+        int penalty = Options.AfkPenalty.GetValue();
+        Afk.Configure(interval, spawnOnly, penalty);
+        var players = PlayerControl.AllPlayerControls;
+        for (int i = players.Count - 1; i >= 0; i--)
         {
-            case 0:
-                return Vector2.Distance(pos, SpawnRange["Skeld"]) <= Range;
+            var player = players[i];
+            if (!player || player.AmOwner) continue;
+            var data = player.Data;
+            if (!data || data.Disconnected || data.IsDead || data.ClientId < 0) continue;
+            int id = data.ClientId;
+            var pos = player.GetTruePosition();
+            if (!Afk.Check(id, pos.x, pos.y, Main.GameTimer, map)) continue;
 
-            case 1:
-                return Vector2.Distance(pos, SpawnRange["Mira"]) <= Range || Vector2.Distance(pos, SpawnRange["MiraMeeting"]) <= Range;
-
-            case 2:
-                return Vector2.Distance(pos, SpawnRange["Polus"]) <= Range || Vector2.Distance(pos, SpawnRange["PolusMeeting"]) <= Range;
-
-            case 4:
-                return Vector2.Distance(pos, SpawnRange["AirshipMeeting"]) <= Range;
-
-            case 5:
-                return Vector2.Distance(pos, SpawnRange["Fungle"]) <= Range || Vector2.Distance(pos, SpawnRange["FungleMeetings"]) <= Range;
-
-            default:
-                return true;
+            string key = penalty switch { 0 => "afkKick", 1 => "afkBan", _ => "afkNotify" };
+            string message = Translator.Get(key, data.PlayerName, interval);
+            if (penalty is 0 or 1) AmongUsClient.Instance.KickPlayer(id, penalty == 1);
+            Logger.Info(message, "AfkManagement");
+            Logger.SendInGame(message);
         }
     }
 }
 
-[HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.FixedUpdate))]
-class FixedUpdateInGamePatch
+[HarmonyPatch(typeof(RoleManager), nameof(RoleManager.SetRole))]
+internal static class MovementRolePatch
 {
-    private static Dictionary<byte, string> LastColors = new();
-    private static float t;
-    private static GameObject settingsLabel;
+    private static void Postfix() => FixedUpdate.RolesChanged = true;
+}
 
-    public static void Postfix(PlayerControl __instance)
+internal static class FixedUpdateInGamePatch
+{
+    internal static LobbyMode Mode;
+
+    internal static void ApplyMode(int mode, bool? zeroVote = null)
     {
-        if (__instance == null || __instance.PlayerId == 255) return;
+        if (!Mode.Active && mode is not (1 or 3) && zeroVote != true) return;
+        var options = Main.NormalOptions;
+        if (options == null) return;
+        float cooldown = options.KillCooldown;
+        float desired = Mode.Cooldown(mode, zeroVote, cooldown);
+        if (cooldown != desired) options.KillCooldown = desired;
+        if (!Mode.Seek && mode is not (1 or 3)) return;
+        var roles = options.roleOptions;
+        (int, int) Read(RoleTypes role) => (roles.GetNumPerGame(role), roles.GetChancePerGame(role));
+        var shift = Read(RoleTypes.Shapeshifter);
+        var phantom = Read(RoleTypes.Phantom);
+        var viper = Read(RoleTypes.Viper);
+        var target = Mode.Rates(mode, shift, phantom, viper);
+        if (shift != target.Shift) roles.SetRoleRate(RoleTypes.Shapeshifter, target.Shift.Item1, target.Shift.Item2);
+        if (phantom != target.Phantom) roles.SetRoleRate(RoleTypes.Phantom, target.Phantom.Item1, target.Phantom.Item2);
+        if (viper != target.Viper) roles.SetRoleRate(RoleTypes.Viper, target.Viper.Item1, target.Viper.Item2);
+    }
 
-        t += Time.deltaTime;
-        if (t < 0.2f) return;
-        t = 0f;
-        if (Utils.IsLobby)
+    internal static void Tick()
+    {
+        if (!PlayerControl.LocalPlayer) return;
+        bool lobby = Utils.IsLobby;
+        if (lobby)
         {
-            int access = Utils.CheckAccessLevel(__instance.Data.FriendCode);
-            string color = access switch
+            bool details = !Main.DisableLobbyInfo.Value;
+            foreach (var player in PlayerControl.AllPlayerControls)
             {
-                1 => "yellow",
-                2 => "purple",
-                3 => "red",
-                _ => "white"
-            };
-
-            //if (!LastColors.TryGetValue(__instance.PlayerId, out var lastColor) || lastColor != color || !__instance.cosmetics.nameText.text.Contains($"<color={color}>"))
-            {
-                if (Main.DisableLobbyInfo.Value && __instance.cosmetics.nameText.text != $"<color={color}>{__instance.Data.PlayerName}</color>")
-                {
-                    __instance.cosmetics.nameText.text = $"<color={color}>{__instance.Data.PlayerName}</color>";
-                }
-                if ( !Main.DisableLobbyInfo.Value && __instance.cosmetics.nameText.text != $"<size=70%><color=#00ffff>Lv.{__instance.Data.PlayerLevel}</color> | <color=yellow>{AmongUsClient.Instance.GetClientFromCharacter(__instance).PlatformData.Platform}</size>\n<color={color}>{__instance.Data.PlayerName}</color>")
-                {
-                    __instance.cosmetics.nameText.text = $"<size=60%><color=#00ffff>Lv.{__instance.Data.PlayerLevel + 1}</color> | <color=yellow>{Utils.ConvertPlatform(AmongUsClient.Instance.GetClientFromCharacter(__instance).PlatformData.Platform)}</size>\n<color={color}>{__instance.Data.PlayerName}</color>";
-                }
-                LastColors[__instance.PlayerId] = color;
+                if (!player) continue;
+                var data = player.Data;
+                if (!data || data.Disconnected) continue;
+                var cosmetics = player.cosmetics;
+                var text = cosmetics ? cosmetics.nameText : null;
+                if (!text) continue;
+                var platform = details ? LobbyLabel.Resolve(data.ClientId, player,
+                    static p => AmongUsClient.Instance.GetClientFromCharacter(p)?.PlatformData?.Platform) : null;
+                int access = Utils.Access.Lookup(data.FriendCode, label: true);
+                //if (!LastColors.TryGetValue(__instance.PlayerId, out var lastColor) || lastColor != color || !__instance.cosmetics.nameText.text.Contains($"<color={color}>"))
+                string label = new LobbyLabel(data.PlayerName, access, platform.HasValue ? data.PlayerLevel : 0, platform).Render(player.PlayerId);
+                if (text.text != label) text.text = label;
             }
         }
 
-        if (!AmongUsClient.Instance.AmHost) return;
-
-        if (settingsLabel == null) settingsLabel = GameObject.Find("GameSettingsLabel");
+        if (!AmongUsClient.Instance.AmHost)
+        {
+            Mode = default;
+            if (Utils.Poll != null || Utils.AutomaticPolls != null) Utils.CancelPoll();
+            return;
+        }
+        if (lobby && !GameStartManagerUpdatePatch.CountingDown)
+        {
+            if (Utils.Poll != null) Utils.TickPoll(Time.unscaledTimeAsDouble);
+            else if (Utils.AutomaticPolls is { } schedule)
+            {
+                switch (schedule.TakeDue(Time.unscaledTimeAsDouble, ChatDelivery.Busy))
+                {
+                    case PollKind.Map: Utils.MapVote(true); break;
+                    case PollKind.Mode: Utils.ModeVote(true); break;
+                }
+                if (!schedule.Pending) Utils.AutomaticPolls = null;
+            }
+        }
+        else if (Utils.Poll != null) Utils.CancelPoll(keepSchedule: lobby);
 
         int gamemode = Options.Gamemode.GetValue();
 
-        switch (gamemode)
+        // SnS
+        // Speedrun
+        // PnS
+        // 1 = Shift and Seek
+        // 2 = Speedrun
+        // 3 = Poof and Seek
+        if (lobby)
         {
-
-            case 0:
-                break;
-
-            case 1: // SnS
-                if (!Utils.InGame)
-                {
-                    if (Main.NormalOptions.KillCooldown != 2.5f)
-                    {
-                        Main.NormalOptions.KillCooldown = 2.5f;
-                        Main.NormalOptions.roleOptions.SetRoleRate(RoleTypes.Shapeshifter, 3, 100);
-                        Main.NormalOptions.roleOptions.SetRoleRate(RoleTypes.Phantom, 0, 0);
-                        Main.NormalOptions.roleOptions.SetRoleRate(RoleTypes.Viper, 0, 0);
-                    }
-                }
-                break;
-
-            case 2: // Speedrun
-                break;
-
-            case 3: // PnS
-                if (!Utils.InGame)
-                {
-                    if (Main.NormalOptions.KillCooldown != 1f)
-                    {
-                        Main.NormalOptions.KillCooldown = 1f;
-                        Main.NormalOptions.roleOptions.SetRoleRate(RoleTypes.Shapeshifter, 0, 0);
-                        Main.NormalOptions.roleOptions.SetRoleRate(RoleTypes.Phantom, 3, 100);
-                        Main.NormalOptions.roleOptions.SetRoleRate(RoleTypes.Viper, 0, 0);
-                    }
-                }
-                break;
+            ApplyMode(gamemode);
+            return;
         }
 
-        if (Utils.InGame && !Utils.IsMeeting && !ExileController.Instance && Main.GameTimer > 6)
+        if (gamemode == 0 || Utils.HandlingGameEnd || !Utils.InGame || Utils.IsMeeting || ExileController.Instance ||
+            Main.GameTimer <= 6 || Utils.isHideNSeek || Options.NoGameEnd.GetBool()) return;
+        int limit = gamemode switch
         {
-            // 1 = Shift and Seek
-            if (Options.Gamemode.GetValue() == 1 && !Utils.isHideNSeek && Options.CrewAutoWinsGameAfter.GetInt() != 0 && !Options.NoGameEnd.GetBool())
-            {                        
-                if (Main.GameTimer > Options.CrewAutoWinsGameAfter.GetInt())
-                {
-                    Main.GameTimer = 0f;
-
-                    Utils.ContinueEndGame((byte)GameOverReason.CrewmatesByVote);
-                    Logger.Info($" Crewmates won because the game took longer than {Options.CrewAutoWinsGameAfter.GetInt()}s", "SNSManager");
-                    NormalGameEndChecker.CheckWinnerText("SnSTimer");
-                }
-            }
-            // 2 = Speedrun
-            if (Options.Gamemode.GetValue() == 2 && !Utils.isHideNSeek && Options.GameAutoEndsAfter.GetInt() != 0 && !Options.NoGameEnd.GetBool())
-            {                        
-                if (Main.GameTimer > Options.GameAutoEndsAfter.GetInt())
-                {
-                    Main.GameTimer = 0f;
-
-                    Utils.CustomWinnerEndGame(PlayerControl.LocalPlayer, 0);
-                    Logger.Info($" No one won because the game took longer than {Options.GameAutoEndsAfter.GetInt()}s", "SpeedrunManager");
-                    NormalGameEndChecker.CheckWinnerText("NoOneWinsSpeedrun");
-                }
-            }
-            // 3 = Poof and Seek
-            if (Options.Gamemode.GetValue() == 3 && !Utils.isHideNSeek && !Options.NoGameEnd.GetBool())
-            {
-                if (Main.GameTimer > Options.PNSCrewAutoWinsGameAfter.GetInt())
-                {
-                    Main.GameTimer = 0f;
-
-                    Utils.ContinueEndGame((byte)GameOverReason.CrewmatesByVote);
-                    Logger.Info($" Crewmates won because the game took longer than {Options.PNSCrewAutoWinsGameAfter.GetInt()}s", "PNSManager");
-                    NormalGameEndChecker.CheckWinnerText("PnSTimer");
-                }
-            }
+            1 => Options.CrewAutoWinsGameAfter.GetInt(),
+            2 => Options.GameAutoEndsAfter.GetInt(),
+            3 => Options.PNSCrewAutoWinsGameAfter.GetInt(),
+            _ => 0
+        };
+        if (limit <= 0 || Main.GameTimer <= limit) return;
+        Main.GameTimer = 0f;
+        if (gamemode == 2)
+        {
+            NormalGameEndChecker.LastWinReason = $"No one wins. ({limit}s Timer)";
+            Utils.CustomWinnerEndGame(PlayerControl.LocalPlayer, 0);
         }
+        else
+        {
+            NormalGameEndChecker.LastWinReason = $"Crewmates Win! (Survived {limit}s)";
+            Utils.ContinueEndGame(GameOverReason.CrewmatesByVote);
+        }
+        Logger.Info(NormalGameEndChecker.LastWinReason, "GameTimer");
     }
 }

@@ -4,7 +4,6 @@ using System.IO;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
-using System.Reflection;
 using UnityEngine;
 
 // https://github.com/EnhancedNetwork/TownofHost-Enhanced/blob/main/Modules/BanManager.cs
@@ -20,29 +19,30 @@ public static class BanManager
 #endif
 
     public static string RemoveHtmlTags(this string str) => Regex.Replace(str, "<[^>]*?>", "");
-    private static readonly string DenyNameListPath = $"{DataPath}/HT-DATA/Deniednames.txt";
-    private static string BanListPath = $"{DataPath}/HT-DATA/Banlist.txt";
-    private static string BanWordPath = $"{DataPath}/HT-DATA/Deniedwords.txt";
-    public static string VipListPath = $"{DataPath}/HT-DATA/VIP.txt";
-    public static string ModeratorListPath = $"{DataPath}/HT-DATA/Moderator.txt";
-    public static string AdminListPath = $"{DataPath}/HT-DATA/Admin.txt";
-    private static string TemplatePath = $"{DataPath}/HT-DATA/Templates.txt";
-    private static string StartWordsPath = $"{DataPath}/HT-DATA/Startwords.txt";
-    public static Dictionary<string, string> Templates = new();
+    private static readonly string Folder = Path.Combine(DataPath, "HT-DATA");
+    private static readonly string DenyNameListPath = AccessList.ResolvePath(Folder, "Deniednames.txt", "DeniedNames.txt");
+    private static readonly string BanListPath = AccessList.ResolvePath(Folder, "Banlist.txt");
+    private static readonly string BanWordPath = AccessList.ResolvePath(Folder, "Deniedwords.txt", "DeniedWords.txt");
+    public static string VipListPath = AccessList.ResolvePath(Folder, "VIP.txt");
+    public static string ModeratorListPath = AccessList.ResolvePath(Folder, "Moderator.txt");
+    public static string AdminListPath = AccessList.ResolvePath(Folder, "Admin.txt");
+    private static readonly string TemplatePath = AccessList.ResolvePath(Folder, "Templates.txt");
+    private static readonly string StartWordsPath = AccessList.ResolvePath(Folder, "Startwords.txt", "StartWords.txt");
+    public static Dictionary<string, string> Templates = new(StringComparer.OrdinalIgnoreCase);
     public static void Init()
     {
         try
         {
-            if (!Directory.Exists($"{DataPath}/HT-DATA")) Directory.CreateDirectory($"{DataPath}/HT-DATA");
+            Directory.CreateDirectory(Folder);
 
-            CheckFile(DenyNameListPath, Translator.Get("bannameWelcome"), "DeniedNames.txt");
-            CheckFile(BanListPath, Translator.Get("banlistWelcome"), "Banlist.txt");
-            CheckFile(BanWordPath, Translator.Get("banwordWelcome"), "DeniedWords.txt");
-            CheckFile(VipListPath, Translator.Get("vipWelcome"), "VIP.txt");
-            CheckFile(ModeratorListPath, Translator.Get("moderatorWelcome"), "Moderator.txt");
-            CheckFile(AdminListPath, Translator.Get("adminWelcome"), "Admin.txt");
-            CheckFile(TemplatePath, Translator.Get("templateWelcome"), "Templates.txt");
-            CheckFile(StartWordsPath, Translator.Get("startWordsWelcome"), "StartWords.txt");
+            CheckFile(DenyNameListPath, "bannameWelcome");
+            CheckFile(BanListPath, "banlistWelcome");
+            CheckFile(BanWordPath, "banwordWelcome");
+            CheckFile(VipListPath, "vipWelcome");
+            CheckFile(ModeratorListPath, "moderatorWelcome");
+            CheckFile(AdminListPath, "adminWelcome");
+            CheckFile(TemplatePath, "templateWelcome");
+            CheckFile(StartWordsPath, "startWordsWelcome");
 
             LoadTemplates();
 
@@ -52,13 +52,6 @@ public static class BanManager
             Logger.Exception(ex, "BanManager");
         }
     }
-    private static string GetResourcesTxt(string path)
-    {
-        var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(path);
-        stream.Position = 0;
-        using StreamReader reader = new(stream, Encoding.UTF8);
-        return reader.ReadToEnd();
-    }
     public static string GetHashedPuid(this ClientData player)
     {
         if (player == null) return "";
@@ -67,11 +60,11 @@ public static class BanManager
     }
     public static string GetHashedPuid(string puid)
     {
-        using SHA256 sha256 = SHA256.Create();
+        if (string.IsNullOrEmpty(puid)) return "";
 
         // get sha-256 hash
-        byte[] sha256Bytes = sha256.ComputeHash(Encoding.UTF8.GetBytes(puid));
-        string sha256Hash = BitConverter.ToString(sha256Bytes).Replace("-", "").ToLower();
+        byte[] sha256Bytes = SHA256.HashData(Encoding.UTF8.GetBytes(puid));
+        string sha256Hash = Convert.ToHexString(sha256Bytes).ToLowerInvariant();
 
         // pick front 5 and last 4
         return string.Concat(sha256Hash.AsSpan(0, 5), sha256Hash.AsSpan(sha256Hash.Length - 4));
@@ -80,63 +73,53 @@ public static class BanManager
     public static void AddBanPlayer(ClientData player)
     {
         if (!AmongUsClient.Instance.AmHost || player == null) return;
-        if (!CheckBanList(player?.FriendCode, player?.GetHashedPuid()))
+        string hash = player.GetHashedPuid();
+        string code = player.FriendCode;
+        if (CheckBanList(code, hash)) return;
+        string name = (player.PlayerName ?? "").RemoveHtmlTags().Replace("\r", "").Replace("\n", "");
+        if (hash.Length == 0 || hash == "e3b0cb855")
         {
-            if (player?.GetHashedPuid() != "" && player?.GetHashedPuid() != null && player?.GetHashedPuid() != "e3b0cb855")
-            {
-                var additionalInfo = "";
-                File.AppendAllText(BanListPath, $"{player?.FriendCode},{player?.GetHashedPuid()},{player.PlayerName.RemoveHtmlTags()}{additionalInfo}\n");
-                Logger.SendInGame($"Added {player?.PlayerName.RemoveHtmlTags()}/{player?.FriendCode}/{player?.GetHashedPuid()} to the BanList");
-            }
-            else Logger.Info($"Failed to add player {player?.PlayerName.RemoveHtmlTags()}/{player?.FriendCode}/{player?.GetHashedPuid()} to the BanList", "AddBanPlayer");
-        }
-    }
-
-    public static void CheckBanPlayer(ClientData player)
-    {
-        if (!AmongUsClient.Instance.AmHost) return;
-
-        string friendcode = player?.FriendCode;
-
-        // Check file BanList.txt
-        if (CheckBanList(friendcode, player?.GetHashedPuid()))
-        {
-            AmongUsClient.Instance.KickPlayer(player.Id, true);
-            Logger.Info($"{player.PlayerName} was in the BanList and has been banned", "BanListBan");
+            Logger.Info($"Failed to add player {name}/{code}/{hash} to the BanList", "AddBanPlayer");
             return;
         }
+        try
+        {
+            using var file = File.Open(BanListPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.Read);
+            using var writer = new StreamWriter(file);
+            if (file.Length > 0)
+            {
+                file.Seek(-1, SeekOrigin.End);
+                if (file.ReadByte() != '\n') writer.WriteLine();
+            }
+            writer.WriteLine($"{code},{hash},{name}");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Logger.Exception(ex, "AddBanPlayer");
+            return;
+        }
+        Logger.SendInGame($"Added {name}/{code}/{hash} to the BanList");
+    }
+
+    public static bool CheckBanPlayer(ClientData player)
+    {
+        // Check file BanList.txt
+        if (!AmongUsClient.Instance.AmHost || player == null ||
+            !CheckBanList(player.FriendCode, player.GetHashedPuid())) return false;
+        AmongUsClient.Instance.KickPlayer(player.Id, true);
+        Logger.Info($"{player.PlayerName} was in the BanList and has been banned", "BanListBan");
+        return true;
     }
     public static bool CheckBanList(string code, string hashedpuid = "")
     {
-        bool OnlyCheckPuid = false;
-        if (code == "" && hashedpuid != "") OnlyCheckPuid = true;
-        else if (code == "") return false;
-
-        string noDiscrim = "";
-        if (code.Contains('#'))
-        {
-            int index = code.IndexOf('#');
-            noDiscrim = code[..index];
-        }
-
         try
         {
-            if (!Directory.Exists($"{DataPath}/HT-DATA")) Directory.CreateDirectory($"{DataPath}/HT-DATA");
-            if (!File.Exists(BanListPath)) File.Create(BanListPath).Close();
-
-            using StreamReader sr = new(BanListPath);
-            string line;
-            while ((line = sr.ReadLine()) != null)
+            if (!File.Exists(BanListPath))
             {
-                if (line.StartsWith("#")) continue;
-                if (line == "") continue;
-                if (!OnlyCheckPuid)
-                {
-                    if (line.Contains(code)) return true;
-                    if (!string.IsNullOrEmpty(noDiscrim) && !line.Contains('#') && line.Contains(noDiscrim)) return true;
-                }
-                if (line.Contains(hashedpuid)) return true;
+                Directory.CreateDirectory(Folder);
+                using var file = File.Open(BanListPath, FileMode.OpenOrCreate);
             }
+            return BanList.Contains(File.ReadLines(BanListPath), code, hashedpuid);
         }
         catch (Exception ex)
         {
@@ -146,90 +129,50 @@ public static class BanManager
     }
     public static bool IsPlayerInDenyName(ClientData client, string name)
     {
-        if (name == "" || !AmongUsClient.Instance.AmHost) return false;
-
-        var deniedNames = File.ReadAllLines(DenyNameListPath).Where(x => !x.StartsWith("#"));
-
-        if (deniedNames.Where(code => !string.IsNullOrWhiteSpace(code)).Any(code => name.Contains(code, StringComparison.OrdinalIgnoreCase)))
+        if (string.IsNullOrEmpty(name) || !AmongUsClient.Instance.AmHost) return false;
+        try
         {
-            AmongUsClient.Instance.KickPlayer(client.Id, false);    
-            Logger.Info($" {name} was kicked because their name was in DenyNameList.txt", "Kick");      
-            Logger.SendInGame($"{name} was kicked because their name was in DenyNameList.txt");    
-            return true;
+            foreach (var code in File.ReadLines(DenyNameListPath))
+            {
+                if (string.IsNullOrWhiteSpace(code) || code[0] == '#' ||
+                    !name.Contains(code, StringComparison.OrdinalIgnoreCase)) continue;
+                AmongUsClient.Instance.KickPlayer(client.Id, false);
+                string message = $"{name} was kicked because their name was in DenyNameList.txt";
+                Logger.Info(message, "Kick");
+                Logger.SendInGame(message);
+                return true;
+            }
         }
-        else return false;
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Logger.Exception(ex, "DeniedNames");
+        }
+        return false;
     }
 
-    public static bool IsWordBanned(PlayerControl player, string input)
+    internal static bool Moderate(PlayerControl player, string input, ref int? level)
     {
+        string normalized = ChatText.Normalize(input).Trim();
+        if (normalized.Length == 0) return false;
+        if (Options.AutoKickStart.GetBool() && Utils.IsLobby &&
+            CheckWords(ref level, StartWordsPath, Options.AutoKickStartStrength.GetBool(), Main.SayStartTimes,
+                Options.AutoKickStartTimes.GetInt(), Options.AutoKickStartAsBan.GetBool(), "startWord")) return true;
 
-        if (input == "" || !AmongUsClient.Instance.AmHost || Utils.CheckAccessLevel(player.Data.FriendCode) > 0 || !Options.EnableDeniedWords.GetBool()) return false;
+        return Options.EnableDeniedWords.GetBool() &&
+            CheckWords(ref level, BanWordPath, Options.DeniedWordsStrength.GetBool(), Main.SayDeniedWordTimes,
+                Options.DeniedWordsToKick.GetInt(), Options.DeniedWordsAsBan.GetBool(), "banWord");
 
-        int clientId = player.Data.ClientId;
-        var bannedWords = File.ReadAllLines(BanWordPath).Select(l => l.Trim()).Where(l => l.Length > 0 && !l.StartsWith("#"));
-
-        if ((Options.DeniedWordsStrength.GetBool() && bannedWords.Where(code => !string.IsNullOrWhiteSpace(code)).Any(code => Utils.RemoveDiacritics(input).Trim().Contains(code, StringComparison.OrdinalIgnoreCase))) || (!Options.DeniedWordsStrength.GetBool() && bannedWords.Where(code => !string.IsNullOrWhiteSpace(code)).Any(code => Utils.RemoveDiacritics(input).Trim().Equals(code, StringComparison.OrdinalIgnoreCase))))
+        bool CheckWords(ref int? access, string path, bool partial, Dictionary<int, int> counts, int limit, bool ban, string key)
         {
-
-            if (!Main.SayDeniedWordTimes.ContainsKey(clientId))
-            {
-                Main.SayDeniedWordTimes.Add(clientId, 0);
-            }
-
-            Main.SayDeniedWordTimes[clientId]++;
-
-            if (Main.SayDeniedWordTimes[clientId] >= Options.DeniedWordsToKick.GetInt())
-            {
-                if (Options.DeniedWordsAsBan.GetBool())
-                {
-                    AmongUsClient.Instance.KickPlayer(clientId, true);
-                    Logger.SendInGame(Translator.Get("banWordBan", player.Data.PlayerName, Options.DeniedWordsToKick.GetInt()));   
-                }
-                else
-                {
-                    AmongUsClient.Instance.KickPlayer(clientId, false);
-                    Logger.SendInGame(Translator.Get("banWordKick", player.Data.PlayerName, Options.DeniedWordsToKick.GetInt())); 
-                }  
-                Logger.Info(Translator.Get("banWordKick", player.Data.PlayerName, Options.DeniedWordsToKick.GetInt()), "DeniedWordKick"); 
-            }
+            var data = player.Data;
+            if (!data || !Utils.Access.ShouldPenalize(path, normalized, partial, data.ClientId, data.FriendCode,
+                    ref access, counts, limit)) return false;
+            string message = Translator.Get(key + (ban ? "Ban" : "Kick"), data.PlayerName, limit);
+            AmongUsClient.Instance.KickPlayer(data.ClientId, ban);
+            Logger.SendInGame(message);
+            Logger.Info(message, key);
             return true;
         }
-        else return false;
-    }
-
-    public static bool IsStartWord(PlayerControl player, string input)
-    {
-        if (input == "" || !AmongUsClient.Instance.AmHost || Utils.CheckAccessLevel(player.Data.FriendCode) > 0 || !Options.AutoKickStart.GetBool() || !Utils.IsLobby) return false;
-
-        int clientId = player.Data.ClientId;
-        var startWords = File.ReadAllLines(StartWordsPath).Select(l => l.Trim()).Where(l => l.Length > 0 && !l.StartsWith("#"));
-
-        if ((Options.AutoKickStartStrength.GetBool() && startWords.Where(code => !string.IsNullOrWhiteSpace(code)).Any(code => Utils.RemoveDiacritics(input).Trim().Contains(code, StringComparison.OrdinalIgnoreCase))) || (!Options.AutoKickStartStrength.GetBool() && startWords.Where(code => !string.IsNullOrWhiteSpace(code)).Any(code => Utils.RemoveDiacritics(input).Trim().Equals(code, StringComparison.OrdinalIgnoreCase))))
-        {
-            if (!Main.SayStartTimes.ContainsKey(clientId))
-            {
-                Main.SayStartTimes.Add(clientId, 0);
-            }
-
-            Main.SayStartTimes[clientId]++;
-
-            if (Main.SayStartTimes[clientId] >= Options.AutoKickStartTimes.GetInt())
-            {
-                if (Options.AutoKickStartAsBan.GetBool()) 
-                {
-                    AmongUsClient.Instance.KickPlayer(clientId, true);
-                    Logger.SendInGame(Translator.Get("startWordBan", player.Data.PlayerName, Options.AutoKickStartTimes.GetInt()));    
-                }
-                else
-                {
-                    AmongUsClient.Instance.KickPlayer(clientId, false);
-                    Logger.SendInGame(Translator.Get("startWordKick", player.Data.PlayerName, Options.AutoKickStartTimes.GetInt()));   
-                }
-                Logger.Info(Translator.Get("startWordKick", player.Data.PlayerName, Options.AutoKickStartTimes.GetInt()), "StartWordKick");
-            }
-            return true;
-        }
-        else return false;
     }
 
     [HarmonyPatch(typeof(BanMenu), nameof(BanMenu.Select))]
@@ -249,32 +192,30 @@ public static class BanManager
     {
         Templates.Clear();
 
-        if (!File.Exists(TemplatePath)) return;
-
-        foreach (var line in File.ReadAllLines(TemplatePath))
+        try
         {
-            if (string.IsNullOrWhiteSpace(line)) continue;
-            if (line.StartsWith("#")) continue;
-
-            int splitIndex = line.IndexOf(':');
-
-            if (splitIndex == -1) continue;
-
-            string key = line[..splitIndex].Trim().ToLower();
-            string value = line[(splitIndex + 1)..].Trim();
-
-            if (!Templates.ContainsKey(key)) Templates.Add(key, value);
+            foreach (var line in File.ReadLines(TemplatePath))
+            {
+                int split = line.IndexOf(':');
+                if (split <= 0 || line[0] == '#') continue;
+                Templates.TryAdd(line[..split].Trim(), line[(split + 1)..].Trim());
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Templates.Clear();
+            Logger.Exception(ex, "LoadTemplates");
         }
     }
 
-    private static void CheckFile(string path, string defaultContent, string name)
+    private static void CheckFile(string path, string key)
     {
         try
         {
             if (!File.Exists(path))
             {
-                Logger.Warn($"Creating a new {name} file", "BanManager");
-                File.WriteAllText(path, defaultContent);
+                Logger.Warn($"Creating a new {Path.GetFileName(path)} file", "BanManager");
+                File.WriteAllText(path, Translator.Get(key));
             }
         }
         catch (Exception ex)
@@ -285,20 +226,9 @@ public static class BanManager
 
     public static string CheckTemplate(string text)
     {
-        Dictionary<string, string> variables = new()
-        {
-            { "ModVersion", Main.ModVersion },
-            { "\\n", Environment.NewLine },
-            { "FirstDeath", NormalGameEndChecker.firstDeath }
-        };
-
-        foreach (var kvp in variables)
-        {
-            text = text.Replace($"{{{kvp.Key}}}", kvp.Value);
-        }
-
-        text = text.Replace("\\n", Environment.NewLine);
-
-        return text;
+        return text.Replace("{ModVersion}", Main.ModVersion)
+            .Replace("{\\n}", Environment.NewLine)
+            .Replace("{FirstDeath}", NormalGameEndChecker.firstDeath)
+            .Replace("\\n", Environment.NewLine);
     }
 }

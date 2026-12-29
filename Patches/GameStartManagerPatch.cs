@@ -1,5 +1,4 @@
 ﻿using System;
-using TMPro;
 using UnityEngine;
 
 namespace HoryTweaks;
@@ -7,103 +6,75 @@ namespace HoryTweaks;
 [HarmonyPatch(typeof(GameStartManager), nameof(GameStartManager.Update))]
 public static class GameStartManagerUpdatePatch
 {
-    public static bool CustomTimerApplied;
-    public static bool Autostarting;
-    public static bool CountingDown;
+    private static readonly AutoStartClock Clock = new();
+    internal static void RosterChanged() => Clock.Invalidate();
+    public static bool CountingDown { get; private set; }
 
-    public static void Prefix(GameStartManager __instance)
+    internal static void Reset(bool enabled = false)
     {
-        if (__instance == null || MeetingHud.Instance != null) return;
-        if (AmongUsClient.Instance == null || !AmongUsClient.Instance.AmHost) return;
+        CountingDown = false;
+        Clock.Reset(Time.timeAsDouble, enabled ? Options.WaitAutoStart.GetInt() : null);
+    }
 
-        if (__instance.StartButton == null || __instance.GameStartText == null) return;
-
-        __instance.MinPlayers = 1;
-
-        if (!Utils.CheckValidData())
+    internal static void ToggleAutoStart()
+    {
+        if (!Utils.IsLobby || !AmongUsClient.Instance.AmHost) return;
+        if (!Main.AutoStart.Value && Clock.Automatic && GameStartManager.InstanceExists &&
+            GameStartManager.Instance.startState == GameStartManager.StartingStates.Countdown)
         {
-            __instance.StartButton.gameObject.SetActive(false);
+            GameStartManager.Instance.ResetStartState();
+            CountingDown = false;
+            Logger.SendInGame(Translator.Get("cancelStartCountdown"));
         }
-        else if (__instance.startState != GameStartManager.StartingStates.Countdown)
-        {
-           __instance.StartButton.gameObject.SetActive(true); 
-        }
+        Clock.Reset(Time.timeAsDouble, Main.AutoStart.Value ? Options.WaitAutoStart.GetInt() : null);
+    }
 
-        if (Main.AutoStart.Value && OnGameJoinedPatch.AutoStartCheck && GameStartManager.InstanceExists && __instance.startState != GameStartManager.StartingStates.Countdown && GameData.Instance?.PlayerCount >= Options.PlayerAutoStart.GetInt())
+    public static void Prefix(GameStartManager __instance, out bool __state)
+    {
+        __state = AmongUsClient.Instance && AmongUsClient.Instance.AmHost && !MeetingHud.Instance &&
+            __instance.StartButton && __instance.GameStartText;
+        if (!__state) return;
+        if (__instance.MinPlayers != 1) __instance.MinPlayers = 1;
+
+        bool counting = __instance.startState == GameStartManager.StartingStates.Countdown;
+        if (!counting && CountingDown) Reset(Main.AutoStart.Value);
+
+        if (counting && !CountingDown)
+            __instance.countDownTimer = Options.StartCountdown.GetInt();
+        else if (!counting && Clock.Refresh(Time.unscaledTimeAsDouble, Utils.CheckValidData) &&
+            Main.AutoStart.Value && Utils.Poll == null && Utils.AutomaticPolls?.Due(Time.unscaledTimeAsDouble) != true &&
+            Clock.TryStart(Time.timeAsDouble, GameData.Instance?.PlayerCount ?? 0, Options.PlayerAutoStart.GetInt()))
         {
             __instance.startState = GameStartManager.StartingStates.Countdown;
             __instance.countDownTimer = Options.AutoStartTimer.GetFloat();
-            __instance.StartButton.gameObject.SetActive(false);
-            Autostarting = true;
-            return;
+            counting = true;
         }
-
-        if (__instance.startState == GameStartManager.StartingStates.Countdown)
-        {
-            CountingDown = true;
-            if (!CustomTimerApplied && !Autostarting)
-            {
-                __instance.countDownTimer = Options.StartCountdown.GetInt();
-                CustomTimerApplied = true;
-            }
-        }
-        else CountingDown = false;
-
-        if (__instance.startState != GameStartManager.StartingStates.Countdown)
-        {
-            Autostarting = false;
-            CustomTimerApplied = false;
-        }
+        CountingDown = counting;
+        var button = __instance.StartButton.gameObject;
+        bool visible = Clock.Ready && !counting;
+        if (button.activeSelf != visible) button.SetActive(visible);
     }
 
-    public static void Postfix(GameStartManager __instance)
+    public static void Postfix(GameStartManager __instance, bool __state)
     {
-        string warningMessage = "";
-
-        if (__instance == null || MeetingHud.Instance != null) return;
-        if (AmongUsClient.Instance == null || !AmongUsClient.Instance.AmHost) return;
-
-        if (__instance.StartButton == null || __instance.GameStartText == null) return;
-
-        if (GameStartManagerStartPatch.warningText != null)
-        {
-            if (warningMessage == "")
-            {
-                GameStartManagerStartPatch.warningText.gameObject.SetActive(false);
-            }
-            else
-            {
-                GameStartManagerStartPatch.warningText.text = warningMessage;
-                GameStartManagerStartPatch.warningText.gameObject.SetActive(true);
-            }
-        }
-
-        if (__instance.GameStartText != null)
-        {
-            __instance.GameStartText.transform.localPosition = new Vector3(__instance.GameStartText.transform.localPosition.x, 2f, __instance.GameStartText.transform.localPosition.z);
-        }
-
-        if (GameStartManagerStartPatch.cancelButton != null)
-        {
-            GameStartManagerStartPatch.cancelButton.gameObject.SetActive(__instance.startState == GameStartManager.StartingStates.Countdown);
-        }
+        if (!__state || !__instance || !__instance.GameStartText) return;
+        var transform = __instance.GameStartText.transform;
+        var position = transform.localPosition;
+        if (position.y != 2f) transform.localPosition = new Vector3(position.x, 2f, position.z);
+        var cancel = GameStartManagerStartPatch.cancelButton;
+        bool counting = __instance.startState == GameStartManager.StartingStates.Countdown;
+        if (cancel && cancel.gameObject.activeSelf != counting) cancel.gameObject.SetActive(counting);
     }
 }
 
 [HarmonyPatch(typeof(GameStartManager), nameof(GameStartManager.Start))]
 public class GameStartManagerStartPatch
 {
-    public static TextMeshPro warningText;
     public static PassiveButton cancelButton;
 
     public static void Postfix(GameStartManager __instance)
     {
         if (__instance == null || !Utils.IsLobby) return;
-
-        warningText = UnityEngine.Object.Instantiate(__instance.GameStartText, __instance.transform.parent);
-        warningText.name = "WarningText";
-        warningText.transform.localPosition = new Vector3(0f, __instance.transform.localPosition.y + 3f, -1f);
-        warningText.gameObject.SetActive(false);
 
         cancelButton = UnityEngine.Object.Instantiate(__instance.StartButton, __instance.transform);
         cancelButton.name = "CancelButton";
@@ -119,6 +90,7 @@ public class GameStartManagerStartPatch
         cancelButton.OnClick.AddListener((UnityEngine.Events.UnityAction)(() =>
         {
             __instance.ResetStartState();
+            GameStartManagerUpdatePatch.Reset(Main.AutoStart.Value);
         }));
     }
 }
@@ -126,10 +98,18 @@ public class GameStartManagerStartPatch
 [HarmonyPatch(typeof(GameStartManager), nameof(GameStartManager.BeginGame))]
 public class GameStartManagerBeginGamePatch
 {
-    public static void Prefix(GameStartManager __instance)
+    public static bool Prefix(GameStartManager __instance)
     {
+        if (!Utils.CheckValidData())
+        {
+            __instance.ResetStartState();
+            GameStartManagerUpdatePatch.Reset(Main.AutoStart.Value);
+            return false;
+        }
+        if (AmongUsClient.Instance.AmHost) FixedUpdateInGamePatch.ApplyMode(Options.Gamemode.GetValue());
         if (Options.NoGameEnd.GetBool()) Logger.SendInGame(Translator.Get("noGameEndWarning"));
         if (Main.GM.Value) Logger.SendInGame(Translator.Get("gameMasterWarningTwo"));
+        return true;
     }
 }
     

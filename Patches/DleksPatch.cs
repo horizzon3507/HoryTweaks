@@ -1,176 +1,167 @@
 using System;
 using UnityEngine;
-using UnityEngine.AddressableAssets;
 using UnityEngine.SceneManagement;
 
 namespace HoryTweaks;
 
 class CreateOptionsPickerPatch
 {
-    public static bool SetDleks = false;
-    public static bool SetDleks2;
     private static bool InitiatedDleks;
-    private static bool isSkeldFlipped = false;
-    public static bool FlippedSkeld
+    private static Il2CppSystem.Collections.Generic.List<UnityEngine.AddressableAssets.AssetReference> flippedPrefabs;
+    internal static bool FlippedSkeld => flippedPrefabs != null &&
+        AmongUsClient.Instance && AmongUsClient.Instance.ShipPrefabs?.Pointer == flippedPrefabs.Pointer;
+
+    internal static void ResetMap()
     {
-        get => isSkeldFlipped;
-        set
+        RestoreSkeld();
+        GameOptionsMapPickerPatch.Clear();
+    }
+
+    private static void RestoreSkeld()
+    {
+        if (flippedPrefabs is { Count: > 3 } ships) (ships[0], ships[3]) = (ships[3], ships[0]);
+        flippedPrefabs = null;
+    }
+
+    private static bool SetFlipped(bool flipped)
+    {
+        var client = AmongUsClient.Instance;
+        var ships = client ? client.ShipPrefabs : null;
+        if (ships == null || ships.Count <= 3) return false;
+        if (flipped && flippedPrefabs?.Pointer == ships.Pointer) return true;
+        RestoreSkeld();
+        if (flipped)
         {
-            if (AmongUsClient.Instance == null || isSkeldFlipped == value) return;
-
-            AssetReference temp = AmongUsClient.Instance.ShipPrefabs[3];
-            AmongUsClient.Instance.ShipPrefabs[3] = AmongUsClient.Instance.ShipPrefabs[0];
-            AmongUsClient.Instance.ShipPrefabs[0] = temp;
-
-            isSkeldFlipped = value;
+            (ships[0], ships[3]) = (ships[3], ships[0]);
+            flippedPrefabs = ships;
         }
+        return true;
     }
 
-    public static void ApplyDleks(bool hideNSeek)
+    internal static bool SelectMap(byte map)
     {
-        SetDleks = true;
-        FlippedSkeld = true;
-
-        if (!Utils.isHideNSeek) Main.NormalOptions.MapId = 0;
-        else Main.HideNSeekOptions.MapId = 0;
+        if (map > 5 || GameOptionsManager.Instance?.CurrentGameOptions == null) return false;
+        bool hide = Utils.isHideNSeek;
+        if (hide ? Main.HideNSeekOptions == null : Main.NormalOptions == null) return false;
+        if (!SetFlipped(map == 3)) return false;
+        byte id = MapArea.BaseMap(map);
+        if (hide) Main.HideNSeekOptions.MapId = id;
+        else Main.NormalOptions.MapId = id;
+        GameOptionsMapPickerPatch.ShowMap(map);
+        return true;
     }
 
-    public static void ClearDleks()
-    {
-        SetDleks = false;
-        FlippedSkeld = false;
-    }
-
-    private static MapSelectButton DleksButton;
-    [HarmonyPatch]
+    [HarmonyPatch(typeof(GameOptionsMapPicker))]
     public static class GameOptionsMapPickerPatch
     {
-        [HarmonyPatch(typeof(GameOptionsMapPicker), nameof(GameOptionsMapPicker.SetupMapButtons))]
-        [HarmonyPostfix]
-        public static void Postfix_Initialize(CreateGameMapPicker __instance)
+        private static GameOptionsMapPicker searchPicker, current;
+        private static MapSelectButton dleksButton;
+        private static byte? pending;
+
+        internal static void Clear()
         {
-            float delay;
-            if (SceneManager.GetActiveScene().name == "MainMenu" && InitiatedDleks)
+            pending = null;
+            current = null;
+            dleksButton = null;
+        }
+
+        internal static void ShowMap(byte map)
+        {
+            if (!current) return;
+            pending = map;
+            if (!current.gameObject.activeInHierarchy || map == 3 && !dleksButton) return;
+            var icons = current.AllMapIcons;
+            if (icons == null) return;
+            pending = null;
+            byte id = MapArea.BaseMap(map);
+            foreach (var icon in icons)
             {
-                delay = 0.2f;
+                if (icon == null || (byte)icon.Name != id) continue;
+                current.SelectMap(icon);
+                break;
+            }
+            if (map == 3) SelectButton(current, dleksButton);
+        }
+
+        [HarmonyPatch(nameof(GameOptionsMapPicker.SetupMapButtons)), HarmonyPostfix]
+        public static void Initialize(GameOptionsMapPicker __instance)
+        {
+            string scene = SceneManager.GetActiveScene().name;
+            if (scene == "FindAGame")
+            {
+                searchPicker = __instance;
+                ResetMap();
+                return;
+            }
+            if (searchPicker == __instance) searchPicker = null;
+            if (current != __instance) pending = null;
+            current = __instance;
+            dleksButton = null;
+            float delay = scene == "MainMenu" && InitiatedDleks ? 0.2f : 0f;
+            InitiatedDleks = true;
+            new LateTask(() => AddButton(__instance), delay, "ApplyDleks", TaskScope.Menu);
+        }
+
+        private static void AddButton(GameOptionsMapPicker picker)
+        {
+            if (!picker || picker != current || !picker.MapImage || !picker.MapName) return;
+            var parent = picker.transform;
+            var existing = parent.Find("DleksButton");
+            MapSelectButton button;
+            if (existing)
+            {
+                button = existing.GetComponent<MapSelectButton>();
+                if (!button) return;
             }
             else
             {
-                delay = 0f;
-                InitiatedDleks = true;
+                var buttons = parent.GetComponentsInChildren<MapSelectButton>();
+                const int slot = 3;
+                if (buttons.Length <= slot || !buttons[0] || !buttons[slot]) return;
+                button = Object.Instantiate(buttons[0], parent);
+                button.name = "DleksButton";
+                button.transform.position = buttons[slot].transform.position;
+                button.transform.SetSiblingIndex(slot + 2);
+                foreach (var icon in button.MapIcon)
+                    if (icon) icon.flipX = true;
+                for (int i = slot; i < buttons.Length; i++)
+                    buttons[i].transform.localPosition += new Vector3(0.625f, 0f, 0f);
             }
 
-            if (SceneManager.GetActiveScene().name == "FindAGame") return;
-
-            new LateTask(() =>
+            dleksButton = button;
+            button.Button.OnClick.RemoveAllListeners();
+            button.Button.OnClick.AddListener((Action)(() =>
             {
-                int DleksPos = 3;
-            
-                MapSelectButton[] AllMapButton = __instance.transform.GetComponentsInChildren<MapSelectButton>();
-                AllMapButton = AllMapButton.Where(x => x.gameObject.name != "DleksButton").ToArray();
-
-                if (AllMapButton != null)
-                {
-                    GameObject dlekS_ehT = null;
-                    if (!SetDleks2 || SceneManager.GetActiveScene().name != "MainMenu")
-                    {
-                        dlekS_ehT = UnityEngine.Object.Instantiate(AllMapButton[0].gameObject, __instance.transform);
-                        dlekS_ehT.name = "DleksButton";
-                        SetDleks2 = true;
-                    }
-                    else
-                    {
-                        dlekS_ehT = __instance.transform.Find("DleksButton")?.gameObject;
-                    }
-
-                    if (dlekS_ehT == null) return;
-                    dlekS_ehT.name = "DleksButton";
-                    dlekS_ehT.transform.position = AllMapButton[DleksPos].transform.position;
-                    dlekS_ehT.transform.SetSiblingIndex(DleksPos + 2);
-                    MapSelectButton dlekS_ehT_MapButton = dlekS_ehT.GetComponent<MapSelectButton>();
-                    DleksButton = dlekS_ehT_MapButton;
-                
-                    foreach (var icon in dlekS_ehT_MapButton.MapIcon)
-                    {
-                        if (icon == null || icon.transform == null) continue;
-                        icon.flipX = true;
-                    }
-                    dlekS_ehT_MapButton.Button.OnClick.RemoveAllListeners();
-                    dlekS_ehT_MapButton.Button.OnClick.AddListener((UnityEngine.Events.UnityAction)(() =>
-                    {
-                        FlippedSkeld = true;
-
-                        __instance.SelectMap(__instance.AllMapIcons[0]);
-
-                        if (__instance.selectedButton)
-                        {
-                            __instance.selectedButton.Button.SelectButton(false);
-                        }
-                        __instance.selectedButton = dlekS_ehT_MapButton;
-                        __instance.selectedButton.Button.SelectButton(true);
-                        __instance.selectedMapId = 3;
-
-                        if (!Utils.isHideNSeek)
-                            Main.NormalOptions.MapId = 0;
-                        else if (Utils.isHideNSeek)
-                            Main.HideNSeekOptions.MapId = 0;
-
-                        __instance.MapImage.sprite = Utils.LoadSprite($"HoryTweaks.Resources.Images.DleksBanner.png", 100f);
-                        __instance.MapName.sprite = Utils.LoadSprite($"HoryTweaks.Resources.Images.DleksBanner-Wordart.png", 100f);
-                    }));
-
-                    for (int i = DleksPos; i < AllMapButton.Length; i++)
-                    {
-                        AllMapButton[i].transform.localPosition += new Vector3(0.625f, 0f, 0f);
-                    }
-
-                    if (DleksButton != null)
-                    {
-                        if (SetDleks)
-                        {
-                            if (__instance.selectedButton)
-                            {
-                                __instance.selectedButton.Button.SelectButton(false);
-                            }
-                            DleksButton.Button.SelectButton(true);
-                            __instance.selectedButton = DleksButton;
-                            __instance.selectedMapId = 3;
-
-                            __instance.MapImage.sprite = Utils.LoadSprite($"HoryTweaks.Resources.Images.DleksBanner.png", 100f);
-                            __instance.MapName.sprite = Utils.LoadSprite($"HoryTweaks.Resources.Images.DleksBanner-Wordart.png", 100f);
-                        }
-                        else
-                        {
-                            DleksButton.Button.SelectButton(false);
-                        }
-                    }
-                }
-            }, delay, "ApplyDleks");
+                if (picker && picker == current && button) SelectMap(3);
+            }));
+            if (FlippedSkeld) SelectButton(picker, button);
+            else button.Button.SelectButton(false);
         }
 
-        [HarmonyPatch(typeof(GameOptionsMapPicker), nameof(GameOptionsMapPicker.FixedUpdate))]
-        [HarmonyPrefix]
-        public static bool Prefix_FixedUpdate(GameOptionsMapPicker __instance)
+        private static void SelectButton(GameOptionsMapPicker picker, MapSelectButton button)
         {
-            if (__instance == null) return true;
+            if (picker.selectedButton) picker.selectedButton.Button.SelectButton(false);
+            picker.selectedButton = button;
+            button.Button.SelectButton(true);
+            picker.selectedMapId = 3;
+            picker.MapImage.sprite = Utils.LoadSprite("HoryTweaks.Resources.Images.DleksBanner.png", 100f);
+            picker.MapName.sprite = Utils.LoadSprite("HoryTweaks.Resources.Images.DleksBanner-Wordart.png", 100f);
+        }
 
-            if (__instance.MapName == null) return false;
-
-            FlippedSkeld = (__instance.selectedMapId == 3);
-
-            if (DleksButton != null) SetDleks = __instance.selectedMapId == 3;
-
-            if (__instance.selectedMapId == 3)
+        [HarmonyPatch(nameof(GameOptionsMapPicker.FixedUpdate)), HarmonyPrefix]
+        public static bool UpdateSelection(GameOptionsMapPicker __instance)
+        {
+            if (!__instance.MapName) return false;
+            if (pending is byte map && current == __instance) ShowMap(map);
+            bool flipped = __instance.selectedMapId == 3;
+            if (searchPicker != null && searchPicker == __instance)
             {
-                if (SceneManager.GetActiveScene().name == "FindAGame")
-                {
-                    __instance.SelectMap(0);
-                    SetDleks = false;
-                }
-                return false;
+                if (flipped) __instance.SelectMap(0);
+                return !flipped;
             }
-
-            return true;
+            if (flippedPrefabs != null && !flipped && pending == null && current == __instance && dleksButton)
+                SetFlipped(false);
+            return !flipped;
         }
     }
 
@@ -180,73 +171,76 @@ class CreateOptionsPickerPatch
         public static void Postfix(CreateOptionsPicker __instance)
         {
             Transform mapPickerTransform = __instance.transform.Find("MapPicker");
-            MapPickerMenu mapPickerMenu = mapPickerTransform.Find("Map Picker Menu").GetComponent<MapPickerMenu>();
+            var buttons = __instance.MapMenu ? __instance.MapMenu.MapButtons : null;
+            if (!mapPickerTransform || buttons is not { Length: 5 }) return;
+            foreach (var item in buttons) if (!item) return;
+            var menu = mapPickerTransform.Find("Map Picker Menu");
+            if (!menu || menu.Find("Dleks")) return;
+            if (!menu.GetComponent<MapPickerMenu>()) return;
 
-            MapFilterButton airhipIconInMenu = __instance.MapMenu.MapButtons[3];
-            MapFilterButton fungleIconInMenu = __instance.MapMenu.MapButtons[4];
-            MapFilterButton skeldIconInMenu = __instance.MapMenu.MapButtons[0];
-            MapFilterButton dleksIconInMenuCopy = UnityEngine.Object.Instantiate(airhipIconInMenu, airhipIconInMenu.transform.parent);
+            MapFilterButton airshipIcon = buttons[3];
+            MapFilterButton skeldIcon = buttons[0];
 
-            Transform skeldMenuButton = mapPickerMenu.transform.Find("Skeld");
-            Transform polusMenuButton = mapPickerMenu.transform.Find("Polus");
-            Transform airshipMenuButton = mapPickerMenu.transform.Find("Airship");
-            Transform fungleMenuButton = mapPickerMenu.transform.Find("Fungle");
-            Transform dleksMenuButtonCopy = UnityEngine.Object.Instantiate(airshipMenuButton, airshipMenuButton.parent);
+            Transform skeldMenuButton = menu.Find("Skeld");
+            Transform polusMenuButton = menu.Find("Polus");
+            Transform airshipMenuButton = menu.Find("Airship");
+            Transform fungleMenuButton = menu.Find("Fungle");
+            if (!skeldMenuButton || !polusMenuButton || !airshipMenuButton || !fungleMenuButton ||
+                !airshipIcon.Icon || !skeldIcon.Icon) return;
+            var sourceButton = airshipMenuButton.GetComponent<PassiveButton>();
+            var image = skeldMenuButton.Find("Image");
+            var backdrop = menu.Find("Backdrop");
+            if (!sourceButton || sourceButton.OnClick?.m_PersistentCalls?.m_Calls is not { Count: > 0 } ||
+                !backdrop || !image || !image.TryGetComponent<SpriteRenderer>(out var skeldImage) ||
+                !airshipMenuButton.Find("Image")?.GetComponent<SpriteRenderer>() ||
+                !airshipMenuButton.Find("selectedCheck")?.GetComponent<SpriteRenderer>()) return;
+            var dleksIcon = Object.Instantiate(airshipIcon, airshipIcon.transform.parent);
+            var dleksButtonRoot = Object.Instantiate(airshipMenuButton, airshipMenuButton.parent);
 
             // Set mapid for Dleks button
-            PassiveButton dleksButton = dleksMenuButtonCopy.GetComponent<PassiveButton>();
+            PassiveButton dleksButton = dleksButtonRoot.GetComponent<PassiveButton>();
             dleksButton.OnClick.m_PersistentCalls.m_Calls._items[0].arguments.intArgument = (int)MapNames.Dleks;
 
-            SpriteRenderer dleksImage = dleksMenuButtonCopy.Find("Image").GetComponent<SpriteRenderer>();
-            dleksImage.sprite = skeldMenuButton.Find("Image").GetComponent<SpriteRenderer>().sprite;
+            SpriteRenderer dleksImage = dleksButtonRoot.Find("Image").GetComponent<SpriteRenderer>();
+            dleksImage.sprite = skeldImage.sprite;
 
-            dleksIconInMenuCopy.name = "Dleks";
-            dleksIconInMenuCopy.transform.localPosition = new Vector3(0.8f, airhipIconInMenu.transform.localPosition.y, airhipIconInMenu.transform.localPosition.z);
-            dleksIconInMenuCopy.MapId = MapNames.Dleks;
-            dleksIconInMenuCopy.Button = dleksButton;
-            dleksIconInMenuCopy.ButtonCheck = dleksMenuButtonCopy.Find("selectedCheck").GetComponent<SpriteRenderer>();
-            dleksIconInMenuCopy.ButtonImage = dleksImage;
-            dleksIconInMenuCopy.ButtonOutline = dleksImage.transform.parent.GetComponent<SpriteRenderer>();
-            dleksIconInMenuCopy.Icon.sprite = skeldIconInMenu.Icon.sprite;
+            dleksIcon.name = "Dleks";
+            dleksIcon.MapId = MapNames.Dleks;
+            dleksIcon.Button = dleksButton;
+            dleksIcon.ButtonCheck = dleksButtonRoot.Find("selectedCheck").GetComponent<SpriteRenderer>();
+            dleksIcon.ButtonImage = dleksImage;
+            dleksIcon.ButtonOutline = dleksImage.transform.parent.GetComponent<SpriteRenderer>();
+            dleksIcon.Icon.sprite = skeldIcon.Icon.sprite;
 
-            dleksMenuButtonCopy.name = "Dleks";
-            dleksMenuButtonCopy.position = new Vector3(dleksMenuButtonCopy.position.x, 2f * dleksMenuButtonCopy.position.y - polusMenuButton.transform.position.y, dleksMenuButtonCopy.position.z);
-            fungleMenuButton.position = new Vector3(fungleMenuButton.position.x, dleksMenuButtonCopy.transform.position.y - 0.6f, fungleMenuButton.position.z);
+            dleksButtonRoot.name = "Dleks";
+            var position = dleksButtonRoot.position;
+            position.y = 2f * position.y - polusMenuButton.position.y;
+            dleksButtonRoot.position = airshipMenuButton.position;
+            airshipMenuButton.position = position;
+            var funglePosition = fungleMenuButton.position;
+            funglePosition.y = position.y - 0.6f;
+            fungleMenuButton.position = funglePosition;
 
-            __instance.MapMenu.MapButtons = HarmonyLib.CollectionExtensions.AddItem(__instance.MapMenu.MapButtons, dleksIconInMenuCopy).ToArray();
-
-            float xPos = -1f;
-            for (int index = 0; index < 6; ++index)
+            var expanded = new MapFilterButton[6];
+            for (int i = 0; i < buttons.Length; i++) expanded[i] = buttons[i];
+            expanded[5] = dleksIcon;
+            __instance.MapMenu.MapButtons = expanded;
+            for (int i = 0; i < expanded.Length; ++i)
             {
-                __instance.MapMenu.MapButtons[index].transform.SetLocalX(xPos);
-                xPos += 0.34f;
+                int slot = MapArea.IconSlot(i);
+                expanded[i].transform.SetLocalX(-1f + 0.34f * slot);
             }
 
             if (__instance.mode == SettingsMode.Host)
             {
-                mapPickerMenu.transform.localPosition = new Vector3(mapPickerMenu.transform.localPosition.x, 0.85f, mapPickerMenu.transform.localPosition.z);
+                menu.localPosition = new Vector3(menu.localPosition.x, 0.85f, menu.localPosition.z);
 
                 mapPickerTransform.localScale = new Vector3(0.86f, 0.85f, 1f);
-                mapPickerTransform.transform.localPosition = new Vector3(mapPickerTransform.transform.localPosition.x + 0.05f, mapPickerTransform.transform.localPosition.y + 0.03f, mapPickerTransform.transform.localPosition.z);
+                mapPickerTransform.localPosition += new Vector3(0.05f, 0.03f, 0f);
             }
 
-            SwapIconOrButtomsPositions(airhipIconInMenu, dleksIconInMenuCopy);
-            SwapIconOrButtomsPositions(fungleIconInMenu, airhipIconInMenu);
-
-            SwapIconOrButtomsPositions(airshipMenuButton, dleksMenuButtonCopy);
-
-            __instance.MapMenu.MapButtons[5].SetFlipped(true);
-
-            mapPickerMenu.transform.Find("Backdrop").localScale *= 5;
-        }
-        private static void SwapIconOrButtomsPositions(Component one, Component two)
-        {
-            Transform transform1 = one.transform;
-            Transform transform2 = two.transform;
-            Vector3 position1 = two.transform.position;
-            Vector3 position2 = one.transform.position;
-            transform1.position = position1;
-            transform2.position = position2;
+            dleksIcon.SetFlipped(true);
+            backdrop.localScale *= 5;
         }
     }
 }

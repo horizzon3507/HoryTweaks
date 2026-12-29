@@ -10,208 +10,90 @@ namespace HoryTweaks;
 [HarmonyPatch(typeof(ShipStatus), nameof(ShipStatus.AddTasksFromList))]
 internal static class AddTasksFromListPatch
 {
-    public static Dictionary<TaskTypes, OptionItem> DisableTasksSettings = [];
-
-    public static void Prefix([HarmonyArgument(4)] Il2CppSystem.Collections.Generic.List<NormalPlayerTask> unusedTasks)
+    public static bool Prefix([HarmonyArgument(0)] ref int start,
+        [HarmonyArgument(4)] Il2CppSystem.Collections.Generic.List<NormalPlayerTask> unusedTasks)
     {
-        if (!AmongUsClient.Instance.AmHost) return;
+        if (!AmongUsClient.Instance.AmHost || !Options.IsLoaded || !Options.OverrideTaskSettings.GetBool() || unusedTasks == null) return true;
 
-        if (DisableTasksSettings.Count == 0)
+        int count = unusedTasks.Count, kept = 0, before = 0;
+        for (int i = 0; i < count; i++)
         {
-            DisableTasksSettings = new()
+            var task = unusedTasks[i];
+            if (!task) continue;
+            var type = task.TaskType;
+            if (Options.TaskFilters.TryGetValue(type, out var option) && option.GetBool())
             {
-                [TaskTypes.SwipeCard] = Options.DisableSwipeCard,
-                [TaskTypes.SubmitScan] = Options.DisableSubmitScan,
-                [TaskTypes.UnlockSafe] = Options.DisableUnlockSafe,
-                [TaskTypes.UploadData] = Options.DisableUploadData,
-                [TaskTypes.StartReactor] = Options.DisableStartReactor,
-                [TaskTypes.ResetBreakers] = Options.DisableResetBreaker,
-                [TaskTypes.VentCleaning] = Options.DisableCleanVent,
-                [TaskTypes.CalibrateDistributor] = Options.DisableCalibrateDistributor,
-                [TaskTypes.ChartCourse] = Options.DisableChartCourse,
-                [TaskTypes.StabilizeSteering] = Options.DisableStabilizeSteering,
-                [TaskTypes.CleanO2Filter] = Options.DisableCleanO2Filter,
-                [TaskTypes.UnlockManifolds] = Options.DisableUnlockManifolds,
-                [TaskTypes.PrimeShields] = Options.DisablePrimeShields,
-                [TaskTypes.MeasureWeather] = Options.DisableMeasureWeather,
-                [TaskTypes.BuyBeverage] = Options.DisableBuyBeverage,
-                [TaskTypes.AssembleArtifact] = Options.DisableAssembleArtifact,
-                [TaskTypes.SortSamples] = Options.DisableSortSamples,
-                [TaskTypes.ProcessData] = Options.DisableProcessData,
-                [TaskTypes.RunDiagnostics] = Options.DisableRunDiagnostics,
-                [TaskTypes.RepairDrill] = Options.DisableRepairDrill,
-                [TaskTypes.AlignTelescope] = Options.DisableAlignTelescope,
-                [TaskTypes.RecordTemperature] = Options.DisableRecordTemperature,
-                [TaskTypes.FillCanisters] = Options.DisableFillCanisters,
-                [TaskTypes.MonitorOxygen] = Options.DisableMonitorTree,
-                [TaskTypes.StoreArtifacts] = Options.DisableStoreArtifacts,
-                [TaskTypes.PutAwayPistols] = Options.DisablePutAwayPistols,
-                [TaskTypes.PutAwayRifles] = Options.DisablePutAwayRifles,
-                [TaskTypes.MakeBurger] = Options.DisableMakeBurger,
-                [TaskTypes.CleanToilet] = Options.DisableCleanToilet,
-                [TaskTypes.Decontaminate] = Options.DisableDecontaminate,
-                [TaskTypes.SortRecords] = Options.DisableSortRecords,
-                [TaskTypes.FixShower] = Options.DisableFixShower,
-                [TaskTypes.PickUpTowels] = Options.DisablePickUpTowels,
-                [TaskTypes.PolishRuby] = Options.DisablePolishRuby,
-                [TaskTypes.DressMannequin] = Options.DisableDressMannequin,
-                [TaskTypes.AlignEngineOutput] = Options.DisableAlignEngineOutput,
-                [TaskTypes.InspectSample] = Options.DisableInspectSample,
-                [TaskTypes.EmptyChute] = Options.DisableEmptyChute,
-                [TaskTypes.ClearAsteroids] = Options.DisableClearAsteroids,
-                [TaskTypes.WaterPlants] = Options.DisableWaterPlants,
-                [TaskTypes.OpenWaterways] = Options.DisableOpenWaterways,
-                [TaskTypes.ReplaceWaterJug] = Options.DisableReplaceWaterJug,
-                [TaskTypes.RebootWifi] = Options.DisableRebootWifi,
-                [TaskTypes.DevelopPhotos] = Options.DisableDevelopPhotos,
-                [TaskTypes.RewindTapes] = Options.DisableRewindTapes,
-                [TaskTypes.StartFans] = Options.DisableStartFans,
-                [TaskTypes.FixWiring] = Options.DisableFixWiring,
-                [TaskTypes.EnterIdCode] = Options.DisableEnterIdCode,
-                [TaskTypes.InsertKeys] = Options.DisableInsertKeys,
-                [TaskTypes.ScanBoardingPass] = Options.DisableScanBoardingPass,
-                [TaskTypes.EmptyGarbage] = Options.DisableEmptyGarbage,
-                [TaskTypes.FuelEngines] = Options.DisableFuelEngines,
-                [TaskTypes.DivertPower] = Options.DisableDivertPower,
-                [TaskTypes.FixWeatherNode] = Options.DisableActivateWeatherNodes,
-                [TaskTypes.RoastMarshmallow] = Options.DisableRoastMarshmallow,
-                [TaskTypes.CollectSamples] = Options.DisableCollectSamples,
-                [TaskTypes.ReplaceParts] = Options.DisableReplaceParts,
-                [TaskTypes.CollectVegetables] = Options.DisableCollectVegetables,
-                [TaskTypes.MineOres] = Options.DisableMineOres,
-                [TaskTypes.ExtractFuel] = Options.DisableExtractFuel,
-                [TaskTypes.CatchFish] = Options.DisableCatchFish,
-                [TaskTypes.PolishGem] = Options.DisablePolishGem,
-                [TaskTypes.HelpCritter] = Options.DisableHelpCritter,
-                [TaskTypes.HoistSupplies] = Options.DisableHoistSupplies,
-                [TaskTypes.FixAntenna] = Options.DisableFixAntenna,
-                [TaskTypes.BuildSandcastle] = Options.DisableBuildSandcastle,
-                [TaskTypes.CrankGenerator] = Options.DisableCrankGenerator,
-                [TaskTypes.MonitorMushroom] = Options.DisableMonitorMushroom,
-                [TaskTypes.PlayVideogame] = Options.DisablePlayVideoGame,
-                [TaskTypes.TuneRadio] = Options.DisableFindSignal,
-                [TaskTypes.TestFrisbee] = Options.DisableThrowFisbee,
-                [TaskTypes.LiftWeights] = Options.DisableLiftWeights,
-                [TaskTypes.CollectShells] = Options.DisableCollectShells
-            };
+                Logger.Msg($"Deleted assigned task: {type}", "AddTask");
+                continue;
+            }
+            if (i < start) before++;
+            if (kept != i) unusedTasks[kept] = task;
+            kept++;
         }
-
-        if (!Options.DisableMiraTasks.GetBool() && !Options.DisablePolusTasks.GetBool() && !Options.DisableAirshipTasks.GetBool() && !Options.DisableFungleTasks.GetBool() && !Options.DisableMiscCommonTasks.GetBool() && !Options.DisableMiscShortTasks.GetBool() && !Options.DisableMiscLongTasks.GetBool() && !Options.DisableMiscMixedTasks.GetBool()) return;
-
-        List<NormalPlayerTask> disabledTasks = [];
-
-        foreach (NormalPlayerTask task in unusedTasks)
-        {
-            if ((DisableTasksSettings.TryGetValue(task.TaskType, out OptionItem setting) && setting.GetBool()))
-                disabledTasks.Add(task);
-        }
-
-        foreach (NormalPlayerTask task in disabledTasks)
-        {
-            Logger.Msg($"Deleted assigned task: {task.TaskType}", "AddTask");
-            unusedTasks.Remove(task);
-        }
-
-        return;
+        if (kept < count) unusedTasks.RemoveRange(kept, count - kept);
+        start = before < kept ? before : 0;
+        return kept > 0;
     }
 }
 
 [HarmonyPatch(typeof(NetworkedPlayerInfo), nameof(NetworkedPlayerInfo.RpcSetTasks))]
 internal static class RpcSetTasksPatch
 {
-    public static Il2CppStructArray<byte> GlobalTaskIds = null;
+    internal static byte[] GlobalTaskIds;
 
     public static void Prefix(NetworkedPlayerInfo __instance, [HarmonyArgument(0)] ref Il2CppStructArray<byte> taskTypeIds)
     {
-        if (!AmongUsClient.Instance.AmHost) return;
-
-        PlayerControl pc = __instance.Object;
-        if (pc == null) return;
-
+        if (!AmongUsClient.Instance.AmHost || !__instance || __instance.Disconnected) return;
+        var pc = __instance.Object;
+        if (!pc) return;
         if (Main.GM.Value && pc == PlayerControl.LocalPlayer)
         {
             taskTypeIds = new Il2CppStructArray<byte>(0);
             return;
         }
 
-        if (!Options.AllPlayersSameTasks.GetBool())
+        if (taskTypeIds == null || !Options.IsLoaded) return;
+        if (Options.AllPlayersSameTasks.GetBool())
         {
-            RerollTasks(pc, ref taskTypeIds);
+            if (GlobalTaskIds != null) taskTypeIds = new Il2CppStructArray<byte>(GlobalTaskIds);
+            else if (taskTypeIds.Length > 0) GlobalTaskIds = taskTypeIds;
             return;
         }
 
-        if (GlobalTaskIds == null)
-        {
-            GlobalTaskIds = new Il2CppStructArray<byte>(taskTypeIds.Length);
-            for (int i = 0; i < taskTypeIds.Length; i++)
-                GlobalTaskIds[i] = taskTypeIds[i];
-            return;
-        }
-
-        taskTypeIds = new Il2CppStructArray<byte>(GlobalTaskIds.Length);
-        for (int i = 0; i < GlobalTaskIds.Length; i++)
-            taskTypeIds[i] = GlobalTaskIds[i];
-        return;
-
-
+        if (taskTypeIds.Length == 0 && ShipStatus.Instance && GameOptionsManager.Instance?.CurrentGameOptions != null)
+            taskTypeIds = RerollTasks();
     }
-    private static void RerollTasks(PlayerControl pc, ref Il2CppStructArray<byte> taskTypeIds)
+
+    private static Il2CppStructArray<byte> RerollTasks()
     {
         // Default number of tasks
-        bool hasCommonTasks = true;
-        int numCommonTasks = Main.NormalOptions.NumCommonTasks;
-        int numLongTasks = Main.NormalOptions.NumLongTasks;
-        int numShortTasks = Main.NormalOptions.NumShortTasks;
+        var options = GameOptionsManager.Instance.CurrentGameOptions;
+        var ship = ShipStatus.Instance;
+        var ids = new Il2CppSystem.Collections.Generic.List<byte>();
+        var used = new Il2CppSystem.Collections.Generic.HashSet<TaskTypes>();
 
-        if (taskTypeIds.Length == 0) hasCommonTasks = false;
-
-        switch (hasCommonTasks)
+        void Add(Il2CppReferenceArray<NormalPlayerTask> source, int count)
         {
-            case false when numLongTasks == 0 && numShortTasks == 0: numShortTasks = 1; break;
-            case true when numLongTasks == Main.NormalOptions.NumLongTasks && numShortTasks == Main.NormalOptions.NumShortTasks: return;
+            if (count <= 0 || source == null || source.Length == 0) return;
+            var candidates = new List<NormalPlayerTask>(source.Length);
+            foreach (var task in source) if (task) candidates.Add(task);
+            if (candidates.Count == 0) return;
+            var pool = new Il2CppSystem.Collections.Generic.List<NormalPlayerTask>(candidates.Count);
+            for (int i = 0; i < candidates.Count; i++)
+            {
+                int pick = i + 1 == candidates.Count ? i : Random.Range(i, candidates.Count);
+                pool.Add(candidates[pick]);
+                candidates[pick] = candidates[i];
+            }
+            int start = 0;
+            ship.AddTasksFromList(ref start, count, ids, used, pool);
         }
 
-        Il2CppSystem.Collections.Generic.List<byte> TasksList = new();
-        foreach (byte num in taskTypeIds) TasksList.Add(num);
-        TasksList.Clear();
-
-        Il2CppSystem.Collections.Generic.HashSet<TaskTypes> UsedTaskTypes = new();
-
-        var start0 = 0;
-        var start1 = 0;
-        var start2 = 0;
-
-        Il2CppSystem.Collections.Generic.List<NormalPlayerTask> CommonTasks = new();
-        foreach (var task in ShipStatus.Instance.CommonTasks) CommonTasks.Add(task);
-        Shuffle(CommonTasks);
-
-        ShipStatus.Instance.AddTasksFromList(ref start0, numCommonTasks, TasksList, UsedTaskTypes, CommonTasks);
-
-        Il2CppSystem.Collections.Generic.List<NormalPlayerTask> LongTasks = new();
-        foreach (var task in ShipStatus.Instance.LongTasks) LongTasks.Add(task);
-        Shuffle(LongTasks);
-
-        ShipStatus.Instance.AddTasksFromList(ref start1, numLongTasks, TasksList, UsedTaskTypes, LongTasks);
-
-        Il2CppSystem.Collections.Generic.List<NormalPlayerTask> ShortTasks = new();
-        foreach (var task in ShipStatus.Instance.ShortTasks) ShortTasks.Add(task);
-        Shuffle(ShortTasks);
-
-        ShipStatus.Instance.AddTasksFromList(ref start2, numShortTasks, TasksList, UsedTaskTypes, ShortTasks);
-
-        taskTypeIds = new Il2CppStructArray<byte>(TasksList.Count);
-        for (int i = 0; i < TasksList.Count; i++) taskTypeIds[i] = TasksList[i];
+        int longs = options.GetInt(Int32OptionNames.NumLongTasks);
+        int shorts = options.GetInt(Int32OptionNames.NumShortTasks);
+        Add(ship.CommonTasks, options.GetInt(Int32OptionNames.NumCommonTasks));
+        Add(ship.LongTasks, longs);
+        Add(ship.ShortTasks, longs == 0 && shorts == 0 ? 1 : shorts);
+        return (Il2CppStructArray<byte>)ids.ToArray();
     }
-
-    private static void Shuffle<T>(Il2CppSystem.Collections.Generic.List<T> list)
-    {
-        for (int i = 0; i < list.Count - 1; i++)
-        {
-            T tmp = list[i];
-            int r = Random.Range(i, list.Count);
-            list[i] = list[r];
-            list[r] = tmp;
-        }
-    }
-    
 }

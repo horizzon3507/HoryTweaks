@@ -9,72 +9,27 @@ public static class SabotageSystemTypeRepairDamagePatch
 {
     private static bool Prefix([HarmonyArgument(0)] PlayerControl player, [HarmonyArgument(1)] MessageReader msgReader)
     {
-        byte amount;
-        {
-            var newReader = MessageReader.Get(msgReader);
-            amount = newReader.ReadByte();
-            newReader.Recycle();
-        }
-        var Sabo = (SystemTypes)amount;
-        Logger.Info($" {player.Data.PlayerName} is trying to sabotage: {Sabo}", "SabotageCheck");
+        if (!AmongUsClient.Instance.AmHost) return true;
+        if (!player || !player.Data || msgReader == null || msgReader.BytesRemaining < 1) return false;
+        if (!Options.Sabotages.TryGetValue(Options.Gamemode.GetValue(), out var rules)) return true;
+        var system = (SystemTypes)ReadAmount(msgReader);
+        if ((!player.Data.IsDead || Options.DeadImpostorsCanSabotage.GetBool()) &&
+            (!rules.TryGetValue(system, out var setting) || !setting.GetBool())) return true;
 
-        if (Options.Gamemode.GetValue() == 0)
-        {
-            if (Sabo == SystemTypes.LifeSupp && Options.DisableOxygen.GetBool() ||
-            Sabo == SystemTypes.Reactor && Options.DisableReactor.GetBool() ||
-            Sabo == SystemTypes.Electrical && Options.DisableLights.GetBool() ||
-            Sabo == SystemTypes.Comms && Options.DisableComms.GetBool() ||
-            Sabo == SystemTypes.HeliSabotage && Options.DisableHeli.GetBool() ||
-            Sabo == SystemTypes.MushroomMixupSabotage && Options.DisableMushroomMixup.GetBool() ||
-            Sabo == SystemTypes.Laboratory && Options.DisableReactor.GetBool() && msgReader != null ||
-            player.Data.IsDead && !Options.DeadImpostorsCanSabotage.GetBool())
-            {
-                Logger.Info($" Sabotage {Sabo} by: {player.Data.PlayerName} was blocked", "SabotageCheck");
-                return false;
-            }
-            return true;
-        }
-
-        if (Options.Gamemode.GetValue() == 1)
-        {
-            if (Sabo == SystemTypes.LifeSupp && Options.SNSDisableOxygen.GetBool() ||
-            Sabo == SystemTypes.Reactor && Options.SNSDisableReactor.GetBool() ||
-            Sabo == SystemTypes.Electrical && Options.SNSDisableLights.GetBool() ||
-            Sabo == SystemTypes.Comms && Options.SNSDisableComms.GetBool() ||
-            Sabo == SystemTypes.HeliSabotage && Options.SNSDisableHeli.GetBool() ||
-            Sabo == SystemTypes.MushroomMixupSabotage && Options.SNSDisableMushroomMixup.GetBool() ||
-            Sabo == SystemTypes.Laboratory && Options.SNSDisableReactor.GetBool() && msgReader != null ||
-            player.Data.IsDead && !Options.DeadImpostorsCanSabotage.GetBool())
-            {
-                Logger.Info($" Sabotage {Sabo} by: {player.Data.PlayerName} was blocked", "SnSSabotageCheck");
-                return false;
-            }
-            return true;
-        }
-
-        if (Options.Gamemode.GetValue() == 3)
-        {
-            if (Sabo == SystemTypes.LifeSupp && Options.PNSDisableOxygen.GetBool() ||
-            Sabo == SystemTypes.Reactor && Options.PNSDisableReactor.GetBool() ||
-            Sabo == SystemTypes.Electrical && Options.PNSDisableLights.GetBool() ||
-            Sabo == SystemTypes.Comms && Options.PNSDisableComms.GetBool() ||
-            Sabo == SystemTypes.HeliSabotage && Options.PNSDisableHeli.GetBool() ||
-            Sabo == SystemTypes.MushroomMixupSabotage && Options.PNSDisableMushroomMixup.GetBool() ||
-            Sabo == SystemTypes.Laboratory && Options.PNSDisableReactor.GetBool() && msgReader != null ||
-            player.Data.IsDead && !Options.DeadImpostorsCanSabotage.GetBool())
-            {
-                Logger.Info($" Sabotage {Sabo} by: {player.Data.PlayerName} was blocked", "SnSSabotageCheck");
-                return false;
-            }
-            return true;
-        }
-        else return true;
+        Logger.Info($" Sabotage {system} by: {player.Data.PlayerName} was blocked", "SabotageCheck");
+        return false;
     }
 
-    public static void Postfix(SabotageSystemType __instance)
+    internal static byte ReadAmount(MessageReader reader)
     {
-        if (!Options.CustomizeSabotages.GetBool() || !AmongUsClient.Instance.AmHost) return;
+        var copy = MessageReader.Get(reader);
+        try { return copy.ReadByte(); }
+        finally { copy.Recycle(); }
+    }
 
+    public static void Postfix(SabotageSystemType __instance, bool __runOriginal)
+    {
+        if (!__runOriginal || !AmongUsClient.Instance.AmHost || !Options.CustomizeSabotages.GetBool()) return;
         __instance.Timer = Options.SabotageCooldown.GetInt();
         __instance.IsDirty = true;
     }
@@ -83,19 +38,9 @@ public static class SabotageSystemTypeRepairDamagePatch
 [HarmonyPatch(typeof(ShipStatus), nameof(ShipStatus.CloseDoorsOfType))]
 class ShipStatusCloseDoorsPatch
 {
-    public static bool Prefix(SystemTypes room)
-    {
-        if (!AmongUsClient.Instance.AmHost) return true;
-        
-        Logger.Info($" Trying to close the door in: {room}", "DoorCheck");
-
-        if ((Options.DisableCloseDoor.GetBool() && Options.Gamemode.GetValue() == 0) || (Options.Gamemode.GetValue() == 1 && Options.SNSDisableCloseDoor.GetBool()) || (Options.Gamemode.GetValue() == 3 && Options.PNSDisableCloseDoor.GetBool()))
-        {
-            Logger.Info($" Door sabotage in: {room} was blocked", "DoorCheck");
-            return false;
-        }
-        else return true;
-    }
+    public static bool Prefix() =>
+        !AmongUsClient.Instance.AmHost || !Options.Sabotages.TryGetValue(Options.Gamemode.GetValue(), out var rules)
+        || !rules[SystemTypes.Doors].GetBool();
 }
 
 [HarmonyPatch(typeof(ShipStatus), nameof(ShipStatus.UpdateSystem), typeof(SystemTypes), typeof(PlayerControl), typeof(MessageReader))]
@@ -111,10 +56,11 @@ public static class MessageReaderUpdateSystemPatch
             or SystemTypes.Decontamination3
             or SystemTypes.MedBay) return true;
 
+        if (!AmongUsClient.Instance.AmHost) return true;
+        if (!player || !player.Data || reader == null || reader.BytesRemaining < 1) return false;
         if (player.Data.ClientId == AmongUsClient.Instance.HostId) return true;
 
-        var amount = MessageReader.Get(reader).ReadByte();
-        if (EACR.RpcUpdateSystemCheck(player, systemType, amount))
+        if (EACR.RpcUpdateSystemCheck(player, systemType, reader))
         {
             Logger.Info("EACR patched Sabotage RPC", "MessageReaderUpdateSystemPatch");
             return false;
@@ -123,153 +69,87 @@ public static class MessageReaderUpdateSystemPatch
     }
 }
 
-[HarmonyPatch(typeof(ReactorSystemType))]
-public static class ReactorSystemTypePatch
+[HarmonyPatch]
+internal static class SabotageTimers
 {
-    private static bool SetDuration = true;
+    private static readonly HashSet<SystemTypes> Active = new();
 
-    [HarmonyPatch(nameof(ReactorSystemType.Deteriorate))]
-    [HarmonyPrefix]
-    public static void Deteriorate_Prefix(ReactorSystemType __instance)
+    [HarmonyPatch(typeof(ShipStatus), nameof(ShipStatus.Start)), HarmonyPrefix]
+    private static void ResetTimers() => Active.Clear();
+
+    private static bool Started(SystemTypes system, bool active)
     {
-        if (!AmongUsClient.Instance.AmHost || Main.NormalOptions.MapId == 4 || !Options.CustomizeSabotages.GetBool()) return;
-
-        if (!__instance.IsActive || !ShipStatus.Instance || !SetDuration)
+        if (!active)
         {
-            if (!SetDuration && !__instance.IsActive) SetDuration = true;
-            return;
+            if (Active.Count != 0) Active.Remove(system);
+            return false;
         }
-
-        Logger.Info($" {ShipStatus.Instance.Type} - {SetDuration}", "ReactorSystemTypePatch");
-        SetDuration = false;
-
-        switch (ShipStatus.Instance.Type)
-        {
-            case ShipStatus.MapType.Ship:
-                __instance.Countdown = Options.SkeldReactorDuration.GetFloat();
-                return;
-            case ShipStatus.MapType.Hq:
-                __instance.Countdown = Options.MiraReactorDuration.GetFloat();
-                return;
-            case ShipStatus.MapType.Pb:
-                __instance.Countdown = Options.PolusReactorDuration.GetFloat();
-                return;
-            case ShipStatus.MapType.Fungle:
-                __instance.Countdown = Options.FungleReactorDuration.GetFloat();
-                return;
-            default:
-                return;
-        }
+        return !Active.Contains(system) && Options.CustomizeSabotages.GetBool() &&
+            AmongUsClient.Instance.AmHost && ShipStatus.Instance && Active.Add(system);
     }
-    [HarmonyPatch(nameof(ReactorSystemType.Deteriorate))]
-    [HarmonyPostfix]
-    public static void Deteriorate_Postfix(ReactorSystemType __instance)
-    {
-        if (__instance.IsActive && __instance.Countdown <= 0 && !Utils.HandlingGameEnd)
-        {
-            Utils.ContinueEndGame(GameOverReason.ImpostorsBySabotage);
-            NormalGameEndChecker.CheckWinnerText("ImpostorSabotage");
-        }
-    }
-}
 
-[HarmonyPatch(typeof(HeliSabotageSystem))]
-public static class HeliSabotageSystemPatch
-{
-    private static bool SetDuration = true;
-
-    [HarmonyPatch(nameof(HeliSabotageSystem.Deteriorate))]
-    [HarmonyPrefix]
-    public static void Deteriorate_Prefix(HeliSabotageSystem __instance)
-    {
-        if (!AmongUsClient.Instance.AmHost || Main.NormalOptions.MapId != 4 || !Options.CustomizeSabotages.GetBool()) return;
-
-        if (!__instance.IsActive || !ShipStatus.Instance || !SetDuration)
-        {
-            if (!SetDuration && !__instance.IsActive) SetDuration = true;
-            return;
-        }
-
-        Logger.Info($" {ShipStatus.Instance.Type} - {SetDuration}", "HeliSabotageSystemPatch");
-        SetDuration = false;
-
-        __instance.Countdown = Options.AirshipReactorDuration.GetFloat();
-    }
-    [HarmonyPatch(nameof(HeliSabotageSystem.Deteriorate))]
-    [HarmonyPostfix]
-    public static void Deteriorate_Postfix(HeliSabotageSystem __instance)
-    {
-        if (__instance.IsActive && __instance.Countdown <= 0 && !Utils.HandlingGameEnd)
-        {
-            Utils.ContinueEndGame(GameOverReason.ImpostorsBySabotage);
-            NormalGameEndChecker.CheckWinnerText("ImpostorSabotage");
-        }
-    }
-}
-
-[HarmonyPatch(typeof(LifeSuppSystemType))]
-public static class LifeSuppSystemTypePatch
-{
-    private static bool SetDuration = true;
-
-    [HarmonyPatch(nameof(LifeSuppSystemType.Deteriorate))]
-    [HarmonyPrefix]
-    public static void Deteriorate_Prefix(LifeSuppSystemType __instance)
-    {
-        if (!AmongUsClient.Instance.AmHost || Main.NormalOptions.MapId == 2 || Main.NormalOptions.MapId == 4 || Main.NormalOptions.MapId == 5 || !Options.CustomizeSabotages.GetBool()) return;
-
-        if (!__instance.IsActive || !ShipStatus.Instance || !SetDuration)
-        {
-            if (!SetDuration && !__instance.IsActive) SetDuration = true;
-            return;
-        }
-
-        Logger.Info($" {ShipStatus.Instance.Type} - {SetDuration}", "LifeSuppSystemType");
-        SetDuration = false;
-
-        switch (ShipStatus.Instance.Type)
-        {
-            case ShipStatus.MapType.Ship:
-                __instance.Countdown = Options.SkeldO2Duration.GetFloat();
-                return;
-            case ShipStatus.MapType.Hq:
-                __instance.Countdown = Options.MiraO2Duration.GetFloat();
-                return;
-            default:
-                return;
-        }
-    }
-    [HarmonyPatch(nameof(LifeSuppSystemType.Deteriorate))]
-    [HarmonyPostfix]
-    public static void Deteriorate_Postfix(LifeSuppSystemType __instance)
-    {
-        if (__instance.IsActive && __instance.Countdown <= 0 && !Utils.HandlingGameEnd)
-        {
-            Utils.ContinueEndGame(GameOverReason.ImpostorsBySabotage);
-            NormalGameEndChecker.CheckWinnerText("ImpostorSabotage");
-        }
-    }
-}
-
-[HarmonyPatch(typeof(MushroomMixupSabotageSystem), nameof(MushroomMixupSabotageSystem.Deteriorate))]
-public static class MushroomMixupSabotageSystemPatch
-{
-    private static bool SetDuration = true;
-    public static void Prefix(MushroomMixupSabotageSystem __instance, ref bool __state)
+    [HarmonyPatch(typeof(ReactorSystemType), nameof(ReactorSystemType.Deteriorate)), HarmonyPrefix]
+    private static void Reactor(ReactorSystemType __instance, out bool __state)
     {
         __state = __instance.IsActive;
-
-        if (!AmongUsClient.Instance.AmHost || Main.NormalOptions.MapId != 5 || !Options.CustomizeSabotages.GetBool()) return;
-
-        if (!__instance.IsActive || !ShipStatus.Instance || !SetDuration)
+        if (!Started(SystemTypes.Reactor, __state)) return;
+        var option = ShipStatus.Instance.Type switch
         {
-            if (!SetDuration && !__instance.IsActive) SetDuration = true;
-            return;
-        }
+            ShipStatus.MapType.Ship => Options.SkeldReactorDuration,
+            ShipStatus.MapType.Hq => Options.MiraReactorDuration,
+            ShipStatus.MapType.Pb => Options.PolusReactorDuration,
+            ShipStatus.MapType.Fungle => Options.FungleReactorDuration,
+            _ => null
+        };
+        if (option != null) __instance.Countdown = option.GetFloat();
+    }
 
-        Logger.Info($" {ShipStatus.Instance.Type} - {SetDuration}", "MushroomMixupSabotageSystem");
-        SetDuration = false;
+    [HarmonyPatch(typeof(HeliSabotageSystem), nameof(HeliSabotageSystem.Deteriorate)), HarmonyPrefix]
+    private static void Heli(HeliSabotageSystem __instance, out bool __state)
+    {
+        __state = __instance.IsActive;
+        if (Started(SystemTypes.HeliSabotage, __state) && Utils.GetActiveMapId() == 4)
+            __instance.Countdown = Options.AirshipReactorDuration.GetFloat();
+    }
 
-        __instance.currentSecondsUntilHeal = Options.FungleMushroomMixupDuration.GetFloat();
+    [HarmonyPatch(typeof(LifeSuppSystemType), nameof(LifeSuppSystemType.Deteriorate)), HarmonyPrefix]
+    private static void Oxygen(LifeSuppSystemType __instance, out bool __state)
+    {
+        __state = __instance.IsActive;
+        if (!Started(SystemTypes.LifeSupp, __state)) return;
+        var map = ShipStatus.Instance.Type;
+        if (map == ShipStatus.MapType.Ship) __instance.Countdown = Options.SkeldO2Duration.GetFloat();
+        else if (map == ShipStatus.MapType.Hq) __instance.Countdown = Options.MiraO2Duration.GetFloat();
+    }
+
+    [HarmonyPatch(typeof(MushroomMixupSabotageSystem), nameof(MushroomMixupSabotageSystem.Deteriorate)), HarmonyPrefix]
+    private static void Mixup(MushroomMixupSabotageSystem __instance)
+    {
+        if (Started(SystemTypes.MushroomMixupSabotage, __instance.IsActive) && Utils.GetActiveMapId() == 5)
+            __instance.currentSecondsUntilHeal = Options.FungleMushroomMixupDuration.GetFloat();
+    }
+
+    private static void EndSabotage()
+    {
+        if (AmongUsClient.Instance.AmHost && !Utils.HandlingGameEnd && !Options.NoGameEnd.GetBool())
+            Utils.ContinueEndGame(GameOverReason.ImpostorsBySabotage);
+    }
+
+    [HarmonyPatch(typeof(ReactorSystemType), nameof(ReactorSystemType.Deteriorate)), HarmonyPostfix]
+    private static void EndReactor(ReactorSystemType __instance, bool __state)
+    {
+        if (__state && __instance.Countdown <= 0 && __instance.IsActive) EndSabotage();
+    }
+
+    [HarmonyPatch(typeof(HeliSabotageSystem), nameof(HeliSabotageSystem.Deteriorate)), HarmonyPostfix]
+    private static void EndHeli(HeliSabotageSystem __instance, bool __state)
+    {
+        if (__state && __instance.Countdown <= 0 && __instance.IsActive) EndSabotage();
+    }
+
+    [HarmonyPatch(typeof(LifeSuppSystemType), nameof(LifeSuppSystemType.Deteriorate)), HarmonyPostfix]
+    private static void EndOxygen(LifeSuppSystemType __instance, bool __state)
+    {
+        if (__state && __instance.Countdown <= 0 && __instance.IsActive) EndSabotage();
     }
 }

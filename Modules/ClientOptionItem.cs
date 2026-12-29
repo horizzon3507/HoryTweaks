@@ -5,158 +5,94 @@ using UnityEngine;
 namespace HoryTweaks;
 
 // Credit: https://github.com/tukasa0001/TownOfHost
-public class ClientOptionItem
+internal readonly record struct ClientOptionItem(string Key, ConfigEntry<bool> Config, Action Changed = null)
 {
-    public static SpriteRenderer CustomBackground;
-    private static List<ToggleButtonBehaviour> OptionButtons;
-    private readonly ConfigEntry<bool> Config;
-    public readonly ToggleButtonBehaviour ToggleButton;
+    private const string Panel = "HT.ClientOptions";
+    private static readonly Color32 Enabled = new(0, 165, 255, 255);
 
-    private ClientOptionItem(
-        string name,
-        ConfigEntry<bool> config,
-        OptionsMenuBehaviour optionsMenuBehaviour,
-        Action additionalOnClickAction = null)
+    internal static void Close(OptionsMenuBehaviour menu)
     {
-        try
+        var panel = menu.transform.Find(Panel);
+        if (panel) panel.gameObject.SetActive(false);
+    }
+
+    internal static void Build(OptionsMenuBehaviour menu, ClientOptionItem[] items)
+    {
+        var template = menu.DisableMouseMovement;
+        if (!template || !menu.Background || menu.transform.Find(Panel)) return;
+        var general = template.transform.parent?.parent?.parent;
+        if (!general || general.Find("HT.OpenTweaks")) return;
+
+        ToggleButtonBehaviour Add(Transform parent, string label, Vector3 position, Action click)
         {
-            Config = config;
+            var toggle = Object.Instantiate(template, parent);
+            toggle.transform.localPosition = position;
+            toggle.name = label;
+            toggle.Text.DestroyTranslator();
+            toggle.Text.text = label;
+            var button = toggle.GetComponent<PassiveButton>();
+            button.OnClick = new();
+            button.OnClick.AddListener(click);
+            return toggle;
+        }
 
-            ToggleButtonBehaviour mouseMoveToggle = optionsMenuBehaviour.DisableMouseMovement;
+        GameObject panel = null;
+        ToggleButtonBehaviour[] toggles = null;
+        void BuildPanel()
+        {
+            var background = Object.Instantiate(menu.Background, menu.transform);
+            background.name = Panel;
+            background.transform.localScale = new(0.9f, 0.9f, 1f);
+            background.transform.localPosition += Vector3.back * 8;
+            background.size += new Vector2(3f, 0f);
+            panel = background.gameObject;
+            panel.SetActive(false);
 
-            if (CustomBackground == null)
+            var back = Add(background.transform, "Back", new(2.6f, -2.3f, -6f), () => panel.SetActive(false));
+            back.Background.color = Palette.DisabledGrey;
+            toggles = new ToggleButtonBehaviour[items.Length];
+            float spacing = items.Length > 3 ? 3.8f / ((items.Length - 1) / 3) : 0f;
+            for (int i = 0; i < items.Length; ++i)
             {
-                CustomBackground = UnityEngine.Object.Instantiate(optionsMenuBehaviour.Background, optionsMenuBehaviour.transform);
-                CustomBackground.name = "CustomBackground";
-                CustomBackground.transform.localScale = new(0.9f, 0.9f, 1f);
-                CustomBackground.transform.localPosition += Vector3.back * 8;
-                CustomBackground.size += new Vector2(3f, 0f);
-                CustomBackground.gameObject.SetActive(false);
-
-                ToggleButtonBehaviour closeButton = UnityEngine.Object.Instantiate(mouseMoveToggle, CustomBackground.transform);
-                closeButton.transform.localPosition = new(2.6f, -2.3f, -6f);
-                closeButton.name = "Back";
-                closeButton.Text.text = "Back";
-                closeButton.Background.color = Palette.DisabledGrey;
-                var closePassiveButton = closeButton.GetComponent<PassiveButton>();
-                closePassiveButton.OnClick = new();
-                closePassiveButton.OnClick.AddListener(new Action(() => { CustomBackground.gameObject.SetActive(false); }));
-
-                UiElement[] selectableButtons = optionsMenuBehaviour.ControllerSelectable.ToArray();
-                PassiveButton leaveButton = null;
-                PassiveButton returnButton = null;
-
-                foreach (UiElement button in selectableButtons)
+                int index = i;
+                var item = items[i];
+                var pos = new Vector3((i % 3 - 1) * 2.6f, 2.2f - i / 3 * spacing, -6f);
+                toggles[i] = Add(background.transform, Translator.Get(item.Key), pos, () =>
                 {
-                    if (button == null) continue;
-
-                    switch (button.name)
-                    {
-                        case "LeaveGameButton":
-                            leaveButton = button.GetComponent<PassiveButton>();
-                            break;
-                        case "ReturnToGameButton":
-                            returnButton = button.GetComponent<PassiveButton>();
-                            break;
-                    }
-                }
-
-                Transform generalTab = mouseMoveToggle.transform.parent.parent.parent;
-
-                ToggleButtonBehaviour modOptionsButton = UnityEngine.Object.Instantiate(mouseMoveToggle, generalTab);
-                modOptionsButton.transform.localPosition = leaveButton?.transform.localPosition ?? new(0f, -2.4f, 1f);
-                modOptionsButton.name = "HT Options";
-                modOptionsButton.Text.text = "HT Options";
-                modOptionsButton.Background.color = new Color32(0, 165, 255, byte.MaxValue);
-                var modOptionsPassiveButton = modOptionsButton.GetComponent<PassiveButton>();
-                modOptionsPassiveButton.OnClick = new();
-                modOptionsPassiveButton.OnClick.AddListener(new Action(() =>
-                {
-                    AdjustButtonPositions();
-                    CustomBackground.gameObject.SetActive(true);
-                }));
-
-                if (leaveButton != null && leaveButton.transform != null) leaveButton.transform.localPosition = new(-1.35f, -2.411f, -1f);
-                if (returnButton != null) returnButton.transform.localPosition = new(1.35f, -2.411f, -1f);
-                OptionButtons = [];
+                    item.Config.Value = !item.Config.Value;
+                    Refresh(index);
+                    item.Changed?.Invoke();
+                });
             }
-
-            ToggleButton = UnityEngine.Object.Instantiate(mouseMoveToggle, CustomBackground.transform);
-            OptionButtons.Add(ToggleButton);
-
-            ToggleButton.transform.localPosition = new(
-                (OptionButtons.Count - 1) % 3 == 0 ? -2.6f : ((OptionButtons.Count - 1) % 3 == 1 ? 0f : 2.6f),
-                           2.2f - (0.5f * ((OptionButtons.Count - 1) / 3)),
-                           -6f);
-
-            ToggleButton.name = name;
-            ToggleButton.Text.text = name;
-            var passiveButton = ToggleButton.GetComponent<PassiveButton>();
-            passiveButton.OnClick = new();
-
-            passiveButton.OnClick.AddListener(new Action(() =>
-            {
-                if (config != null) config.Value = !config.Value;
-
-                UpdateToggle();
-                additionalOnClickAction?.Invoke();
-            }));
-
-            UpdateToggle();
         }
-        catch (Exception e)
+
+        void Refresh(int i)
         {
-            Logger.Error(e.ToString(), "ClientOptionItem.Create");
+            var toggle = toggles[i];
+            Color32 color = items[i].Config.Value ? Enabled : new Color32(77, 77, 77, 255);
+            toggle.Background.color = color;
+            toggle.Rollover?.ChangeOutColor(color);
         }
-    }
 
-    public static ClientOptionItem Create(
-        string name,
-        ConfigEntry<bool> config,
-        OptionsMenuBehaviour optionsMenuBehaviour,
-        Action additionalOnClickAction = null)
-    {
-        return new(name, config, optionsMenuBehaviour, additionalOnClickAction);
-    }
-
-    private static void AdjustButtonPositions()
-    {
-        if (OptionButtons == null || OptionButtons.Count == 0) return;
-
-        int totalRows = (OptionButtons.Count + 2) / 3;
-
-        float topPosition = 2.2f;
-        float bottomLimit = -1.6f;
-        float availableHeight = topPosition - bottomLimit;
-        float rowSpacing = totalRows > 1 ? availableHeight / (totalRows - 1) : 0f;
-
-        for (int i = 0; i < OptionButtons.Count; i++)
+        Vector3 position = new(0f, -2.4f, 1f);
+        foreach (var button in menu.ControllerSelectable)
         {
-            var button = OptionButtons[i];
-            if (button == null) continue;
-
-            int row = i / 3;
-            int col = i % 3;
-
-            float xPos = col switch
+            if (!button) continue;
+            if (button.name == "LeaveGameButton")
             {
-                0 => -2.6f,
-                1 => 0f,
-                _ => 2.6f
-            };
-
-            float yPos = topPosition - (row * rowSpacing);
-
-            button.transform.localPosition = new Vector3(xPos, yPos, -6f);
+                position = button.transform.localPosition;
+                button.transform.localPosition = new(-1.35f, -2.411f, -1f);
+            }
+            else if (button.name == "ReturnToGameButton")
+                button.transform.localPosition = new(1.35f, -2.411f, -1f);
         }
-    }
-
-    public void UpdateToggle()
-    {
-        if (ToggleButton == null) return;
-
-        Color32 color = Config is { Value: true } ? new(0, 165, 255, byte.MaxValue) : new Color32(77, 77, 77, byte.MaxValue);
-        ToggleButton.Background.color = color;
-        ToggleButton.Rollover?.ChangeOutColor(color);
+        var open = Add(general, "Tweaks", position, () =>
+        {
+            if (!panel) BuildPanel();
+            for (int i = 0; i < items.Length; ++i) Refresh(i);
+            panel.SetActive(true);
+        });
+        open.name = "HT.OpenTweaks";
+        open.Background.color = Enabled;
     }
 }

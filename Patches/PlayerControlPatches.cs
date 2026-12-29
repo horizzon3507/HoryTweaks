@@ -1,5 +1,6 @@
 ﻿using AmongUs.Data;
 using AmongUs.GameOptions;
+using BepInEx.Unity.IL2CPP.Utils;
 using Hazel;
 using InnerNet;
 using System;
@@ -17,117 +18,82 @@ class ReportDeadBodyPatch
         if (!AmongUsClient.Instance.AmHost || __instance == null) return true;
         if (Utils.isHideNSeek) return false;
 
-        if (Options.DisableAnnoyingMeetingCalls.GetBool() && !Utils.CanCallMeetings && target == null && Options.Gamemode.GetValue() < 1)
+        int mode = Options.Gamemode.GetValue();
+        bool local = __instance == PlayerControl.LocalPlayer;
+        // target == null means meeting
+        if (mode == 0 && !target && !Utils.CanCallMeetings && Options.DisableAnnoyingMeetingCalls.GetBool())
         {
-            Logger.Info($" {__instance.Data.PlayerName} is calling a meeting too fast, attempt blocked", "ReportDeadBodyPatch");
+            Logger.Info($" {__instance.Data?.PlayerName} is calling a meeting too fast, attempt blocked", "ReportDeadBodyPatch");
             return false;
         }
-
-        if (!OnGameStartPatch.PastStartScreen && __instance != PlayerControl.LocalPlayer)
+        if (!OnGameStartPatch.PastStartScreen && !local)
         {
             EACR.MeetingCheat(__instance);
             return false;
         }
-
-        // target == null means meeting
-
-        if (Options.Gamemode.GetValue() == 1 || Options.Gamemode.GetValue() == 2 || Options.Gamemode.GetValue() == 3)
-        {
-            if (target != null)
-            {
-                Logger.Info($" Stopped {__instance.Data.PlayerName} reporting the body of {target.PlayerName}", "ReportDeadBodyPatch");
-                return false;
-            }
-            if (__instance != PlayerControl.LocalPlayer)
-            {
-                Logger.Info($" Stopped {__instance.Data.PlayerName} trying to call a meeting", "ReportDeadBodyPatch");
-                return false;
-            }
-            return true;
-        }
-        else return true;
+        if (mode == 0 || !target && local) return true;
+        string action = target ? $"reporting the body of {target.PlayerName}" : "trying to call a meeting";
+        Logger.Info($" Stopped {__instance.Data?.PlayerName} {action}", "ReportDeadBodyPatch");
+        return false;
     }
+}
+
+[HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.RemoveProtection))]
+internal static class ProtectionRemovedPatch
+{
+    public static void Postfix() => TeamShield.Pending = true;
 }
 
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.MurderPlayer))]
 internal static class MurderPlayerPatch
 {
-    public static readonly Dictionary<byte, int> misfireCount = new();
-    public static readonly Dictionary<byte, int> killCount = new();
-
-    public static void Prefix(PlayerControl __instance, [HarmonyArgument(0)] PlayerControl target, [HarmonyArgument(1)] MurderResultFlags resultFlags, ref bool __state)
+    public static void Prefix(PlayerControl __instance, [HarmonyArgument(0)] PlayerControl target, [HarmonyArgument(1)] MurderResultFlags resultFlags)
     {
-        if (!AmongUsClient.Instance.AmHost) return;
-
-        byte playerId = __instance.Data.PlayerId;
-
-        if (!killCount.ContainsKey(playerId))
+        if (!__instance || !target) return;
+        var source = __instance.Data;
+        var victim = target.Data;
+        bool succeeded = resultFlags.HasFlag(MurderResultFlags.Succeeded);
+        if (succeeded) MatchSummary.RecordKill(source, victim);
+        if (!AmongUsClient.Instance.AmHost || !victim || !source) return;
+        bool shiftAndSeek = Options.Gamemode.GetValue() == 1 && !Utils.isHideNSeek;
+        if (succeeded)
         {
-            killCount[playerId] = 0;
-        }
-
-        if (resultFlags.HasFlag(MurderResultFlags.Succeeded))
-        {
-            if (Options.Gamemode.GetValue() == 1 && !Utils.isHideNSeek && target.Data.PlayerId != __instance.shapeshiftTargetPlayerId)
+            if (shiftAndSeek && victim.PlayerId != __instance.shapeshiftTargetPlayerId)
             {
-                Logger.SendInGame($"{__instance.Data.PlayerName} directly misfired, forcing suicide");
-                Logger.Info($" {__instance.Data.PlayerName} directly misfired, forcing suicide", "MurderPlayer");
+                Logger.SendInGame($"{source.PlayerName} directly misfired, forcing suicide");
+                Logger.Info($" {source.PlayerName} directly misfired, forcing suicide", "MurderPlayer");
                 __instance.RpcSetRole(RoleTypes.ImpostorGhost);
             }
             else
             {
-                killCount[playerId]++;
-                Logger.Info($" {__instance.Data.PlayerName} killed {target.Data.PlayerName}", "MurderPlayer");
-                if (string.IsNullOrEmpty(NormalGameEndChecker.firstDeath)) 
-                {
-                    NormalGameEndChecker.firstDeath = target.Data.PlayerName;
-                    Utils.HasMurdered = true;
-                }
+                if (string.IsNullOrEmpty(NormalGameEndChecker.firstDeath)) NormalGameEndChecker.firstDeath = victim.PlayerName;
+                Logger.Info($" {source.PlayerName} killed {victim.PlayerName}", "MurderPlayer");
             }
 
-            if (target.Data.RoleType == RoleTypes.Impostor ||
-            target.Data.RoleType == RoleTypes.Shapeshifter ||
-            target.Data.RoleType == RoleTypes.Phantom ||
-            target.Data.RoleType == RoleTypes.Viper ||
-            target.Data.IsDead)
+            if (victim.IsDead || EACR.IsImpostor(victim.RoleType))
             {
                 if (__instance != PlayerControl.LocalPlayer) return;
                 EACR.MurderCheat(__instance);
             }
         }
 
-        if ((target == PlayerControl.LocalPlayer || PlayerControl.LocalPlayer.Data.IsDead) && !Main.DisableInfoWhenDead.Value && resultFlags.HasFlag(MurderResultFlags.Succeeded))
-        {
-            foreach (var p in PlayerControl.AllPlayerControls)
-            {
-                if (p.Data.Role.IsImpostor)
-                {
-                    p.cosmetics.nameText.text = $"{p.Data.PlayerName}<color=red><size=90%>({killCount[p.Data.PlayerId]}†)</color> - {Utils.StoredRoleText[p.PlayerId]}";
-                }
-                else
-                {
-                    p.cosmetics.nameText.text = $"{p.Data.PlayerName}<color=green><size=90%>({PlayerControlCompleteTaskPatch.playerTasksCompleted[p.PlayerId]}/{PlayerControlCompleteTaskPatch.tasksPerPlayer[p.PlayerId]})</color> - {Utils.StoredRoleText[p.PlayerId]}";
-                }
-            }
-        }
+        if (succeeded && !Main.DisableInfoWhenDead.Value && (target == PlayerControl.LocalPlayer || Utils.IsDead))
+            MeetingHudStartPatch.RefreshNames();
 
         //1 = Shift and Seek
-        if (Options.Gamemode.GetValue() == 1 && !Utils.isHideNSeek && resultFlags.HasFlag(MurderResultFlags.FailedProtected))
+        if (shiftAndSeek && resultFlags.HasFlag(MurderResultFlags.FailedProtected))
         {
-            if (target.Data.PlayerId == __instance.shapeshiftTargetPlayerId)
+            TeamShield.Pending = true;
+            if (victim.PlayerId == __instance.shapeshiftTargetPlayerId)
             {
-                killCount[playerId]++;
-                Logger.Info($" {__instance.Data.PlayerName} correctly killed {target.Data.PlayerName} ", "SNSKillManager");
+                MatchSummary.RecordKill(source, victim);
+                if (string.IsNullOrEmpty(NormalGameEndChecker.firstDeath)) NormalGameEndChecker.firstDeath = victim.PlayerName;
+                Logger.Info($" {source.PlayerName} correctly killed {victim.PlayerName} ", "SNSKillManager");
                 target.RpcSetRole(RoleTypes.CrewmateGhost);
-                if (string.IsNullOrEmpty(NormalGameEndChecker.firstDeath))
-                {
-                    NormalGameEndChecker.firstDeath = target.Data.PlayerName;
-                    Utils.HasMurdered = true;
-                }
             }
             else
             {
-                Logger.Info($" {__instance.Data.PlayerName} misfired trying to kill {target.Data.PlayerName}. Blocking kill", "SNSKillManager");
+                Logger.Info($" {source.PlayerName} misfired trying to kill {victim.PlayerName}. Blocking kill", "SNSKillManager");
             }
         }
     }
@@ -157,78 +123,50 @@ internal static class CheckShapeshiftPatch
 class PlayerControlCompleteTaskPatch
 {
     public static Dictionary<byte, int> playerTasksCompleted = new Dictionary<byte, int>();
-    public static Dictionary<byte, int> tasksPerPlayer = new Dictionary<byte, int>();
-    public static List<string> ignoredRoles = new List<string> {"Jester"};
-    public static int ignoredTasks;
-    public static int ignoredCompletedTasks;
-    public static bool tasksInitiated;
 
     public static void Postfix(PlayerControl __instance, uint idx)
     {
-        if (!AmongUsClient.Instance.AmHost) return;
-        
-        foreach (var p in PlayerControl.AllPlayerControls)
+        var data = __instance.Data;
+        if (!data || !data.Role || data.Disconnected) return;
+        bool host = AmongUsClient.Instance.AmHost;
+        if (data.Role.IsImpostor)
         {
-
-            if (!playerTasksCompleted.ContainsKey(p.PlayerId))
-            {
-                playerTasksCompleted[p.PlayerId] = 0;                
-            }
-            tasksPerPlayer[p.PlayerId] = p.Data.Tasks.Count;
+            if (host && !__instance.AmOwner && data.Tasks != null) EACR.TaskCheat(__instance);
+            return;
         }
-
-        if (__instance.Data.RoleType == RoleTypes.Impostor ||
-            __instance.Data.RoleType == RoleTypes.Shapeshifter ||
-            __instance.Data.RoleType == RoleTypes.Phantom ||
-            __instance.Data.RoleType == RoleTypes.Viper)
+        if (MatchSummary.UpdateTasks(data) is not { } progress || !host) return;
+        var (completed, total) = progress;
+        if (total == 0) return;
+        if (progress.RepeatedAfterFinish(playerTasksCompleted.GetValueOrDefault(data.PlayerId)))
         {
-            if (__instance != PlayerControl.LocalPlayer)
-            {
-                EACR.TaskCheat(__instance);
-            }
+            if (!__instance.AmOwner) EACR.TaskCheat(__instance);
+            return;
         }
-
-        playerTasksCompleted[__instance.PlayerId]++;
-
-        if (playerTasksCompleted[__instance.PlayerId] > __instance.Data.Tasks.Count)
-        {
-            if (__instance != PlayerControl.LocalPlayer)
-            {
-                EACR.TaskCheat(__instance);
-            }
-        }
-
-        Logger.Info($" {__instance.Data.PlayerName} completed {idx}", "TaskPatch");
+        playerTasksCompleted[data.PlayerId] = completed;
+        Logger.Info($" {data.PlayerName} completed {idx}", "TaskPatch");
 
         if (Options.Gamemode.GetValue() != 2) CalculateTaskWin();
-
-        if (Options.Gamemode.GetValue() == 2)
+        else if (!Utils.HandlingGameEnd && !Options.NoGameEnd.GetBool() && !data.IsDead && completed == total)
         {
-            if (!__instance.Data.IsDead && playerTasksCompleted[__instance.PlayerId] >= __instance.Data.Tasks.Count)
-            {
-                Utils.CustomWinnerEndGame(__instance, 1);
-                NormalGameEndChecker.LastWinReason = $"{__instance.Data.PlayerName} wins! (Completed tasks)";
-                NormalGameEndChecker.canUpdateWinnerText = false;
-            }
+            NormalGameEndChecker.LastWinReason = $"{data.PlayerName} wins! (Completed tasks)";
+            Utils.CustomWinnerEndGame(__instance, 1);
         }
 
-        if (PlayerControl.LocalPlayer.Data.IsDead && !Main.DisableInfoWhenDead.Value)
-        {
-            TMP_Text nameText = __instance.cosmetics.nameText;
-            nameText.text = $"{__instance.Data.PlayerName}<color=green><size=90%>({playerTasksCompleted[__instance.PlayerId]}/{tasksPerPlayer[__instance.PlayerId]})</color> - {Utils.StoredRoleText[__instance.PlayerId]}";
-        }
+        if (Utils.IsDead && !Main.DisableInfoWhenDead.Value) MeetingHudStartPatch.RefreshName(__instance, progress);
     }
-    
+
     public static void CalculateTaskWin()
     {
-        if (!OnGameStartPatch.PastStartScreen || Utils.isHideNSeek || Options.NoGameEnd.GetBool() || !OnGameStartPatch.PastStartScreen) return;
+        if (!OnGameStartPatch.PastStartScreen || Utils.HandlingGameEnd || Utils.isHideNSeek ||
+            Options.Gamemode.GetValue() == 2 || Options.NoGameEnd.GetBool() || !GameData.Instance) return;
 
         //Logger.Info($" Checking if {GameData.Instance.CompletedTasks} - {ignoredCompletedTasks} >= ({GameData.Instance.TotalTasks} - {ignoredTasks}) * 0.01 * {Options.TaskPercentNeededToWin.GetInt()}", "TaskPatch");
 
-        if ((GameData.Instance.CompletedTasks - ignoredCompletedTasks) >= (GameData.Instance.TotalTasks - ignoredTasks)*0.01*Options.TaskPercentNeededToWin.GetInt())
+        int percent = Options.TaskPercentNeededToWin.GetInt();
+        if (TaskProgress.HasWon(GameData.Instance.CompletedTasks, GameData.Instance.TotalTasks, percent))
         {
-            Utils.ContinueEndGame((byte)GameOverReason.CrewmatesByVote);
-            NormalGameEndChecker.CheckWinnerText("CrewmateTasks");
+            NormalGameEndChecker.LastWinReason = $"Crewmates Win! ({percent}% tasks completed)";
+            Utils.ContinueEndGame(GameOverReason.CrewmatesByVote);
         }
     }
 }
@@ -236,13 +174,7 @@ class PlayerControlCompleteTaskPatch
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.CheckSporeTrigger))]
 public static class PlayerControlCheckSporeTriggerPatch
 {
-    public static bool Prefix(PlayerControl __instance, [HarmonyArgument(0)] Mushroom mushroom)
-    {
-        if (!AmongUsClient.Instance.AmHost) return true;
-
-        if (Options.DisableSporeTrigger.GetBool()) return false;
-        else return true;
-    }
+    public static bool Prefix() => !AmongUsClient.Instance.AmHost || !Options.DisableSporeTrigger.GetBool();
 }
 
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.PlayAnimation))]
@@ -250,57 +182,16 @@ public static class PlayAnimationPatch
 {
     public static void Prefix(PlayerControl __instance, byte animType)
     {
-        if (!AmongUsClient.Instance.AmHost || __instance == PlayerControl.LocalPlayer) return;
-
-        var task = (TaskTypes)animType;
-
-        switch (task)
-        {
-            case TaskTypes.PrimeShields:
-            case TaskTypes.ClearAsteroids:
-            case TaskTypes.EmptyGarbage:
-            if (__instance.Data.RoleType == RoleTypes.Impostor ||
-                __instance.Data.RoleType == RoleTypes.Shapeshifter ||
-                __instance.Data.RoleType == RoleTypes.Phantom ||
-                __instance.Data.RoleType == RoleTypes.Viper)
-            {
-                EACR.PlayAnimationCheat(__instance);
-                return;
-            }
-            if (!GameManager.Instance.LogicOptions.GetVisualTasks())
-            {
-                {
-                    EACR.PlayAnimationCheat(__instance);
-                    return;
-                }
-            }
-            break;
-        }
+        if ((TaskTypes)animType is TaskTypes.PrimeShields or TaskTypes.ClearAsteroids or TaskTypes.EmptyGarbage)
+            EACR.CheckAnimation(__instance);
     }
 }
 
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.SetScanner))]
 public static class SetScannerPatch
 {
-    public static void Prefix(PlayerControl __instance)
+    public static void Prefix(PlayerControl __instance, [HarmonyArgument(0)] bool on)
     {
-        if (!AmongUsClient.Instance.AmHost || __instance == PlayerControl.LocalPlayer) return;
-
-        if (__instance.Data.RoleType == RoleTypes.Impostor ||
-            __instance.Data.RoleType == RoleTypes.Shapeshifter ||
-            __instance.Data.RoleType == RoleTypes.Phantom ||
-            __instance.Data.RoleType == RoleTypes.Viper)
-        {
-            EACR.PlayAnimationCheat(__instance);
-            return;
-        }
-
-        if (!GameManager.Instance.LogicOptions.GetVisualTasks() && __instance != PlayerControl.LocalPlayer)
-        {
-            {
-                EACR.PlayAnimationCheat(__instance);
-                return;
-            }
-        }
+        if (on) EACR.CheckAnimation(__instance);
     }
 }

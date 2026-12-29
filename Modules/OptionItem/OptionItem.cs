@@ -9,11 +9,16 @@ namespace HoryTweaks
     public abstract class OptionItem
     {
         public static IReadOnlyList<OptionItem> AllOptions => _allOptions;
-        private static List<OptionItem> _allOptions = new();
-        public static int CurrentPreset { get; set; }
+        private static readonly List<OptionItem> _allOptions = new(256);
+        private static readonly Dictionary<TabGroup, List<OptionItem>> ByTab = new();
+        internal static IReadOnlyList<OptionItem> ForTab(TabGroup tab) =>
+            ByTab.TryGetValue(tab, out var options) ? options : Array.Empty<OptionItem>();
+        private static readonly string[] Sections = ["Preset1", "Preset2", "Preset3", "Preset4", "Preset5"];
+        public static int CurrentPreset { get; private set; }
 
         public int Id { get; }
-        public string Name { get; }
+        private readonly string nameKey;
+        public string Name => Translator.OptionLabel(nameKey);
         public int DefaultValue { get; }
         public TabGroup Tab { get; }
         public bool IsSingleValue { get; }
@@ -21,19 +26,7 @@ namespace HoryTweaks
         public Color NameColor { get; protected set; }
         public OptionFormat ValueFormat { get; protected set; }
         public bool IsHeader { get; protected set; }
-        public bool IsHidden { get; protected set; }
-        public bool IsText { get; protected set; }
-        public Dictionary<string, string> ReplacementDictionary
-        {
-            get => _replacementDictionary;
-            set
-            {
-                if (value == null) _replacementDictionary?.Clear();
-                else _replacementDictionary = value;
-            }
-        }
-        private Dictionary<string, string> _replacementDictionary;
-
+        internal bool IsVisible => Parent == null || Parent.GetBool();
         public int CurrentValue
         {
             get => GetValue();
@@ -41,103 +34,77 @@ namespace HoryTweaks
         }
 
         public OptionItem Parent { get; private set; }
-        public List<OptionItem> Children;
+        public bool HasChildren { get; private set; }
 
         public ConfigEntry<int> CurrentEntry =>
             IsSingleValue ? singleEntry : AllConfigEntries[CurrentPreset];
-        private ConfigEntry<int>[] AllConfigEntries;
-        private ConfigEntry<int> singleEntry;
-
-        public OptionBehaviour OptionBehaviour;
-
-        public event EventHandler<UpdateValueEventArgs> UpdateValueEvent;
+        private readonly ConfigEntry<int>[] AllConfigEntries;
+        private readonly ConfigEntry<int> singleEntry;
 
         public OptionItem(int id, string name, int defaultValue, TabGroup tab, bool isSingleValue)
         {
             Id = id;
-            Name = name;
+            nameKey = name;
             DefaultValue = defaultValue;
             Tab = tab;
             IsSingleValue = isSingleValue;
 
             NameColor = Color.white;
-            ValueFormat = OptionFormat.None;
-            IsHeader = false;
-            IsHidden = false;
-            IsText = false;
-
-            Children = new();
-
-            AllConfigEntries = new ConfigEntry<int>[5];
-            if (Id == 0)
+            var config = Main.Instance.Config;
+            string key = id.ToString();
+            if (isSingleValue)
             {
-                singleEntry = Main.Instance.Config.Bind("Current Preset", id.ToString(), DefaultValue);
-                CurrentPreset = singleEntry.Value;
-            }
-            else if (IsSingleValue)
-            {
-                singleEntry = Main.Instance.Config.Bind("SingleEntryOptions", id.ToString(), DefaultValue);
+                singleEntry = config.Bind(id == 0 ? "Current Preset" : "SingleEntryOptions", key, defaultValue);
+                if (id == 0)
+                {
+                    CurrentPreset = Math.Clamp(singleEntry.Value, 0, Sections.Length - 1);
+                    singleEntry.Value = CurrentPreset;
+                    singleEntry.SettingChanged += (_, _) => CurrentPreset = Math.Clamp(singleEntry.Value, 0, Sections.Length - 1);
+                }
             }
             else
             {
-                for (int i = 0; i < 5; i++)
-                {
-                    AllConfigEntries[i] = Main.Instance.Config.Bind($"Preset{i + 1}", id.ToString(), DefaultValue);
-                }
+                AllConfigEntries = new ConfigEntry<int>[Sections.Length];
+                for (int i = 0; i < Sections.Length; i++)
+                    AllConfigEntries[i] = config.Bind(Sections[i], key, defaultValue);
             }
 
             _allOptions.Add(this);
+            if (!ByTab.TryGetValue(tab, out var options)) ByTab[tab] = options = new();
+            options.Add(this);
         }
 
-        public OptionItem Do(Action<OptionItem> action)
+        public OptionItem SetColor(Color value)
         {
-            action(this);
+            NameColor = value;
             return this;
         }
 
-        public OptionItem SetColor(Color value) => Do(i => i.NameColor = value);
-        public OptionItem SetValueFormat(OptionFormat value) => Do(i => i.ValueFormat = value);
-        public OptionItem SetHeader(bool value) => Do(i => i.IsHeader = value);
-        public OptionItem SetHidden(bool value) => Do(i => i.IsHidden = value);
-        public OptionItem SetText(bool value) => Do(i => i.IsHidden = value);
-
-        public OptionItem SetParent(OptionItem parent) => Do(i =>
+        public OptionItem SetValueFormat(OptionFormat value)
         {
-            i.Parent = parent;
-            parent.SetChild(i);
-        });
-        public OptionItem SetChild(OptionItem child) => Do(i => i.Children.Add(child));
-        public OptionItem RegisterUpdateValueEvent(EventHandler<UpdateValueEventArgs> handler)
-            => Do(i => UpdateValueEvent += handler);
-
-        public OptionItem AddReplacement((string key, string value) kvp)
-            => Do(i =>
-            {
-                ReplacementDictionary ??= new();
-                ReplacementDictionary.Add(kvp.key, kvp.value);
-            });
-        public OptionItem RemoveReplacement(string key)
-            => Do(i => ReplacementDictionary?.Remove(key));
-
-        public virtual string GetName(bool disableColor = false)
-        {
-            return disableColor ?
-                Name :
-                Utils.ColorString(NameColor, Name);
+            ValueFormat = value;
+            return this;
         }
-        public virtual bool GetBool() => CurrentValue != 0 && (Parent == null || Parent.GetBool());
+
+        public OptionItem SetHeader(bool value)
+        {
+            IsHeader = value;
+            return this;
+        }
+
+        public OptionItem SetParent(OptionItem parent)
+        {
+            Parent = parent;
+            if (parent != null) parent.HasChildren = true;
+            return this;
+        }
+
+        public virtual string GetName(bool disableColor = false) => disableColor ? Name : Utils.ColorString(NameColor, Name);
+        public virtual bool GetBool() => CurrentValue != 0 && IsVisible;
         public virtual int GetInt() => CurrentValue;
         public virtual float GetFloat() => CurrentValue;
-        public virtual string GetString()
-        {
-            return ApplyFormat(CurrentValue.ToString());
-        }
+        public virtual string GetString() => ApplyFormat(CurrentValue.ToString());
         public virtual int GetValue() => CurrentEntry.Value;
-
-        public virtual bool IsHiddenOn()
-        {
-            return IsHidden;
-        }
 
         public string ApplyFormat(string value)
         {
@@ -148,67 +115,25 @@ namespace HoryTweaks
             return value;
         }
 
-        public virtual void Refresh()
-        {
-            if (OptionBehaviour is not null and StringOption opt)
-            {
-                opt.TitleText.text = GetName();
-                opt.ValueText.text = GetString();
-                opt.oldValue = opt.Value = CurrentValue;
-            }
-        }
         public virtual void SetValue(int value)
         {
-            int beforeValue = CurrentEntry.Value;
-            int afterValue = CurrentEntry.Value = value;
-
-            CallUpdateValueEvent(beforeValue, afterValue);
-            Refresh();
-            SyncAllOptions();
+            var entry = CurrentEntry;
+            if (entry.Value != value) entry.Value = value;
         }
+    }
 
-        public static OptionItem operator ++(OptionItem item)
-            => item.Do(item => item.SetValue(item.CurrentValue + 1));
-        public static OptionItem operator --(OptionItem item)
-            => item.Do(item => item.SetValue(item.CurrentValue - 1));
-
-        public static void SwitchPreset(int newPreset)
+    public abstract class IndexedOption<T>(int id, string name, T initial, TabGroup tab, bool single, ValueRule<T> rule)
+        : OptionItem(id, name, rule.GetNearestIndex(initial), tab, single)
+    {
+        public ValueRule<T> Rule { get; } = rule;
+        protected T Selected => Rule.GetValueByIndex(GetValue());
+        public override int GetValue()
         {
-            CurrentPreset = Math.Clamp(newPreset, 0, 4);
-
-            foreach (var op in AllOptions)
-                op.Refresh();
-
-            SyncAllOptions();
+            int index = CurrentEntry.Value;
+            return Rule.ContainsIndex(index) ? index : DefaultValue;
         }
-        public static void SyncAllOptions()
-        {
-            if (
-                PlayerControl.AllPlayerControls.Count <= 1 ||
-                AmongUsClient.Instance.AmHost == false ||
-                PlayerControl.LocalPlayer == null
-            ) return;
-
-            GameManager.Instance.RpcSyncCustomOptions();
-        }
-
-
-        private void CallUpdateValueEvent(int beforeValue, int currentValue)
-        {
-            if (UpdateValueEvent == null) return;
-            UpdateValueEvent(this, new UpdateValueEventArgs(beforeValue, currentValue));
-        }
-
-        public class UpdateValueEventArgs : EventArgs
-        {
-            public int CurrentValue { get; set; }
-            public int BeforeValue { get; set; }
-            public UpdateValueEventArgs(int beforeValue, int currentValue)
-            {
-                CurrentValue = currentValue;
-                BeforeValue = beforeValue;
-            }
-        }
+        public override void SetValue(int value) => base.SetValue(Rule.RepeatIndex(value));
+        public override string GetString() => ApplyFormat(Selected.ToString());
     }
 
     public enum TabGroup

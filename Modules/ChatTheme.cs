@@ -4,95 +4,66 @@ namespace HoryTweaks;
 
 internal static class ChatTheme
 {
-    private static readonly Color32 DarkInputBackground = new(40, 40, 40, byte.MaxValue);
-    private static readonly Color32 LightInputBackground = new(255, 255, 255, byte.MaxValue);
-    private static readonly Color DarkIconColor = new(0.5f, 0.5f, 0.5f, 1f);
-    private static readonly Color LightIconColor = Color.white;
-    private static readonly Color DarkBubbleTextColor = Color.white;
-    private static readonly Color LightBubbleTextColor = new(0.15f, 0.15f, 0.15f, 1f);
-    private static readonly Color DarkBubbleColor = new(0.15f, 0.15f, 0.15f, 1f);
-    private static readonly Color LightBubbleColor = Color.white;
+    private static bool Enabled => Main.ChatDarkMode.Value;
+    private static Color32 Background => Enabled ? new Color32(40, 40, 40, 255) : new Color32(255, 255, 255, 255);
+    private static Color Text => Enabled ? Color.white : Color.black;
 
-    public static bool Enabled => Main.ChatDarkMode.Value;
-
-    public static void ApplyToHud()
+    internal static void ApplyToHud()
     {
-        if (!HudManager.InstanceExists || HudManager.Instance == null || HudManager.Instance.Chat == null) return;
+        if (!HudManager.InstanceExists || !HudManager.Instance) return;
+        var chat = HudManager.Instance.Chat;
+        if (!chat) return;
+        Apply(chat);
 
-        Apply(HudManager.Instance.Chat);
+        var pool = chat.chatBubblePool;
+        var bubbles = pool ? pool.activeChildren : null;
+        if (bubbles == null) return;
+        foreach (var child in bubbles)
+            if (child) ApplyBubble(child.TryCast<ChatBubble>() ?? child.GetComponent<ChatBubble>());
     }
 
-    public static void Apply(ChatController chat)
+    internal static void Apply(ChatController chat)
     {
-        if (chat == null) return;
-
+        if (!chat) return;
         ApplyInput(chat);
-        ApplyQuickChat(chat);
-        ApplyBubbles(chat);
-    }
-
-    public static void ApplyInput(ChatController chat)
-    {
-        if (chat == null || chat.freeChatField == null || chat.freeChatField.background == null || chat.freeChatField.textArea == null) return;
-        if (chat.freeChatField.textArea.compoText == null || chat.freeChatField.textArea.outputText == null) return;
-
-        Color32 backgroundColor = Enabled ? DarkInputBackground : LightInputBackground;
-        Color textColor = Enabled ? Color.white : Color.black;
-
-        chat.freeChatField.background.color = backgroundColor;
-        chat.freeChatField.textArea.compoText.Color(textColor);
-        chat.freeChatField.textArea.outputText.color = textColor;
-    }
-
-    public static void ApplyBubble(ChatBubble bubble)
-    {
-        if (bubble == null || bubble.TextArea == null || bubble.Background == null) return;
-
-        float alpha = bubble.Background.color.a;
-        if (Enabled)
+        var quick = chat.quickChatField;
+        if (quick && quick.background && quick.text)
         {
-            bubble.TextArea.color = DarkBubbleTextColor;
-            bubble.Background.color = new Color(DarkBubbleColor.r, DarkBubbleColor.g, DarkBubbleColor.b, alpha);
-        }
-        else
-        {
-            bubble.TextArea.color = LightBubbleTextColor;
-            bubble.Background.color = new Color(LightBubbleColor.r, LightBubbleColor.g, LightBubbleColor.b, alpha);
-        }
-    }
-
-    private static void ApplyQuickChat(ChatController chat)
-    {
-        if (chat.quickChatField != null && chat.quickChatField.background != null && chat.quickChatField.text != null)
-        {
-            chat.quickChatField.background.color = Enabled ? DarkInputBackground : LightInputBackground;
-            chat.quickChatField.text.color = Enabled ? Color.white : Color.black;
+            quick.background.color = Background;
+            quick.text.color = Text;
         }
 
-        Color iconColor = Enabled ? DarkIconColor : LightIconColor;
-        SetIconColor(chat.quickChatButton == null ? null : chat.quickChatButton.transform.Find("QuickChatIcon"), iconColor);
-        SetIconColor(chat.openKeyboardButton == null ? null : chat.openKeyboardButton.transform.Find("OpenKeyboardIcon"), iconColor);
+        var iconColor = Enabled ? Color.gray : Color.white;
+        var quickButton = chat.quickChatButton;
+        var keyboard = chat.openKeyboardButton;
+        if (quickButton) SetIconColor(quickButton.transform.Find("QuickChatIcon"), iconColor);
+        if (keyboard) SetIconColor(keyboard.transform.Find("OpenKeyboardIcon"), iconColor);
     }
 
-    private static void ApplyBubbles(ChatController chat)
+    internal static void ApplyInput(ChatController chat)
     {
-        if (chat.chatBubblePool == null || chat.chatBubblePool.activeChildren == null) return;
-
-        foreach (PoolableBehavior child in chat.chatBubblePool.activeChildren.ToArray())
-        {
-            if (child == null) continue;
-
-            ApplyBubble(child.GetComponent<ChatBubble>());
-        }
+        var field = chat ? chat.freeChatField : null;
+        if (!field || !field.background) return;
+        var box = field.textArea;
+        if (!box || !box.outputText) return;
+        field.background.color = Background;
+        box.outputText.color = Text;
     }
 
-    private static void SetIconColor(Transform iconTransform, Color color)
+    internal static void ApplyBubble(ChatBubble bubble)
     {
-        if (iconTransform == null) return;
+        if (!bubble) return;
+        var text = bubble.TextArea;
+        var background = bubble.Background;
+        if (!text || !background) return;
+        bool dark = Enabled;
+        float shade = dark ? 0.15f : 1f;
+        text.color = dark ? Color.white : new Color(0.15f, 0.15f, 0.15f, 1f);
+        background.color = new Color(shade, shade, shade, background.color.a);
+    }
 
-        SpriteRenderer renderer = iconTransform.GetComponent<SpriteRenderer>();
-        if (renderer == null) return;
-
-        renderer.color = color;
+    private static void SetIconColor(Transform icon, Color color)
+    {
+        if (icon && icon.TryGetComponent<SpriteRenderer>(out var renderer)) renderer.color = color;
     }
 }

@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Reflection;
 using System.Text.Json;
 
 namespace HoryTweaks;
@@ -18,7 +17,10 @@ public static class Translator
         Russian
     }
 
-    private static readonly Dictionary<SupportedLangs, Dictionary<string, string>> _languages = new();
+    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
+    private static readonly List<(string[] Keys, string[] Labels)> choices = new();
+    private static Dictionary<string, string> labels = new();
+    private static Dictionary<string, string> defaults = new();
     public static SupportedLangs _currentLang;
     private static string LanguageFolder => $"{BanManager.DataPath}/Language";
 
@@ -27,10 +29,9 @@ public static class Translator
         Logger.Info($" HoryTweaks {Main.ModVersion}", "Init");
 
         _currentLang = SupportedLangs.English;
-        if (!Directory.Exists(LanguageFolder)) Directory.CreateDirectory(LanguageFolder);
-
         try
         {
+            Directory.CreateDirectory(LanguageFolder);
             string path = Path.Combine(LanguageFolder, "YourLanguage.txt");
 
             if (!File.Exists(path))
@@ -39,138 +40,119 @@ public static class Translator
                 File.WriteAllText(path, "# In this file you can set your HoryTweaks language.\n# To set the language, replace the 'English' text below with the language you want to select.\n# Supported languages: English, Spanish, SimplifiedChinese, Italian, Japanese, Russian\n\nEnglish");
             }
 
-            string l = File.ReadAllLines(path).FirstOrDefault(x => !string.IsNullOrWhiteSpace(x) && !x.StartsWith("#"))?.Trim() ?? "English";
+            string l = File.ReadLines(path).Select(x => x.Trim()).FirstOrDefault(x => x.Length > 0 && !x.StartsWith('#')) ?? "English";
 
-            if (Enum.TryParse(l, true, out SupportedLangs lang)) _currentLang = lang;
+            if (!l.Contains(',') && Enum.TryParse(l, true, out SupportedLangs lang) && Enum.IsDefined(lang)) _currentLang = lang;
         }
-        catch (IOException ex)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Logger.Exception(ex, "BanManager");
-        }
-        catch (UnauthorizedAccessException ex)
-        {
-            Logger.Exception(ex, "BanManager");
+            Logger.Exception(ex, "Translator");
         }
 
-        CheckLanguageFile(_currentLang);
-        LoadLanguage(_currentLang);
-    }
-
-    private static void CheckLanguageFile(SupportedLangs lang)
-    {
-        if (!Directory.Exists(LanguageFolder)) Directory.CreateDirectory(LanguageFolder);
-
-        string path = GetLanguagePath(lang);
-        var assembly = Assembly.GetExecutingAssembly();
-        string targetFile = $"{lang}.json";
-
-        Dictionary<string, string> embeddedDict = new();
-        Dictionary<string, string> diskDict = new();
-
-        foreach (var name in assembly.GetManifestResourceNames())
-        {
-            if (name.EndsWith(targetFile, StringComparison.OrdinalIgnoreCase))
-            {
-                using var stream = assembly.GetManifestResourceStream(name);
-                using var reader = new StreamReader(stream);
-                string json = reader.ReadToEnd();
-
-                embeddedDict = JsonSerializer.Deserialize<Dictionary<string, string>>(json) ?? new Dictionary<string, string>();
-                break;
-            }
-        }
-
-        if (File.Exists(path))
-        {
-            try
-            {
-                string json = File.ReadAllText(path);
-                diskDict = JsonSerializer.Deserialize<Dictionary<string, string>>(json) ?? new Dictionary<string, string>();
-            }
-            catch
-            {
-                diskDict = new Dictionary<string, string>();
-            }
-        }
-
-        bool updated = false;
-        foreach (var kvp in embeddedDict)
-        {
-            if (!diskDict.ContainsKey(kvp.Key))
-            {
-                diskDict[kvp.Key] = kvp.Value;
-                updated = true;
-            }
-        }
-
-        if (!File.Exists(path) || updated)
-        {
-            var options = new JsonSerializerOptions { WriteIndented = true };
-            File.WriteAllText(path, JsonSerializer.Serialize(diskDict, options));
-        }
-    }
-
-    private static void LoadLanguage(SupportedLangs lang, bool reset = false)
-    {
-        string path = GetLanguagePath(lang);
-
-        if (!File.Exists(path)) return;
-
+        using var stream = typeof(Translator).Assembly.GetManifestResourceStream($"HoryTweaks.Resources.Language.{_currentLang}.json")
+            ?? throw new FileNotFoundException($"Missing embedded translation for {_currentLang}");
+        defaults = JsonSerializer.Deserialize<Dictionary<string, string>>(stream);
+        labels = defaults;
         try
         {
-            string json = File.ReadAllText(path);
-            var dict = JsonSerializer.Deserialize<Dictionary<string, string>>(json);
+            if (!File.Exists(LanguagePath))
+            {
+                Save(defaults);
+                return;
+            }
 
-            if (dict != null) _languages[lang] = dict;
+            using var document = JsonDocument.Parse(File.ReadAllText(LanguagePath));
+            if (document.RootElement.ValueKind != JsonValueKind.Object) return;
+            var custom = new Dictionary<string, string>(defaults.Count);
+            bool invalid = false;
+            foreach (var property in document.RootElement.EnumerateObject())
+            {
+                try
+                {
+                    int count = custom.Count;
+                    if (property.Value.ValueKind == JsonValueKind.String)
+                        custom[property.Name] = property.Value.GetString();
+                    if (custom.Count == count) invalid = true;
+                }
+                catch (InvalidOperationException)
+                {
+                    // JsonDocument defers validation of escaped surrogate pairs until decoding.
+                    invalid = true;
+                }
+            }
+            labels = custom;
+            // Leave invalid files intact so the user can fix individual entries.
+            if (invalid) return;
+            bool changed = false;
+            foreach (var pair in defaults) changed |= custom.TryAdd(pair.Key, pair.Value);
+            if (changed) Save(custom);
         }
-        catch
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
-            _languages[lang] = new Dictionary<string, string>();
+            Logger.Exception(ex, "Translator");
         }
+        finally { RefreshChoices(); }
     }
 
-    private static string GetLanguagePath(SupportedLangs lang)
+    internal static string[] Choices(params string[] keys)
     {
-        return $"{LanguageFolder}/{lang}.json";
+        var values = Array.ConvertAll(keys, Get);
+        choices.Add((keys, values));
+        return values;
     }
 
-    public static string Get(string key)
+    private static void RefreshChoices()
     {
-        if (_languages.TryGetValue(_currentLang, out var dict) && dict.TryGetValue(key, out var value))
+        foreach (var (keys, values) in choices)
+            for (int i = 0; i < keys.Length; i++) values[i] = Get(keys[i]);
+    }
+
+    private static string LanguagePath => Path.Combine(LanguageFolder, $"{_currentLang}.json");
+
+    private static void Save(Dictionary<string, string> values, bool backup = false)
+    {
+        string path = LanguagePath;
+        byte[] content = JsonSerializer.SerializeToUtf8Bytes(values, JsonOptions);
+        if (backup && File.Exists(path))
         {
-            return SendChatPatch.ConvertNum(value);
+            if (File.ReadAllBytes(path).AsSpan().SequenceEqual(content)) return;
+            File.Copy(path, $"{path}.{DateTime.UtcNow:yyyyMMdd-HHmmss-fffffff}.bak");
         }
-
-        return $"<MISSING:{key}>";
+        AtomicFile.Write(path, temp => File.WriteAllBytes(temp, content));
     }
+
+    internal static string OptionLabel(string key) => defaults.ContainsKey(key) ? Get(key) : key;
+
+    private static string Lookup(string key) =>
+        labels.GetValueOrDefault(key) ?? defaults.GetValueOrDefault(key) ?? $"<MISSING:{key}>";
+
+    public static string Get(string key) => SendChatPatch.ConvertNum(Lookup(key));
+
     public static string Get(string key, params object[] args)
     {
-        if (_languages.TryGetValue(_currentLang, out var dict) && dict.TryGetValue(key, out var value))
+        try { return SendChatPatch.ConvertNum(string.Format(Lookup(key), args)); }
+        catch (FormatException)
         {
-            return SendChatPatch.ConvertNum(string.Format(value, args));
+            var fallback = defaults.GetValueOrDefault(key);
+            if (fallback == null) return Get(key);
+            try { return SendChatPatch.ConvertNum(string.Format(fallback, args)); }
+            catch (FormatException) { return SendChatPatch.ConvertNum(fallback); }
         }
-        return $"<MISSING:{key}>";
     }
 
-    public static void Reload()
+    public static bool Reload()
     {
-        string path = GetLanguagePath(_currentLang);
-        var assembly = Assembly.GetExecutingAssembly();
-        string targetFile = $"{_currentLang}.json";
-
-        foreach (var name in assembly.GetManifestResourceNames())
+        try
         {
-            if (name.EndsWith(targetFile, StringComparison.OrdinalIgnoreCase))
-            {
-                using var stream = assembly.GetManifestResourceStream(name);
-                using var reader = new StreamReader(stream);
-                string json = reader.ReadToEnd();
-
-                File.WriteAllText(path, json);
-
-                break;
-            }
+            Save(defaults, backup: true);
+            labels = defaults;
+            RefreshChoices();
+            return true;
         }
-        LoadLanguage(_currentLang);
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Logger.Exception(ex, "Translator");
+            return false;
+        }
     }
 }

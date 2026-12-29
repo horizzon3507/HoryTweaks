@@ -9,7 +9,7 @@ namespace HoryTweaks;
 [HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.CoStartGame))]
 internal class CoStartGamePatch
 {
-    public static void Postfix(AmongUsClient __instance)
+    public static void Prefix()
     {
         if (!AmongUsClient.Instance.AmHost) return;
 
@@ -23,7 +23,9 @@ internal class CoStartGamePatch
             Logger.Info($" Game Master Enabled", "StartGame");      
         }
 
-        NormalGameEndChecker.imps.Clear();
+        PlayerControlSetRolePatch.Begin();
+        Utils.HandlingGameEnd = false;
+        RpcSetTasksPatch.GlobalTaskIds = null;
         NormalGameEndChecker.LastWinReason = "";
 
     }
@@ -32,83 +34,38 @@ internal class CoStartGamePatch
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.RpcSetRole))]
 class PlayerControlSetRolePatch
 {
-    public static bool FirstAssign;
-    public static readonly HashSet<byte> ProcessedPlayers = new();
-    public static HashSet<byte> Seekers = new();
-    public static HashSet<byte> manualSeekers = new();
-    private static readonly System.Random rand = new System.Random();
+    private static readonly HashSet<byte> processed = new();
+    private static HashSet<int> seekers;
+    private static bool assigning;
 
-    public static bool Prefix(PlayerControl __instance, ref RoleTypes roleType, ref bool canOverrideRole)
+    internal static void Begin()
     {
-        if (!FirstAssign || !AmongUsClient.Instance.AmHost) return true;
+        End();
+        assigning = Utils.isHideNSeek || Options.Gamemode.GetValue() == 2;
+    }
 
-        if (!ProcessedPlayers.Add(__instance.PlayerId)) return true;
+    internal static void End()
+    {
+        assigning = false;
+        seekers = null;
+        processed.Clear();
+    }
+
+    public static void Prefix(PlayerControl __instance, ref RoleTypes roleType)
+    {
+        if (!assigning || !AmongUsClient.Instance.AmHost ||
+            roleType is RoleTypes.ImpostorGhost or RoleTypes.CrewmateGhost or RoleTypes.GuardianAngel ||
+            !processed.Add(__instance.PlayerId)) return;
 
         // canOverrideRole = false;
 
-        if (Utils.isHideNSeek && Seekers.Count() == 0 && Options.NumSeekers.GetInt() > 0)
+        if (Utils.isHideNSeek)
         {
-            int seekersCount = Options.NumSeekers.GetInt();
-
-            if (manualSeekers.Count > seekersCount) seekersCount = manualSeekers.Count;
-
-            var candidates = new List<PlayerControl>();
-            foreach (var p in PlayerControl.AllPlayerControls)
-            {
-                if (!Main.GM.Value || p != PlayerControl.LocalPlayer) candidates.Add(p);
-            }
-
-            if (manualSeekers.Count == 0)
-            {
-                seekersCount = Math.Min(seekersCount, candidates.Count);
-            }
-            else
-            {
-                seekersCount = Math.Min(seekersCount, candidates.Count + manualSeekers.Count);                
-            }
-
-            foreach (byte id in manualSeekers)
-            {
-                if (Seekers.Count >= seekersCount) break;
-                Seekers.Add(id);
-            }
-
-            candidates.RemoveAll(p => manualSeekers.Contains(p.PlayerId));
-
-            for (int j = candidates.Count - 1; j > 0; j--)
-            {
-                int k = rand.Next(j + 1);
-                (candidates[j], candidates[k]) = (candidates[k], candidates[j]);
-            }
-
-            foreach (var p in candidates)
-            {
-                if (Seekers.Count >= seekersCount) break;
-                
-                Seekers.Add(p.PlayerId);
-            }
+            seekers ??= SeekerSelection.Choose(Options.NumSeekers.GetInt(), Main.GM.Value);
+            var data = __instance.Data;
+            if (data) roleType = seekers.Contains(data.ClientId) ? RoleTypes.Impostor : RoleTypes.Engineer;
         }
-
-        if (Utils.isHideNSeek && Options.NumSeekers.GetInt() > 0)
-        {
-            if (Seekers.Contains(__instance.PlayerId)) roleType = RoleTypes.Impostor;
-            else roleType = RoleTypes.Engineer;
-        }
-
-        if (Options.Gamemode.GetValue() == 2 && !Utils.isHideNSeek)
-        {
-            if (Options.EngineerMode.GetBool()) roleType = RoleTypes.Engineer;
-            else roleType = RoleTypes.Crewmate;
-        }
-
-        if (ProcessedPlayers.Count >= PlayerControl.AllPlayerControls.Count)
-        {
-            Seekers.Clear();
-            FirstAssign = false;
-            Logger.Info(" PCSRP successful", "RoleManaging");
-        }
-    
-        return true;
+        else roleType = Options.EngineerMode.GetBool() ? RoleTypes.Engineer : RoleTypes.Crewmate;
     }
 }
 
@@ -116,35 +73,41 @@ class PlayerControlSetRolePatch
 internal static class OnGameStartPatch
 {
     public static bool PastStartScreen;
+    private static int ChatMode => AmongUsClient.Instance && AmongUsClient.Instance.AmHost && !Utils.isHideNSeek
+        ? Options.Gamemode.GetValue() : 0;
+    internal static bool FastIntro => ChatMode switch
+    {
+        1 => Options.SNSChatInGameFast.GetBool(),
+        3 => Options.PNSChatInGameFast.GetBool(),
+        _ => false
+    };
+
     public static void Postfix()
     {
-        if (AmongUsClient.Instance.AmHost && Options.Gamemode.GetValue() == 1 && Options.SNSChatInGame.GetBool() && !Utils.isHideNSeek)
+        bool chat = ChatMode switch
+        {
+            1 => Options.SNSChatInGame.GetBool(),
+            3 => Options.PNSChatInGame.GetBool(),
+            _ => false
+        };
+        if (chat && PlayerControl.LocalPlayer)
         {
             PlayerControl.LocalPlayer.CmdReportDeadBody(null);
-            if (MeetingHud.Instance != null) MeetingHud.Instance.RpcClose();
+            if (MeetingHud.Instance) MeetingHud.Instance.RpcClose();
         }
 
-        if (AmongUsClient.Instance.AmHost && Options.Gamemode.GetValue() == 3 && Options.PNSChatInGame.GetBool() && !Utils.isHideNSeek)
-        {
-            PlayerControl.LocalPlayer.CmdReportDeadBody(null);
-            if (MeetingHud.Instance != null) MeetingHud.Instance.RpcClose();
-        }
-
-        foreach (var p in PlayerControl.AllPlayerControls)
-        {
-            Utils.StoredRoleText[p.PlayerId] = Utils.GetRoleText(p);
-        }
-
+        Utils.CancelPoll();
+        MatchSummary.Begin();
         PastStartScreen = true;
+        if (!FastIntro) StartGameMaster();
+    }
 
-        if (AmongUsClient.Instance.AmHost && Main.GM.Value)
-        {
-            if ((Options.SNSChatInGameFast.GetBool() && Options.Gamemode.GetValue() == 1) || (Options.PNSChatInGameFast.GetBool() && Options.Gamemode.GetValue() == 3)) return;
-            
-            Logger.Info($" Game Master Successful", "StartGame");
-            PlayerControl.LocalPlayer.Exiled();
-            PlayerControl.LocalPlayer.RpcSetRole(RoleTypes.CrewmateGhost);
-        }
+    internal static void StartGameMaster()
+    {
+        if (!AmongUsClient.Instance.AmHost || !Main.GM.Value || !PlayerControl.LocalPlayer || Utils.IsDead) return;
+        Logger.Info(" Game Master Successful", "StartGame");
+        PlayerControl.LocalPlayer.Exiled();
+        PlayerControl.LocalPlayer.RpcSetRole(RoleTypes.CrewmateGhost);
     }
 
     // All Patches below are for the speeded up Chat In Game.
@@ -152,17 +115,12 @@ internal static class OnGameStartPatch
     // Some PlayerData related things return null when you do this, so we have to set those all as well.
     [HarmonyPatch(typeof(ShhhBehaviour), nameof(ShhhBehaviour.PlayAnimation))]
     public static class ShhhBehaviourPlayAnimationPatch
-	{
-		static bool Prefix()
-		{
-            if (!AmongUsClient.Instance.AmHost) return true;
-
-            if ((Options.SNSChatInGameFast.GetBool() && Options.Gamemode.GetValue() == 1) || (Options.PNSChatInGameFast.GetBool() && Options.Gamemode.GetValue() == 3))
-            {
-			    HudManager.Instance.shhhEmblem.gameObject.SetActive(false);
-			    return false;
-            }
-            else return true;
+    {
+        static bool Prefix()
+        {
+            if (!FastIntro || !HudManager.InstanceExists || !HudManager.Instance.shhhEmblem) return true;
+            HudManager.Instance.shhhEmblem.gameObject.SetActive(false);
+            return false;
         }
     }
 
@@ -171,25 +129,15 @@ internal static class OnGameStartPatch
     {
         public static void Postfix(IntroCutscene __instance, ref Il2CppSystem.Collections.IEnumerator __result)
         {
-            if (!AmongUsClient.Instance.AmHost) return;
-            
-            if ((Options.SNSChatInGameFast.GetBool() && Options.Gamemode.GetValue() == 1) || (Options.PNSChatInGameFast.GetBool() && Options.Gamemode.GetValue() == 3))
-            {
-                __result = SkipIntro(__instance, __result).WrapToIl2Cpp();
-            }
+            PlayerControlSetRolePatch.End();
+            if (FastIntro && __result != null) __result = SkipIntro(__instance, __result).WrapToIl2Cpp();
         }
 
-        private static System.Collections.IEnumerator SkipIntro(IntroCutscene i, Il2CppSystem.Collections.IEnumerator k)
+        private static System.Collections.IEnumerator SkipIntro(IntroCutscene intro, Il2CppSystem.Collections.IEnumerator steps)
         {
-            int steps = 0;
-
-            while (k.MoveNext() && steps++ < 1024) {}
-
-            if (steps >= 1024)
-            {
-                if (i != null && i.gameObject != null) i.gameObject.SetActive(false);
-            }
-            yield break;
+            for (int i = 0; i < 1024; ++i)
+                if (!steps.MoveNext()) yield break;
+            if (intro) intro.gameObject.SetActive(false);
         }
     }
 
@@ -199,22 +147,14 @@ internal static class OnGameStartPatch
     {
         public static bool Prefix(ref NamePlateViewData __result)
         {
-            if (!AmongUsClient.Instance.AmHost) return true;
-
-            if ((Options.SNSChatInGameFast.GetBool() && Options.Gamemode.GetValue() == 1) || (Options.PNSChatInGameFast.GetBool() && Options.Gamemode.GetValue() == 3))
+            if (!MeetingHud.Instance || !FastIntro) return true;
+            if (!meetingNameplate)
             {
-                if (MeetingHud.Instance == null) return true;
-
-                if (meetingNameplate == null)
-                {
-                    meetingNameplate = ScriptableObject.CreateInstance<NamePlateViewData>();
-                    meetingNameplate.Image = null;
-                }
-
-                __result = meetingNameplate;
-                return false;
+                meetingNameplate = ScriptableObject.CreateInstance<NamePlateViewData>();
+                meetingNameplate.Image = null;
             }
-            else return true;
+            __result = meetingNameplate;
+            return false;
         }
     }
 
@@ -223,13 +163,8 @@ internal static class OnGameStartPatch
     {
         public static void Postfix()
         {
-            if (!AmongUsClient.Instance.AmHost) return;
-
-            if ((Options.SNSChatInGameFast.GetBool() && Options.Gamemode.GetValue() == 1) || (Options.PNSChatInGameFast.GetBool() && Options.Gamemode.GetValue() == 3))
-            {
-                if (meetingNameplate != null) Object.Destroy(meetingNameplate);
-                meetingNameplate = null;
-            }
+            if (meetingNameplate) Object.Destroy(meetingNameplate);
+            meetingNameplate = null;
         }
     }
 
@@ -238,29 +173,23 @@ internal static class OnGameStartPatch
     {
         public static bool Prefix(ShapeshifterPanel __instance, int index, NetworkedPlayerInfo playerInfo, Il2CppSystem.Action onShift)
         {
-            if (__instance == null || playerInfo == null || !AmongUsClient.Instance.AmHost) return true;
+            if (!__instance || !playerInfo || !FastIntro) return true;
+            __instance.shapeshift = onShift;
+            __instance.PlayerIcon.SetFlipX(false);
+            __instance.PlayerIcon.ToggleName(false);
 
-           if ((Options.SNSChatInGameFast.GetBool() && Options.Gamemode.GetValue() == 1) || (Options.PNSChatInGameFast.GetBool() && Options.Gamemode.GetValue() == 3))
-           {
-                __instance.shapeshift = onShift;
-                __instance.PlayerIcon.SetFlipX(false);
-                __instance.PlayerIcon.ToggleName(false);
-
-                SpriteRenderer[] componentsInChildren = __instance.GetComponentsInChildren<SpriteRenderer>();
-                foreach (var spriteRenderer in componentsInChildren)
-                {
-                    spriteRenderer.material.SetInt(PlayerMaterial.MaskLayer, index + 2);
-                }
-
-                __instance.PlayerIcon.SetMaskLayer(index + 2);
-                __instance.PlayerIcon.UpdateFromEitherPlayerDataOrCache(playerInfo, PlayerOutfitType.Default, PlayerMaterial.MaskType.ComplexUI, false, null);
-
-                __instance.NameText.text = playerInfo.PlayerName;
-                __instance.LevelNumberText.text = ProgressionManager.FormatVisualLevel(playerInfo.PlayerLevel);
-
-                return false;
+            foreach (var spriteRenderer in __instance.GetComponentsInChildren<SpriteRenderer>())
+            {
+                spriteRenderer.material.SetInt(PlayerMaterial.MaskLayer, index + 2);
             }
-            else return true;
+
+            __instance.PlayerIcon.SetMaskLayer(index + 2);
+            __instance.PlayerIcon.UpdateFromEitherPlayerDataOrCache(playerInfo, PlayerOutfitType.Default, PlayerMaterial.MaskType.ComplexUI, false, null);
+
+            __instance.NameText.text = playerInfo.PlayerName;
+            __instance.LevelNumberText.text = ProgressionManager.FormatVisualLevel(playerInfo.PlayerLevel);
+
+            return false;
         }
     }
 }

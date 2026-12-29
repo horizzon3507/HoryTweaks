@@ -1,29 +1,14 @@
 // https://github.com/tukasa0001/TownOfHost/blob/main/Modules/OptionItems/BooleanOptionItem.cs
-namespace HoryTweaks
+namespace HoryTweaks;
+
+public sealed class BooleanOptionItem(int id, string name, bool initial, TabGroup tab, bool single)
+    : OptionItem(id, name, initial ? 1 : 0, tab, single)
 {
-    public class BooleanOptionItem : OptionItem
+    public override int GetValue()
     {
-        public BooleanOptionItem(int id, string name, bool defaultValue, TabGroup tab, bool isSingleValue)
-        : base(id, name, defaultValue ? 1 : 0, tab, isSingleValue)
-        {
-        }
-        public static BooleanOptionItem Create(
-            int id, string name, bool defaultValue, TabGroup tab, bool isSingleValue
-        )
-        {
-            return new BooleanOptionItem(
-                id, name, defaultValue, tab, isSingleValue
-            );
-        }
-
-        public override string GetString()
-        {
-            return GetBool() ? "✓" : "X";
-        }
-
-        public override void SetValue(int value)
-        {
-            base.SetValue(value % 2 == 0 ? 0 : 1);
-        }
+        int value = CurrentEntry.Value;
+        return value is 0 or 1 ? value : DefaultValue;
     }
+    public override string GetString() => GetBool() ? "✓" : "X";
+    public override void SetValue(int value) => base.SetValue(value & 1);
 }

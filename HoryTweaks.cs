@@ -23,11 +23,7 @@ public partial class Main : BasePlugin
     public static BepInEx.Logging.ManualLogSource Logger;
     public static BasePlugin Instance;
 
-    public static ConfigEntry<string> Preset1 { get; private set; }
-    public static ConfigEntry<string> Preset2 { get; private set; }
-    public static ConfigEntry<string> Preset3 { get; private set; }
-    public static ConfigEntry<string> Preset4 { get; private set; }
-    public static ConfigEntry<string> Preset5 { get; private set; }
+    internal static readonly ConfigEntry<string>[] PresetNames = new ConfigEntry<string>[5];
 
     public static ConfigEntry<bool> GM { get; private set; }
     public static ConfigEntry<bool> ShowFps { get; private set; }
@@ -45,7 +41,7 @@ public partial class Main : BasePlugin
     public static MapNames CurrentMap => (MapNames)NormalOptions.MapId;
 
     public static bool HasArgumentException;
-    public static string CredentialsText;
+    public const string CredentialsText = "<color=#FFD700>HoryTweaks</color><color=#ffffff> " + ModVersion + "</color>";
     public const string ModVersion = "v2.3.0";
 
     public static float GameTimer;
@@ -58,38 +54,37 @@ public partial class Main : BasePlugin
     {
         get
         {
-            int count = PlayerControl.AllPlayerControls.Count;
-            var result = new PlayerControl[count];
-            var i = 0;
-
-            foreach (PlayerControl pc in PlayerControl.AllPlayerControls)
-            {
-                if (pc == null || pc.PlayerId >= 254) continue;
-
-                result[i++] = pc;
-            }
-
-            if (i == 0) return [];
-
-            Array.Resize(ref result, i);
+            var players = PlayerControl.AllPlayerControls;
+            if (players == null || players.Count == 0) return [];
+            var result = new PlayerControl[players.Count];
+            int count = 0;
+            foreach (var player in players)
+                if (player && player.PlayerId < 254) result[count++] = player;
+            if (count != result.Length) Array.Resize(ref result, count);
             return result;
         }
     }
 
     public override void Load()
     {
-        var handler = HoryTweaks.Logger.Handler("GitVersion");
         Logger = BepInEx.Logging.Logger.CreateLogSource("HoryTweaks");
-        HoryTweaks.Logger.Enable();
         Instance = this;
 
-        Preset1 = Config.Bind("Preset Name Options", "Preset1", "Preset 1");
-        Preset2 = Config.Bind("Preset Name Options", "Preset2", "Preset 2");
-        Preset3 = Config.Bind("Preset Name Options", "Preset3", "Preset 3");
-        Preset4 = Config.Bind("Preset Name Options", "Preset4", "Preset 4");
-        Preset5 = Config.Bind("Preset Name Options", "Preset5", "Preset 5");
+        Translator.Init();
+        ConfigBatch.Bind(Config, RegisterSettings);
+        BanManager.Init();
 
-        AutoStart = Config.Bind("Client Options", "Auto Start", false);
+        Harmony.PatchAll();
+
+        Application.runInBackground = true;
+        ConsoleManager.DetachConsole();
+    }
+
+    private void RegisterSettings()
+    {
+        for (int i = 0; i < PresetNames.Length; i++)
+            PresetNames[i] = Config.Bind("Preset Name Options", $"Preset{i + 1}", $"Preset {i + 1}");
+
         GM = Config.Bind("Client Options", "Game Master", false);
         ShowFps = Config.Bind("Client Options", "Show FPS", false);
         AutoStart = Config.Bind("Client Options", "Auto Start", false);
@@ -101,13 +96,7 @@ public partial class Main : BasePlugin
         DisableChatModifier = Config.Bind("Client Options", "Disable Chat Modifications", false);
         DisableLobbyInfo = Config.Bind("Client Options", "Disable Lobby Info", false);
 
-        Translator.Init();
-        Translator.Reload();
-        BanManager.Init();
-
-        Harmony.PatchAll();
-
-        ConsoleManager.DetachConsole();
+        Options.Load();
     }
 
     [HarmonyPatch(typeof(ModManager), nameof(ModManager.LateUpdate))]
@@ -115,31 +104,9 @@ public partial class Main : BasePlugin
     {
         public static void Prefix(ModManager __instance)
         {
-            LateTask.Update(Time.deltaTime);
+            if (!Application.runInBackground) Application.runInBackground = true;
+            if (LateTask.Count != 0) LateTask.Update(Time.deltaTime);
         }
-    }
-
-    public enum ColorToString
-    {
-        Red = 0,
-        Blue = 1,
-        Green = 2,
-        Pink = 3,
-        Orange = 4,
-        Yellow = 5,
-        Black = 6,
-        White = 7,
-        Purple = 8,
-        Brown = 9,
-        Cyan = 10,
-        Lime = 11,
-        Maroon = 12,
-        Rose = 13,
-        Banana = 14,
-        Gray = 15,
-        Tan = 16,
-        Coral = 17,
-        Fortegreen = 18
     }
 
     // Innersloth now censors messages with more than 5 numbers. Sucks to be them.

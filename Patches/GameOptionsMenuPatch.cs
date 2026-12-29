@@ -1,21 +1,21 @@
 ﻿using System;
 using UnityEngine;
 
-#if ANDROID
-using System.Collections.Generic;
-#else
-using Il2CppSystem.Collections.Generic;
-#endif
-
 // https://github.com/Yumenopai/TownOfHost_Y/blob/main/Patches/GameOptionsPatch.cs
 namespace HoryTweaks
 {
     public static class ModGameOptionsMenu
     {
-        public static int TabIndex = 0;
-        public static Il2CppSystem.Collections.Generic.Dictionary<OptionBehaviour, int> OptionList = new();
-        public static Il2CppSystem.Collections.Generic.Dictionary<int, OptionBehaviour> BehaviourList = new();
-        public static Il2CppSystem.Collections.Generic.Dictionary<int, CategoryHeaderMasked> CategoryHeaderList = new();
+        public static int TabIndex;
+        internal static readonly Dictionary<IntPtr, OptionItem> OptionList = new();
+        internal static readonly Dictionary<OptionItem, (CategoryHeaderMasked Header, OptionBehaviour Control)> Rows = new();
+
+        internal static void Reset()
+        {
+            TabIndex = 0;
+            OptionList.Clear();
+            Rows.Clear();
+        }
     }
 
     [HarmonyPatch(typeof(GameOptionsMenu))]
@@ -31,11 +31,6 @@ namespace HoryTweaks
                 __instance.Children = new Il2CppSystem.Collections.Generic.List<OptionBehaviour>();
                 __instance.CreateSettings();
                 __instance.cachedData = GameOptionsManager.Instance.CurrentGameOptions;
-                for (int i = 0; i < __instance.Children.Count; i++)
-                {
-                    OptionBehaviour optionBehaviour = __instance.Children[i];
-                    optionBehaviour.OnValueChanged = new Action<OptionBehaviour>(__instance.ValueChanged);
-                }
                 __instance.InitializeControllerNavigation();
             }
             return false;
@@ -45,288 +40,194 @@ namespace HoryTweaks
         {
             if (ModGameOptionsMenu.TabIndex < 3) return true;
             var modTab = (TabGroup)(ModGameOptionsMenu.TabIndex - 3);
-            float num = 2.0f;
-            const float pos_x = 0.952f;
-            const float pos_z = -2.0f;
-            for (int index = 0; index < OptionItem.AllOptions.Count; index++)
-            {
-                var option = OptionItem.AllOptions[index];
-                if (option.Tab != modTab) continue;
-
-                var enabled = !option.IsHiddenOn() && (option.Parent == null || (!option.Parent.IsHiddenOn() && option.Parent.GetBool()));
-                if (option.IsHeader || option is TextOptionItem)
-                {
-                    CategoryHeaderMasked categoryHeaderMasked = Object.Instantiate(__instance.categoryHeaderOrigin, Vector3.zero, Quaternion.identity, __instance.settingsContainer);
-                    categoryHeaderMasked.SetHeader(StringNames.RolesCategory, 20);
-                    categoryHeaderMasked.Title.text = option.GetName();
-                    categoryHeaderMasked.transform.localScale = Vector3.one * 0.63f;
-                    categoryHeaderMasked.transform.localPosition = new Vector3(-0.903f, num, pos_z);
-                    categoryHeaderMasked.transform.FindChild("HeaderText").GetComponent<TMPro.TextMeshPro>().fontStyle = TMPro.FontStyles.Bold;
-                    categoryHeaderMasked.transform.FindChild("HeaderText").GetComponent<TMPro.TextMeshPro>().outlineWidth = 0.17f;
-                    categoryHeaderMasked.gameObject.SetActive(enabled);
-                    ModGameOptionsMenu.CategoryHeaderList.TryAdd(index, categoryHeaderMasked);
-                    if (enabled) num -= 0.63f;
-                }
-                if (option is TextOptionItem) continue;
-                var baseGameSetting = GetSetting(option);
-                if (baseGameSetting == null) continue;
-
-                OptionBehaviour optionBehaviour;
-                switch (baseGameSetting.Type)
-                {
-                    case OptionTypes.Checkbox:
-                        {
-                            optionBehaviour = Object.Instantiate(__instance.checkboxOrigin, Vector3.zero, Quaternion.identity, __instance.settingsContainer);
-                            optionBehaviour.transform.localPosition = new Vector3(pos_x, num, pos_z);
-                            OptionBehaviourSetSizeAndPosition(optionBehaviour, option, baseGameSetting.Type);
-                            optionBehaviour.SetClickMask(__instance.ButtonClickMask);
-                            optionBehaviour.SetUpFromData(baseGameSetting, 20);
-                            ModGameOptionsMenu.OptionList.TryAdd(optionBehaviour, index);
-                            break;
-                        }
-                    case OptionTypes.String:
-                        {
-                            optionBehaviour = Object.Instantiate(__instance.stringOptionOrigin, Vector3.zero, Quaternion.identity, __instance.settingsContainer);
-                            optionBehaviour.transform.localPosition = new Vector3(pos_x, num, pos_z);
-                            OptionBehaviourSetSizeAndPosition(optionBehaviour, option, baseGameSetting.Type);
-                            optionBehaviour.SetClickMask(__instance.ButtonClickMask);
-                            optionBehaviour.SetUpFromData(baseGameSetting, 20);
-                            ModGameOptionsMenu.OptionList.TryAdd(optionBehaviour, index);
-                            break;
-                        }
-                    case OptionTypes.Float:
-                    case OptionTypes.Int:
-                        {
-                            optionBehaviour = Object.Instantiate(__instance.numberOptionOrigin, Vector3.zero, Quaternion.identity, __instance.settingsContainer);
-                            optionBehaviour.transform.localPosition = new Vector3(pos_x, num, pos_z);
-                            OptionBehaviourSetSizeAndPosition(optionBehaviour, option, baseGameSetting.Type);
-                            optionBehaviour.SetClickMask(__instance.ButtonClickMask);
-                            optionBehaviour.SetUpFromData(baseGameSetting, 20);
-                            ModGameOptionsMenu.OptionList.TryAdd(optionBehaviour, index);
-                            break;
-                        }
-                    default:
-                        continue;
-                }
-                optionBehaviour.transform.localPosition = new Vector3(0.952f, num, -2f);
-                optionBehaviour.SetClickMask(__instance.ButtonClickMask);
-                optionBehaviour.SetUpFromData(baseGameSetting, 20);
-                ModGameOptionsMenu.OptionList.TryAdd(optionBehaviour, index);
-                ModGameOptionsMenu.BehaviourList.TryAdd(index, optionBehaviour);
-                optionBehaviour.gameObject.SetActive(enabled);
-                __instance.Children.Add(optionBehaviour);
-                if (enabled) num -= 0.45f;
-            }
-            __instance.ControllerSelectable.Clear();
-            foreach (var x in __instance.scrollBar.GetComponentsInChildren<UiElement>())
-                __instance.ControllerSelectable.Add(x);
-            __instance.scrollBar.SetYBoundsMax(-num - 1.65f);
+            ReCreateSettings(__instance, modTab);
             return false;
         }
+        internal static (float offset, float scale, Color color) GetStyle(OptionItem option) =>
+            option.Parent switch
+            {
+                null => (0f, 0f, new Color(0.7f, 0.7f, 0.7f)),
+                { Parent: null } => (0.1f, -0.05f, new Color(0.5f, 0.7f, 0.5f)),
+                { Parent.Parent: null } => (0.2f, -0.12f, new Color(0.5f, 0.5f, 0.7f)),
+                _ => (0.3f, -0.18f, new Color(0.7f, 0.5f, 0.5f))
+            };
+
         private static void OptionBehaviourSetSizeAndPosition(OptionBehaviour optionBehaviour, OptionItem option, OptionTypes type)
         {
-            Vector3 positionOffset = new(0f, 0f, 0f);
-            Vector3 scaleOffset = new(0f, 0f, 0f);
-            Color color = new(0.7f, 0.7f, 0.7f);
-            float sizeDelta_x = 5.7f;
-            if (option.Parent?.Parent?.Parent != null)
+            var (offset, scale, color) = GetStyle(option);
+            var shift = new Vector3(offset - 0.4f, 0f, 0f);
+            var root = optionBehaviour.transform;
+            var background = root.FindChild("LabelBackground");
+            background.GetComponent<SpriteRenderer>().color = color;
+            background.localScale += new Vector3(0.9f + scale, -0.2f, 0f);
+            background.localPosition += shift;
+            var title = root.FindChild("Title Text").GetComponent<TMPro.TextMeshPro>();
+            title.transform.localPosition += shift;
+            title.rectTransform.sizeDelta = new Vector2(5.7f - 2 * offset, 0.37f);
+            title.alignment = TMPro.TextAlignmentOptions.MidlineLeft;
+            title.fontStyle = TMPro.FontStyles.Bold;
+            title.outlineWidth = 0.17f;
+            if (type == OptionTypes.Checkbox)
             {
-                scaleOffset = new(-0.18f, 0, 0);
-                positionOffset = new(0.3f, 0f, 0f);
-                color = new(0.7f, 0.5f, 0.5f);
-                sizeDelta_x = 5.1f;
+                root.FindChild("Toggle").localPosition = new Vector3(1.46f, -0.042f);
+                return;
             }
-            else if (option.Parent?.Parent != null)
-            {
-                scaleOffset = new(-0.12f, 0, 0);
-                positionOffset = new(0.2f, 0f, 0f);
-                color = new(0.5f, 0.5f, 0.7f);
-                sizeDelta_x = 5.3f;
-            }
-            else if (option.Parent != null)
-            {
-                scaleOffset = new(-0.05f, 0, 0);
-                positionOffset = new(0.1f, 0f, 0f);
-                color = new(0.5f, 0.7f, 0.5f);
-                sizeDelta_x = 5.5f;
-            }
-            optionBehaviour.transform.FindChild("LabelBackground").GetComponent<SpriteRenderer>().color = color;
-            optionBehaviour.transform.FindChild("LabelBackground").localScale += new Vector3(0.9f, -0.2f, 0f) + scaleOffset;
-            optionBehaviour.transform.FindChild("LabelBackground").localPosition += new Vector3(-0.4f, 0f, 0f) + positionOffset;
-            optionBehaviour.transform.FindChild("Title Text").localPosition += new Vector3(-0.4f, 0f, 0f) + positionOffset; ;
-            optionBehaviour.transform.FindChild("Title Text").GetComponent<RectTransform>().sizeDelta = new Vector2(sizeDelta_x, 0.37f);
-            optionBehaviour.transform.FindChild("Title Text").GetComponent<TMPro.TextMeshPro>().alignment = TMPro.TextAlignmentOptions.MidlineLeft;
-            optionBehaviour.transform.FindChild("Title Text").GetComponent<TMPro.TextMeshPro>().fontStyle = TMPro.FontStyles.Bold;
-            optionBehaviour.transform.FindChild("Title Text").GetComponent<TMPro.TextMeshPro>().outlineWidth = 0.17f;
-            switch (type)
-            {
-                case OptionTypes.Checkbox:
-                    optionBehaviour.transform.FindChild("Toggle").localPosition = new Vector3(1.46f, -0.042f);
-                    break;
-                case OptionTypes.String:
-                    optionBehaviour.transform.FindChild("PlusButton").localPosition += new Vector3(1.7f, 0f, 0f);
-                    optionBehaviour.transform.FindChild("MinusButton").localPosition += new Vector3(0.9f, 0f, 0f);
-                    optionBehaviour.transform.FindChild("Value_TMP (1)").localPosition += new Vector3(1.3f, 0f, 0f);
-                    optionBehaviour.transform.FindChild("Value_TMP (1)").GetComponent<RectTransform>().sizeDelta = new Vector2(2.3f, 0.4f);
-                    goto default;
-                case OptionTypes.Float:
-                case OptionTypes.Int:
-                    optionBehaviour.transform.FindChild("PlusButton").localPosition += new Vector3(1.7f, 0f, 0f);
-                    optionBehaviour.transform.FindChild("MinusButton").localPosition += new Vector3(0.9f, 0f, 0f);
-                    optionBehaviour.transform.FindChild("Value_TMP").localPosition += new Vector3(1.3f, 0f, 0f);
-                    goto default;
-                default:
-                    optionBehaviour.transform.FindChild("ValueBox").localScale += new Vector3(0.2f, 0f, 0f);
-                    optionBehaviour.transform.FindChild("ValueBox").localPosition += new Vector3(1.3f, 0f, 0f);
-                    break;
-            }
+            root.FindChild("PlusButton").localPosition += new Vector3(1.7f, 0f, 0f);
+            root.FindChild("MinusButton").localPosition += new Vector3(0.9f, 0f, 0f);
+            var value = root.FindChild(type == OptionTypes.String ? "Value_TMP (1)" : "Value_TMP");
+            value.localPosition += new Vector3(1.3f, 0f, 0f);
+            if (type == OptionTypes.String) value.GetComponent<RectTransform>().sizeDelta = new Vector2(2.3f, 0.4f);
+            var box = root.FindChild("ValueBox");
+            box.localScale += new Vector3(0.2f, 0f, 0f);
+            box.localPosition += new Vector3(1.3f, 0f, 0f);
         }
 
         [HarmonyPatch(nameof(GameOptionsMenu.ValueChanged)), HarmonyPrefix]
         private static bool ValueChangedPrefix(GameOptionsMenu __instance, OptionBehaviour option)
         {
             if (ModGameOptionsMenu.TabIndex < 3) return true;
-            if (ModGameOptionsMenu.OptionList.TryGetValue(option, out var index))
+            if (ModGameOptionsMenu.OptionList.TryGetValue(option.Pointer, out var item))
             {
-                var item = OptionItem.AllOptions[index];
-                if (item != null)
-                {
-                    if (item is BooleanOptionItem)
-                        GameManager.Instance.RpcAddCustomSettingsChangeMessage(item, item.GetBool() ? "On" : "Off", true);
-                    else
-                        GameManager.Instance.RpcAddCustomSettingsChangeMessage(item, item.GetString(), true);
-                    if (item.Id == 0)
-                    {
-                        ReOpenSettingMenu();
-                        var viewSettingsPane = Object.FindObjectOfType<LobbyViewSettingsPane>();
-                        if (viewSettingsPane != null)
-                            LobbyViewPatch.ReCreateButtons(viewSettingsPane);
-                    }
-                    else if (item.Id == 2)
-                    {
-                        ReOpenSettingMenu();
-                        var viewSettingsPane = Object.FindObjectOfType<LobbyViewSettingsPane>();
-                        if (viewSettingsPane != null)
-                            LobbyViewPatch.ReCreateButtons(viewSettingsPane);
-                    }
-                    else if (item.Children.Count > 0)
-                        ReCreateSettings(__instance);
-                }
+                Utils.ShowOptionChange(item);
+                if (item is PresetOptionItem) GameSettingMenuPatch.RefreshPreset(__instance, item.Tab);
+                else if (item.HasChildren) ReCreateSettings(__instance, item.Tab);
             }
             return false;
         }
-        private static void ReCreateSettings(GameOptionsMenu __instance)
+        internal static void ReCreateSettings(GameOptionsMenu __instance, TabGroup modTab, bool refresh = false)
         {
-            if (ModGameOptionsMenu.TabIndex < 3) return;
-            var modTab = (TabGroup)(ModGameOptionsMenu.TabIndex - 3);
-            float num = 2.0f;
-            for (int index = 0; index < OptionItem.AllOptions.Count; index++)
+            bool expanding = __instance.Children.Count > 0;
+            float y = 2f;
+            Transform previous = null;
+            Il2CppSystem.Action<OptionBehaviour> changed = null;
+            foreach (var option in OptionItem.ForTab(modTab))
             {
-                var option = OptionItem.AllOptions[index];
-                if (option.Tab != modTab) continue;
-                var enabled = !option.IsHiddenOn() && (option.Parent == null || (!option.Parent.IsHiddenOn() && option.Parent.GetBool()));
+                bool visible = option.IsVisible;
+                bool create = !ModGameOptionsMenu.Rows.TryGetValue(option, out var row);
+                if (create)
+                {
+                    if (!visible) continue;
+                    var parent = __instance.settingsContainer;
+                    if (option.IsHeader || option is TextOptionItem)
+                    {
+                        var header = row.Header = Object.Instantiate(__instance.categoryHeaderOrigin, Vector3.zero, Quaternion.identity, parent);
+                        header.SetHeader(StringNames.RolesCategory, 20);
+                        header.transform.localScale = Vector3.one * 0.63f;
+                        var title = header.Title;
+                        title.text = option.GetName();
+                        title.fontStyle = TMPro.FontStyles.Bold;
+                        title.outlineWidth = 0.17f;
+                    }
+                    if (GetSetting(option) is { } setting)
+                    {
+                        OptionBehaviour origin = setting.Type switch
+                        {
+                            OptionTypes.Checkbox => __instance.checkboxOrigin,
+                            OptionTypes.String => __instance.stringOptionOrigin,
+                            _ => __instance.numberOptionOrigin
+                        };
+                        var control = row.Control = Object.Instantiate(origin, Vector3.zero, Quaternion.identity, parent);
+                        ModGameOptionsMenu.OptionList[control.Pointer] = option;
+                        OptionBehaviourSetSizeAndPosition(control, option, setting.Type);
+                        control.SetClickMask(__instance.ButtonClickMask);
+                        control.SetUpFromData(setting, 20);
+                        changed ??= new Action<OptionBehaviour>(__instance.ValueChanged);
+                        control.OnValueChanged = changed;
+                        __instance.Children.Add(control);
+                        if (expanding) RefreshValue(control, option, true);
+                    }
+                    ModGameOptionsMenu.Rows.Add(option, row);
+                }
+                else if (visible && row.Control && (refresh || !row.Control.gameObject.activeSelf))
+                    RefreshValue(row.Control, option);
 
-                if (ModGameOptionsMenu.CategoryHeaderList.TryGetValue(index, out var categoryHeaderMasked))
-                {
-                    categoryHeaderMasked.transform.localPosition = new Vector3(-0.903f, num, -2f);
-                    categoryHeaderMasked.gameObject.SetActive(enabled);
-                    if (enabled) num -= 0.63f;
-                }
-                if (ModGameOptionsMenu.BehaviourList.TryGetValue(index, out var optionBehaviour))
-                {
-                    optionBehaviour.transform.localPosition = new Vector3(0.952f, num, -2f);
-                    optionBehaviour.gameObject.SetActive(enabled);
-                    if (enabled) num -= 0.45f;
-                }
+                if (row.Header) Place(row.Header, -0.903f, 0.63f, visible, create);
+                if (row.Control) Place(row.Control, 0.952f, 0.45f, visible, create);
             }
-            __instance.ControllerSelectable.Clear();
-            foreach (var x in __instance.scrollBar.GetComponentsInChildren<UiElement>())
-                __instance.ControllerSelectable.Add(x);
-            __instance.scrollBar.SetYBoundsMax(-num - 1.65f);
+
+            void Place(Component component, float x, float height, bool visible, bool create)
+            {
+                var obj = component.gameObject;
+                if (obj.activeSelf != visible) obj.SetActive(visible);
+                var transform = component.transform;
+                if (expanding && create) transform.SetSiblingIndex(previous ? previous.GetSiblingIndex() + 1 : 0);
+                previous = transform;
+                if (!visible) return;
+                transform.localPosition = new Vector3(x, y, -2f);
+                y -= height;
+            }
+
+            var selectable = __instance.ControllerSelectable;
+            var scroll = __instance.scrollBar;
+            selectable.Clear();
+            foreach (var x in scroll.GetComponentsInChildren<UiElement>()) selectable.Add(x);
+            scroll.SetYBoundsMax(Math.Max(0f, -y - 1.65f));
+        }
+
+        internal static bool EnableWrap(GameOptionButton minus, GameOptionButton plus)
+        {
+            if (minus) minus.SetInteractable(true);
+            if (plus) plus.SetInteractable(true);
+            return false;
+        }
+
+        internal static bool InitializeRow(OptionBehaviour control)
+        {
+            if (!ModGameOptionsMenu.OptionList.TryGetValue(control.Pointer, out var item)) return true;
+            RefreshValue(control, item, true);
+            return false;
+        }
+
+        internal static void RefreshValue(OptionBehaviour control, OptionItem item, bool initialize = false)
+        {
+            if (item is BooleanOptionItem)
+            {
+                var toggle = control.Cast<ToggleOption>();
+                if (initialize) toggle.TitleText.text = item.GetName();
+                toggle.CheckMark.enabled = item.CurrentValue != 0;
+            }
+            else if (item is IntegerOptionItem or FloatOptionItem)
+            {
+                var number = control.Cast<NumberOption>();
+                if (initialize) number.TitleText.text = item.GetName();
+                number.oldValue = number.Value = item.GetFloat();
+                number.ValueText.text = item.GetString();
+            }
+            else
+            {
+                var choice = control.Cast<StringOption>();
+                if (initialize) choice.TitleText.text = item.GetName();
+                choice.oldValue = choice.Value = item.GetInt();
+                choice.ValueText.text = item.GetString();
+            }
         }
 
         public static BaseGameSetting GetSetting(OptionItem item)
         {
-            BaseGameSetting baseGameSetting = null;
-            if (item is BooleanOptionItem)
+            BaseGameSetting setting = item switch
             {
-                baseGameSetting = new CheckboxGameSetting
+                BooleanOptionItem => new CheckboxGameSetting { Type = OptionTypes.Checkbox },
+                IntegerOptionItem i => new IntGameSetting
                 {
-                    Type = OptionTypes.Checkbox,
-                };
-            }
-            else if (item is IntegerOptionItem)
-            {
-                IntegerOptionItem intItem = item as IntegerOptionItem;
-                baseGameSetting = new IntGameSetting
+                    Type = OptionTypes.Int, Value = i.GetInt(), Increment = i.Rule.Step,
+                    ValidRange = new IntRange(i.Rule.MinValue, i.Rule.MaxValue),
+                    ZeroIsInfinity = false, SuffixType = NumberSuffixes.Multiplier, FormatString = string.Empty
+                },
+                FloatOptionItem f => new FloatGameSetting
                 {
-                    Type = OptionTypes.Int,
-                    Value = intItem.GetInt(),
-                    Increment = intItem.Rule.Step,
-                    ValidRange = new IntRange(intItem.Rule.MinValue, intItem.Rule.MaxValue),
-                    ZeroIsInfinity = false,
-                    SuffixType = NumberSuffixes.Multiplier,
-                    FormatString = string.Empty,
-                };
-            }
-            else if (item is FloatOptionItem)
-            {
-                FloatOptionItem floatItem = item as FloatOptionItem;
-                baseGameSetting = new FloatGameSetting
+                    Type = OptionTypes.Float, Value = f.GetFloat(), Increment = f.Rule.Step,
+                    ValidRange = new FloatRange(f.Rule.MinValue, f.Rule.MaxValue),
+                    ZeroIsInfinity = false, SuffixType = NumberSuffixes.Multiplier, FormatString = string.Empty
+                },
+                StringOptionItem or PresetOptionItem => new StringGameSetting
                 {
-                    Type = OptionTypes.Float,
-                    Value = floatItem.GetFloat(),
-                    Increment = floatItem.Rule.Step,
-                    ValidRange = new FloatRange(floatItem.Rule.MinValue, floatItem.Rule.MaxValue),
-                    ZeroIsInfinity = false,
-                    SuffixType = NumberSuffixes.Multiplier,
-                    FormatString = string.Empty,
-                };
-            }
-            else if (item is StringOptionItem)
-            {
-                StringOptionItem stringItem = item as StringOptionItem;
-                baseGameSetting = new StringGameSetting
-                {
-                    Type = OptionTypes.String,
-                    Values = new StringNames[stringItem.Selections.Length],
-                    Index = stringItem.GetInt(),
-                };
-            }
-            else if (item is PresetOptionItem)
-            {
-                PresetOptionItem presetItem = item as PresetOptionItem;
-                baseGameSetting = new StringGameSetting
-                {
-                    Type = OptionTypes.String,
-                    Values = new StringNames[5],
-                    Index = presetItem.GetInt(),
-                };
-            }
-            if (baseGameSetting != null)
-                baseGameSetting.Title = StringNames.Accept;
-            return baseGameSetting;
-        }
-
-        public static void ReOpenSettingMenu()
-        {
-            var tab = ModGameOptionsMenu.TabIndex;
-            if (GameSettingMenu.Instance == null) return;
-            GameSettingMenu.Instance.Close();
-            OptionsConsole optionsConsole = null;
-            foreach (var console in Object.FindObjectsOfType<OptionsConsole>())
-            {
-                if (console.HostOnly)
-                    optionsConsole = console;
-            }
-            if (optionsConsole == null) return;
-            GameObject gameObject = Object.Instantiate(optionsConsole.MenuPrefab);
-		    gameObject.transform.SetParent(Camera.main.transform, false);
-		    gameObject.transform.localPosition = optionsConsole.CustomPosition;
-            new LateTask(() => {
-		        if (GameSettingMenu.Instance == null) return;
-                GameSettingMenu.Instance.ChangeTab(tab, false);
-            }, 0f);
+                    Type = OptionTypes.String, Index = item.GetInt(),
+                    Values = new StringNames[item is StringOptionItem choice ? choice.Selections.Length : 5]
+                },
+                _ => null
+            };
+            if (setting != null) setting.Title = StringNames.Accept;
+            return setting;
         }
     }
 
@@ -334,24 +235,14 @@ namespace HoryTweaks
     public static class ToggleOptionPatch
     {
         [HarmonyPatch(nameof(ToggleOption.Initialize)), HarmonyPrefix]
-        private static bool InitializePrefix(ToggleOption __instance)
-        {
-            if (ModGameOptionsMenu.OptionList.TryGetValue(__instance, out var index))
-            {
-                var item = OptionItem.AllOptions[index];
-                __instance.TitleText.text = item.GetName();
-                __instance.CheckMark.enabled = item.GetBool();
-                return false;
-            }
-            return true;
-        }
+        private static bool InitializePrefix(ToggleOption __instance) => GameOptionsMenuPatch.InitializeRow(__instance);
+
         [HarmonyPatch(nameof(ToggleOption.Toggle)), HarmonyPrefix]
         private static bool TogglePrefix(ToggleOption __instance)
         {
-            if (ModGameOptionsMenu.OptionList.TryGetValue(__instance, out var index))
+            if (ModGameOptionsMenu.OptionList.TryGetValue(__instance.Pointer, out var item))
             {
                 __instance.CheckMark.enabled = !__instance.CheckMark.enabled;
-                var item = OptionItem.AllOptions[index];
                 item.SetValue(__instance.GetBool() ? 1 : 0);
                 __instance.OnValueChanged.Invoke(__instance);
                 return false;
@@ -363,203 +254,90 @@ namespace HoryTweaks
     public static class NumberOptionPatch
     {
         [HarmonyPatch(nameof(NumberOption.Initialize)), HarmonyPrefix]
-        private static bool InitializePrefix(NumberOption __instance)
-        {
-            if (ModGameOptionsMenu.OptionList.TryGetValue(__instance, out var index))
-            {
-                var item = OptionItem.AllOptions[index];
-                __instance.TitleText.text = item.GetName();
-                return false;
-            }
-            return true;
-        }
+        private static bool InitializePrefix(NumberOption __instance) => GameOptionsMenuPatch.InitializeRow(__instance);
+
         [HarmonyPatch(nameof(NumberOption.UpdateValue)), HarmonyPrefix]
         private static bool UpdateValuePrefix(NumberOption __instance)
         {
-            if (ModGameOptionsMenu.OptionList.TryGetValue(__instance, out var index))
-            {
-                var item = OptionItem.AllOptions[index];
-                if (item is IntegerOptionItem integerOptionItem)
-                {
-                    integerOptionItem.SetValue(integerOptionItem.Rule.GetNearestIndex(__instance.GetInt()));
-                }
-                else if (item is FloatOptionItem floatOptionItem)
-                {
-                    floatOptionItem.SetValue(floatOptionItem.Rule.GetNearestIndex(__instance.GetFloat()));
-                }
-                return false;
-            }
-            return true;
-        }
-        [HarmonyPatch(nameof(NumberOption.FixedUpdate)), HarmonyPrefix]
-        private static bool FixedUpdatePrefix(NumberOption __instance)
-        {
-            if (ModGameOptionsMenu.OptionList.TryGetValue(__instance, out var index))
-            {
-                var item = OptionItem.AllOptions[index];
-                if (__instance.oldValue != __instance.Value)
-                {
-                    __instance.oldValue = __instance.Value;
-                    __instance.ValueText.text = item.GetString();
-                }
-                return false;
-            }
-            return true;
-        }
-        [HarmonyPatch(nameof(NumberOption.Increase)), HarmonyPrefix]
-        public static bool IncreasePrefix(NumberOption __instance)
-        {
-            if (__instance.Value == __instance.ValidRange.max)
-            {
-                __instance.Value = __instance.ValidRange.min;
-                __instance.UpdateValue();
-                __instance.OnValueChanged.Invoke(__instance);
-                return false;
-            }
-            return true;
-        }
-        [HarmonyPatch(nameof(NumberOption.Decrease)), HarmonyPrefix]
-        public static bool DecreasePrefix(NumberOption __instance)
-        {
-            if (__instance.Value == __instance.ValidRange.min)
-            {
-                __instance.Value = __instance.ValidRange.max;
-                __instance.UpdateValue();
-                __instance.OnValueChanged.Invoke(__instance);
-                return false;
-            }
-            return true;
-        }
-        [HarmonyPatch(nameof(NumberOption.AdjustButtonsActiveState)), HarmonyPrefix]
-        public static bool AdjustButtonsActiveStatePrefix(NumberOption __instance)
-        {
-            __instance.MinusBtn.SetInteractable(true);
-	    	__instance.PlusBtn.SetInteractable(true);
+            if (!ModGameOptionsMenu.OptionList.TryGetValue(__instance.Pointer, out var item)) return true;
+            if (item is IntegerOptionItem integer) integer.SetValue(integer.Rule.GetNearestIndex(__instance.GetInt()));
+            else if (item is FloatOptionItem number) number.SetValue(number.Rule.GetNearestIndex(__instance.GetFloat()));
+            GameOptionsMenuPatch.RefreshValue(__instance, item);
             return false;
         }
+
+        [HarmonyPatch(nameof(NumberOption.FixedUpdate)), HarmonyPrefix]
+        private static bool FixedUpdatePrefix(NumberOption __instance) =>
+            !ModGameOptionsMenu.OptionList.ContainsKey(__instance.Pointer);
+
+        [HarmonyPatch(nameof(NumberOption.AdjustButtonsActiveState)), HarmonyPrefix]
+        public static bool AdjustButtonsActiveStatePrefix(NumberOption __instance) =>
+            GameOptionsMenuPatch.EnableWrap(__instance.MinusBtn, __instance.PlusBtn);
     }
     [HarmonyPatch(typeof(StringOption))]
     public static class StringOptionPatch
     {
         [HarmonyPatch(nameof(StringOption.Initialize)), HarmonyPrefix]
-        private static bool InitializePrefix(StringOption __instance)
-        {
-            if (ModGameOptionsMenu.OptionList.TryGetValue(__instance, out var index))
-            {
-                var item = OptionItem.AllOptions[index];
-                __instance.TitleText.text = item.GetName();
-                return false;
-            }
-            return true;
-        }
+        private static bool InitializePrefix(StringOption __instance) => GameOptionsMenuPatch.InitializeRow(__instance);
+
         [HarmonyPatch(nameof(StringOption.UpdateValue)), HarmonyPrefix]
         private static bool UpdateValuePrefix(StringOption __instance)
         {
-            if (ModGameOptionsMenu.OptionList.TryGetValue(__instance, out var index))
-            {
-                var item = OptionItem.AllOptions[index];
-                item.SetValue(__instance.GetInt());
-                return false;
-            }
-            return true;
-        }
-        [HarmonyPatch(nameof(StringOption.FixedUpdate)), HarmonyPrefix]
-        private static bool FixedUpdatePrefix(StringOption __instance)
-        {
-            if (ModGameOptionsMenu.OptionList.TryGetValue(__instance, out var index))
-            {
-                var item = OptionItem.AllOptions[index];
-                if (__instance.oldValue != __instance.Value)
-                {
-                    __instance.oldValue = __instance.Value;
-                    __instance.ValueText.text = item.GetString();
-                }
-                return false;
-            }
-            return true;
-        }
-        [HarmonyPatch(nameof(StringOption.Increase)), HarmonyPrefix]
-        public static bool IncreasePrefix(StringOption __instance)
-        {
-            if (__instance.Value == __instance.Values.Length - 1)
-            {
-                __instance.Value = 0;
-                __instance.UpdateValue();
-                __instance.OnValueChanged.Invoke(__instance);
-                return false;
-            }
-            return true;
-        }
-        [HarmonyPatch(nameof(StringOption.Decrease)), HarmonyPrefix]
-        public static bool DecreasePrefix(StringOption __instance)
-        {
-            if (__instance.Value == 0)
-            {
-                __instance.Value = __instance.Values.Length - 1;
-                __instance.UpdateValue();
-                __instance.OnValueChanged.Invoke(__instance);
-                return false;
-            }
-            return true;
-        }
-        [HarmonyPatch(nameof(StringOption.AdjustButtonsActiveState)), HarmonyPrefix]
-        public static bool AdjustButtonsActiveStatePrefix(StringOption __instance)
-        {
-            __instance.MinusBtn.SetInteractable(true);
-    		__instance.PlusBtn.SetInteractable(true);
+            if (!ModGameOptionsMenu.OptionList.TryGetValue(__instance.Pointer, out var item)) return true;
+            item.SetValue(__instance.GetInt());
+            GameOptionsMenuPatch.RefreshValue(__instance, item);
             return false;
         }
+
+        [HarmonyPatch(nameof(StringOption.FixedUpdate)), HarmonyPrefix]
+        private static bool FixedUpdatePrefix(StringOption __instance) =>
+            !ModGameOptionsMenu.OptionList.ContainsKey(__instance.Pointer);
+
+        [HarmonyPatch(nameof(StringOption.Increase)), HarmonyPrefix]
+        public static bool IncreasePrefix(StringOption __instance) => Wrap(__instance, true);
+
+        [HarmonyPatch(nameof(StringOption.Decrease)), HarmonyPrefix]
+        public static bool DecreasePrefix(StringOption __instance) => Wrap(__instance, false);
+
+        private static bool Wrap(StringOption option, bool forward)
+        {
+            int value = option.Value;
+            int? next = OptionSteps.Wrap(value, option.Values?.Length ?? 0, forward);
+            if (next == null) return true;
+            if (next == value) return false;
+            option.Value = next.Value;
+            option.UpdateValue();
+            option.OnValueChanged.Invoke(option);
+            return false;
+        }
+
+        [HarmonyPatch(nameof(StringOption.AdjustButtonsActiveState)), HarmonyPrefix]
+        public static bool AdjustButtonsActiveStatePrefix(StringOption __instance) =>
+            GameOptionsMenuPatch.EnableWrap(__instance.MinusBtn, __instance.PlusBtn);
     }
     [HarmonyPatch(typeof(PlayerOption))]
     public static class PlayerOptionPatch
     {
         [HarmonyPatch(nameof(PlayerOption.Increase)), HarmonyPrefix]
-        public static bool IncreasePrefix(PlayerOption __instance)
-        {
-            if (__instance.Value == __instance.Values.Count - 1)
-            {
-                __instance.Value = -1;
-                __instance.UpdateValue();
-                __instance.OnValueChanged.Invoke(__instance);
-                return false;
-            }
-            return true;
-        }
+        public static bool IncreasePrefix(PlayerOption __instance) => Wrap(__instance, true);
+
         [HarmonyPatch(nameof(PlayerOption.Decrease)), HarmonyPrefix]
-        public static bool DecreasePrefix(PlayerOption __instance)
+        public static bool DecreasePrefix(PlayerOption __instance) => Wrap(__instance, false);
+
+        private static bool Wrap(PlayerOption option, bool forward)
         {
-            if (__instance.Value < 0)
-            {
-                __instance.Value = __instance.Values.Count - 1;
-                __instance.UpdateValue();
-                __instance.OnValueChanged.Invoke(__instance);
-                return false;
-            }
-            return true;
-        }
-        [HarmonyPatch(nameof(PlayerOption.AdjustButtonsActiveState)), HarmonyPrefix]
-        public static bool AdjustButtonsActiveStatePrefix(PlayerOption __instance)
-        {
-            __instance.MinusBtn.SetInteractable(true);
-	    	__instance.PlusBtn.SetInteractable(true);
+            int value = option.Value;
+            int? next = OptionSteps.Wrap(value, option.Values?.Count ?? 0, forward, -1);
+            if (next == null) return true;
+            if (next == value) return false;
+            option.Value = next.Value;
+            option.UpdateValue();
+            option.OnValueChanged.Invoke(option);
             return false;
         }
-    }
-    [HarmonyPatch(typeof(ChatController), nameof(ChatController.Update))]
-    public static class FixDarkThemeForSearchBar
-    {
-        public static FreeChatInputField InputField;
-        public static void Postfix()
-        {
-            if (!GameSettingMenu.Instance) return;
-            FreeChatInputField field = InputField;
 
-            if (field != null)
-            {
-                field.background.color = new Color32(40, 40, 40, byte.MaxValue);
-                field.textArea.compoText.Color(Color.white);
-                field.textArea.outputText.color = Color.white;
-            }
-        }
+        [HarmonyPatch(nameof(PlayerOption.AdjustButtonsActiveState)), HarmonyPrefix]
+        public static bool AdjustButtonsActiveStatePrefix(PlayerOption __instance) =>
+            GameOptionsMenuPatch.EnableWrap(__instance.MinusBtn, __instance.PlusBtn);
     }
 }

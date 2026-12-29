@@ -1,71 +1,58 @@
 ﻿using AmongUs.Data;
 using AmongUs.GameOptions;
 using InnerNet;
-using System.Text.RegularExpressions;
-using TMPro;
 using UnityEngine;
 
 namespace HoryTweaks;
 
-[HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.OnGameJoined))]
+[HarmonyPatch]
 internal static class OnGameJoinedPatch
 {
-    public static bool WaitingForChat;
-    public static bool AutoStartCheck;
-    public static void Postfix()
+    [HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.OnGameJoined)), HarmonyPostfix]
+    private static void Joined()
     {
         Logger.Info(" -------- GAME JOINED --------", "OnGameJoined");
 
-        if (!AmongUsClient.Instance.AmHost) return;
-
-        WaitingForChat = false;
-        AutoStartCheck = false;
-
-        if (Main.AutoStart.Value)
+        LobbyLabel.Clear();
+        SeekerSelection.Manual.Clear();
+        PlayerControlSetRolePatch.End();
+        bool host = AmongUsClient.Instance.AmHost;
+        if (!host) CreateOptionsPickerPatch.ResetMap();
+        DiscordRPC.ClearRoom();
+        ChatDelivery.LeaveRoom(TaskScope.Rehost);
+        bool rehosting = DisconnectManager.Rehosting;
+        DisconnectManager.Rehosting = false;
+        Utils.CancelPoll();
+        OnPlayerJoinedPatch.JoinNum = 0;
+        Main.SayStartTimes.Clear();
+        Main.SayDeniedWordTimes.Clear();
+        SetLevelPatch.HandledLevelKicks.Clear();
+        if (!host)
         {
-            LateTask.Tasks.Clear();
-
-            new LateTask(() =>
-            {
-                AutoStartCheck = true;
-            }, Options.WaitAutoStart.GetFloat(), "AutoStartTimer");
+            GameStartManagerUpdatePatch.Reset();
+            return;
         }
+        StartHostTimers();
 
         if (Options.AutoSendGameInfo.GetBool() && !string.IsNullOrEmpty(NormalGameEndChecker.LastWinReason))
-        {      
-            WaitingForChat = true;
+            ChatDelivery.Start(text => Utils.IsLobby && AmongUsClient.Instance.AmHost && PlayerControl.LocalPlayer &&
+                PlayerControl.LocalPlayer.RpcSendChat(text), 3f, NormalGameEndChecker.LastWinReason);
 
-            new LateTask(() =>
-            {        
-                Utils.ShowLastResult();
-            }, 3f, "AutoSendGameInfo");
+        if (rehosting && Options.Public.GetBool()) AmongUsClient.Instance.ChangeGamePublic(true);
+    }
 
-            new LateTask(() =>
-            {        
-                WaitingForChat = false;
-            }, 5.2f, "AutoSendGameInfo2");
-        }
+    [HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.OnBecomeHost)), HarmonyPostfix]
+    private static void InheritLobby()
+    {
+        if (Utils.IsLobby && AmongUsClient.Instance.AmHost) StartHostTimers();
+    }
 
-        if (Options.AutomaticMapPoll.GetBool())
-        {
-            new LateTask(() =>
-            {        
-                Utils.MapVote(true);
-            }, Options.TimeBeforeMapPoll.GetInt(), "AutoMapPoll");
-        }
-        if (Options.AutomaticModePoll.GetBool())
-        {
-            new LateTask(() =>
-            {        
-                Utils.ModeVote(true);
-            }, Options.TimeBeforeModePoll.GetInt(), "AutoModePoll");
-        }
-
-        if (Options.Public.GetBool() && DisconnectManager.Rehosting)
-        {
-            AmongUsClient.Instance.ChangeGamePublic(true);
-            DisconnectManager.Rehosting = false;
-        }
+    private static void StartHostTimers()
+    {
+        GameStartManagerUpdatePatch.Reset(Main.AutoStart.Value);
+        Utils.AutomaticPolls = new PollSchedule(Time.unscaledTimeAsDouble,
+            Options.AutomaticMapPoll.GetBool() ? Options.TimeBeforeMapPoll.GetInt() : null,
+            Options.AutomaticModePoll.GetBool() ? Options.TimeBeforeModePoll.GetInt() : null);
     }
 }
 
@@ -73,66 +60,29 @@ internal static class OnGameJoinedPatch
 class OnPlayerJoinedPatch
 {
     public static int JoinNum;
-    public static bool HasInvalidFriendCode(string friendcode)
+    static void Postfix([HarmonyArgument(0)] ClientData client)
     {
-        if (string.IsNullOrEmpty(friendcode))
+        GameStartManagerUpdatePatch.RosterChanged();
+        if (client == null) return;
+        LobbyLabel.Forget(client.Id);
+        string code = client.FriendCode, name = client.PlayerName;
+        Logger.Info($" {name} / {code} / {client.PlatformData?.Platform}", "Joined The Game");
+        if (!AmongUsClient.Instance.AmHost || BanManager.CheckBanPlayer(client) ||
+            BanManager.IsPlayerInDenyName(client, name)) return;
+
+        if (Options.KickInvalidFriendCodes.GetBool() && !AccessList.ValidCode(code))
         {
-            return true;
+            bool ban = Options.TempBanInvalidFriendCodes.GetBool();
+            AmongUsClient.Instance.KickPlayer(client.Id, ban);
+            string message = Translator.Get(ban ? "invalidFriendCodeBan" : "invalidFriendCodeKick", name);
+            Logger.Info(message, ban ? "BanInvalidFriendCode" : "KickInvalidFriendCode");
+            Logger.SendInGame(message);
+            return;
         }
 
-        if (friendcode.Count(c => c == '#') != 1)
-        {
-            return true;
-        }
-
-        string pattern = @"[\W\d]";
-        if (Regex.IsMatch(friendcode[..friendcode.IndexOf("#")], pattern))
-        {
-            return true;
-        }
-
-        return false;
-    }
-    static void Postfix([HarmonyArgument(0)] ClientData Client)
-    {
-        Logger.Info($" {Client.PlayerName} / {Client.FriendCode} / {Client.PlatformData.Platform}", "Joined The Game");
-
-        if (AmongUsClient.Instance.AmHost)
-        {
-            BanManager.CheckBanPlayer(Client);
-            BanManager.IsPlayerInDenyName(Client, Client.PlayerName);
-            Logger.Info($" {Client.PlayerName} has access level {Utils.CheckAccessLevel(Client.FriendCode)}", "AccessCheck");
-
-            if (HasInvalidFriendCode(Client.FriendCode) && Options.KickInvalidFriendCodes.GetBool())
-            {
-                if (!Options.TempBanInvalidFriendCodes.GetBool())
-                {
-                    AmongUsClient.Instance.KickPlayer(Client.Id, false);
-                    Logger.Info(Translator.Get("invalidFriendCodeKick", Client.PlayerName), "KickInvalidFriendCode");
-                    Logger.SendInGame(Translator.Get("invalidFriendCodeKick", Client.PlayerName));
-                }
-                else
-                {
-                    AmongUsClient.Instance.KickPlayer(Client.Id, true);
-                    Logger.Info(Translator.Get("invalidFriendCodeBan", Client.PlayerName), "BanInvalidFriendCode");
-                    Logger.SendInGame(Translator.Get("invalidFriendCodeBan", Client.PlayerName));
-                }
-            }
-
-            if (Options.EnableJoinMessages.GetBool())
-            {
-                JoinNum++;
-                
-                BanManager.LoadTemplates();
-                BanManager.Templates.TryGetValue("welcome", out string msg);
-
-                if (JoinNum >= Options.MessagePerPlayerNum.GetInt())
-                {
-                    JoinNum = 0;
-                    Utils.ModeratorChatCommand(BanManager.CheckTemplate(msg), "", false);
-                }
-            }
-        }
+        if (!Options.EnableJoinMessages.GetBool() || ++JoinNum < Options.MessagePerPlayerNum.GetInt()) return;
+        JoinNum = 0;
+        SendChatPatch.SendTemplate("welcome");
     }
 }
 
@@ -141,7 +91,17 @@ class OnPlayerLeftPatch
 {
     static void Postfix([HarmonyArgument(0)] ClientData client)
     {
+        GameStartManagerUpdatePatch.RosterChanged();
+        if (client == null) return;
+        LobbyLabel.Forget(client.Id);
         if (!AmongUsClient.Instance.AmHost) return;
+        Utils.Poll?.Leave(client.Id, Time.unscaledTimeAsDouble);
+        Main.SayStartTimes.Remove(client.Id);
+        Main.SayDeniedWordTimes.Remove(client.Id);
+        SeekerSelection.Manual.Remove(client.Id);
+        DisableDevice.Forget(client.Id);
+        FixedUpdate.Afk.Forget(client.Id);
+        FixedUpdate.BadMovementTimer.Remove(client.Id);
         Logger.Info($" {client.PlayerName} left the game", "OnPlayerLeft");
 
         if (!Utils.InGame) return;
@@ -155,44 +115,26 @@ public static class SetLevelPatch
     public static List<PlayerControl> HandledLevelKicks = [];
     public static void Prefix(PlayerControl __instance, uint level)
     {
-        if (AmongUsClient.Instance.AmHost && level < Options.KickLowLevelPlayer.GetInt() - 1 && __instance.Data.ClientId != AmongUsClient.Instance.HostId && Options.EnableKickLowLevelPlayer.GetBool())
-        {
-            if (level == 0 && Options.DontKickLevelOnes.GetBool()) return;
-            if (HandledLevelKicks.Contains(__instance)) return;
+        var client = AmongUsClient.Instance;
+        if (!client || !client.AmHost) return;
+        var data = __instance.Data;
+        if (!data || data.Disconnected || data.ClientId < 0 || data.ClientId == client.HostId) return;
 
-            if (!Options.TempBanLowLevelPlayer.GetBool() && Utils.CheckAccessLevel(__instance.Data.FriendCode) < 1) 
-            {
-                AmongUsClient.Instance.KickPlayer(__instance.Data.ClientId, false);
-                Logger.Info($" {__instance.Data.PlayerName} (level {level + 1}) was kicked for being under level {Options.KickLowLevelPlayer.GetInt()}", "KickLowLevelPlayer");
-                Logger.SendInGame($" {__instance.Data.PlayerName} (level {level + 1}) was kicked for being under level {Options.KickLowLevelPlayer.GetInt()}");
-            }
-            else if (Utils.CheckAccessLevel(__instance.Data.FriendCode) < 1)
-            {
-                AmongUsClient.Instance.KickPlayer(__instance.Data.ClientId, true);
-                Logger.Info($" {__instance.Data.PlayerName} (level {level + 1}) was banned for being under level {Options.KickLowLevelPlayer.GetInt()} ", "BanLowLevelPlayer");
-                Logger.SendInGame($" {__instance.Data.PlayerName} (level {level + 1}) was banned for being under level {Options.KickLowLevelPlayer.GetInt()}");
-            }
-            HandledLevelKicks.Add(__instance);
-        }
+        long actual = (long)level + 1;
+        int minimum = Options.KickLowLevelPlayer.GetInt();
+        int maximum = Options.KickHighLevelPlayer.GetInt();
+        bool low = Options.EnableKickLowLevelPlayer.GetBool() && actual < minimum;
+        bool high = Options.EnableKickHighLevelPlayer.GetBool() && actual > maximum;
+        if ((!low && !high) || (low && level == 0 && Options.DontKickLevelOnes.GetBool())) return;
+        if (HandledLevelKicks.Contains(__instance) || Utils.Access.Lookup(data.FriendCode) > 0) return;
 
-        if (AmongUsClient.Instance.AmHost && level > Options.KickHighLevelPlayer.GetInt() - 1 && __instance.Data.ClientId != AmongUsClient.Instance.HostId && Options.EnableKickHighLevelPlayer.GetBool())
-        {
-            if (HandledLevelKicks.Contains(__instance)) return;
-
-            if (!Options.TempBanHighLevelPlayer.GetBool() && Utils.CheckAccessLevel(__instance.Data.FriendCode) < 1) 
-            {
-                AmongUsClient.Instance.KickPlayer(__instance.Data.ClientId, false);
-                Logger.Info($" {__instance.Data.PlayerName} (level {level + 1}) was kicked for being above level {Options.KickHighLevelPlayer.GetInt()}", "KickHighLevelPlayer");
-                Logger.SendInGame($" {__instance.Data.PlayerName} (level {level + 1}) was kicked for being above level {Options.KickHighLevelPlayer.GetInt()}");
-            }
-            else if (Utils.CheckAccessLevel(__instance.Data.FriendCode) < 1)
-            {
-                AmongUsClient.Instance.KickPlayer(__instance.Data.ClientId, true);
-                Logger.Info($" {__instance.Data.PlayerName} (level {level + 1}) was banned for being above level {Options.KickHighLevelPlayer.GetInt()} ", "BanHighLevelPlayer");
-                Logger.SendInGame($" {__instance.Data.PlayerName} (level {level + 1}) was banned for being above level {Options.KickHighLevelPlayer.GetInt()}");
-            }
-            HandledLevelKicks.Add(__instance);
-        }
+        bool ban = (low ? Options.TempBanLowLevelPlayer : Options.TempBanHighLevelPlayer).GetBool();
+        string reason = low ? $"under level {minimum}" : $"above level {maximum}";
+        string message = $"{data.PlayerName} (level {actual}) was {(ban ? "banned" : "kicked")} for being {reason}";
+        HandledLevelKicks.Add(__instance);
+        client.KickPlayer(data.ClientId, ban);
+        Logger.Info(message, "LevelModeration");
+        Logger.SendInGame(message);
 /*
         int access = Utils.CheckAccessLevel(__instance.Data.FriendCode);
         string color = access switch
@@ -231,32 +173,19 @@ public static class ShowLobbyTimer_GameStartManager_Start_Postfix
 [HarmonyPatch(typeof(GameData), nameof(GameData.ShowNotification))]
 public static class ShowNotificationPatch
 {
-	static bool Prefix(string playerName, DisconnectReasons reason)
-	{
-        switch (reason)
+    static bool Prefix(string playerName, DisconnectReasons reason)
+    {
+        string action = reason switch
         {
-            case DisconnectReasons.ExitGame:
-                Logger.Info($" {playerName} left the game. ({reason})", "ShowNotificationPatch");
-                Logger.SendInGame($" {playerName} left the game. ({reason})");
-				return false;            
-
-            case DisconnectReasons.Sanctions:
-            case DisconnectReasons.Hacking:
-            case DisconnectReasons.Banned:
-                Logger.Info($" {playerName} was banned from the game. ({reason})", "ShowNotificationPatch");
-                Logger.SendInGame($" {playerName} was banned from the game. ({reason})");
-				return false;
-
-            case DisconnectReasons.DuplicateConnectionDetected:
-            case DisconnectReasons.ClientTimeout:
-            case DisconnectReasons.Kicked:
-                Logger.Info($" {playerName} was kicked from the game. ({reason})", "ShowNotificationPatch");
-                Logger.SendInGame($" {playerName} was kicked from the game. ({reason})");
-				return false;
-
-            default:
-                Logger.Info($" {playerName} disconnected from the game. ({reason})", "ShowNotificationPatch");
-                return true;
-        }
+            DisconnectReasons.ExitGame => "left",
+            DisconnectReasons.Sanctions or DisconnectReasons.Hacking or DisconnectReasons.Banned => "was banned from",
+            DisconnectReasons.DuplicateConnectionDetected or DisconnectReasons.ClientTimeout or DisconnectReasons.Kicked => "was kicked from",
+            _ => null
+        };
+        string message = $" {playerName} {action ?? "disconnected from"} the game. ({reason})";
+        Logger.Info(message, "ShowNotificationPatch");
+        if (action == null) return true;
+        Logger.SendInGame(message);
+        return false;
     }
 }

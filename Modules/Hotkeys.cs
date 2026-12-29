@@ -1,7 +1,3 @@
-﻿using AmongUs.Data;
-using AmongUs.GameOptions;
-using Hazel;
-using InnerNet;
 using UnityEngine;
 
 namespace HoryTweaks;
@@ -10,58 +6,51 @@ namespace HoryTweaks;
 [HarmonyPatch(typeof(ControllerManager), nameof(ControllerManager.Update))]
 internal class Hotkeys
 {
-    public static int IncrementMultiplier;
+    private static Collider2D disabledCollider;
+    private static bool Shift => Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+    private static bool Ctrl => Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
+    internal static int IncrementMultiplier => Shift ? 5 : Ctrl ? 10 : 1;
+
     public static void Postfix()
     {
-        if (AmongUsClient.Instance == null || PlayerControl.LocalPlayer == null) return;
-
-        bool Shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
-        bool Ctrl = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
-        bool Enter = Input.GetKeyDown(KeyCode.Return);
-
-        if ((!AmongUsClient.Instance.IsGameStarted || !Utils.IsOnlineGame) && Utils.CanMove && PlayerControl.LocalPlayer.Collider != null)
+        var client = AmongUsClient.Instance;
+        var player = PlayerControl.LocalPlayer;
+        var collider = client && player && Ctrl && (!client.IsGameStarted || !Utils.IsOnlineGame) && player.CanMove
+            ? player.Collider : null;
+        if (disabledCollider && disabledCollider != collider)
         {
-            PlayerControl.LocalPlayer.Collider.enabled = !Ctrl;
+            disabledCollider.enabled = true;
+            disabledCollider = null;
         }
-        
-        if (!AmongUsClient.Instance.AmHost) return;
-
-        if (Input.GetKey(KeyCode.L) && Shift && Enter)
+        if (collider && collider.enabled)
         {
-            GameManager.Instance.RpcEndGame(GameOverReason.ImpostorDisconnect, false);
-        }
-        
-        if (Input.GetKey(KeyCode.M) && Shift && Enter && Utils.InGame)
-        {
-            if (Utils.IsMeeting)
-            {
-                MeetingHud.Instance.RpcClose();
-
-                foreach (PlayerControl p in PlayerControl.AllPlayerControls)
-                {
-                    if (p.Data.RoleType == RoleTypes.Shapeshifter)
-                    {
-                        p.CmdCheckRevertShapeshift(false);
-                    }
-                }
-            }
+            collider.enabled = false;
+            disabledCollider = collider;
         }
 
-        if (Shift && GameStartManager.InstanceExists  && GameStartManager.Instance != null && GameStartManager.Instance.startState == GameStartManager.StartingStates.Countdown && !HudManager.Instance.Chat.IsOpenOrOpening)
+        if (!client || !player) return;
+        if (Input.GetKeyDown(KeyCode.F3)) MatchSummary.ShowPanel();
+        if (!client.AmHost) return;
+        bool shift = Shift, cancel = Input.GetKeyDown(KeyCode.C);
+        if ((!shift && !cancel) || !HudManager.InstanceExists || !HudManager.Instance.Chat ||
+            HudManager.Instance.Chat.IsOpenOrOpening) return;
+
+        if (shift && Input.GetKeyDown(KeyCode.Return) && Utils.InGame)
         {
-            GameStartManager.Instance.countDownTimer = 0;
+            if (Input.GetKey(KeyCode.L)) SendChatPatch.ControlGame("/eg");
+            else if (Input.GetKey(KeyCode.M)) SendChatPatch.ControlGame("/em");
         }
 
-        if (Input.GetKeyDown(KeyCode.C) && GameStartManager.InstanceExists && GameStartManager.Instance != null && GameStartManager.Instance.startState == GameStartManager.StartingStates.Countdown && !HudManager.Instance.Chat.IsOpenOrOpening && Utils.IsLobby)
+        if (!Utils.IsLobby || !GameStartManager.InstanceExists) return;
+        var manager = GameStartManager.Instance;
+        if (!manager || manager.startState != GameStartManager.StartingStates.Countdown) return;
+        if (cancel)
         {
             Logger.Info("Resetted start countdown", "KeyCommand");
-            GameStartManager.Instance.ResetStartState();
+            manager.ResetStartState();
             Logger.SendInGame("Starting countdown canceled");
         }
-
-        if (Shift) IncrementMultiplier = 5;
-        else if (Ctrl) IncrementMultiplier = 10;
-        else IncrementMultiplier = 1;
+        else manager.countDownTimer = 0;
     }
 }
 #endif

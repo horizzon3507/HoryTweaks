@@ -1,278 +1,101 @@
+using AmongUs.GameOptions;
 using Hazel;
 using System;
-using UnityEngine;
 
 namespace HoryTweaks;
 
-internal class EACR
+internal static class EACR
 {
     public static bool PlayerControlReceiveRpc(PlayerControl pc, byte callId, MessageReader reader)
     {
-        if (!AmongUsClient.Instance.AmHost || pc == null || reader == null) return false;
-
-        try
+        if (!AmongUsClient.Instance.AmHost || !pc || reader == null) return false;
+        string reason;
+        switch (callId)
         {
-            MessageReader sr = MessageReader.Get(reader);
-            var rpc = (RpcCalls)callId;
-
-            switch (callId)
-            {
-                case 101: // Aum Chat
-                    try
-                    {
-                        var firstString = sr.ReadString();
-                        var secondString = sr.ReadString();
-                        sr.ReadInt32();
-
-                        var flag = string.IsNullOrEmpty(firstString) && string.IsNullOrEmpty(secondString);
-
-                        if (!flag)
-                        {
-                            RPCCheat(pc, "Among Us Menu Chat");
-                            return true;
-                        }
-                    }
-                    catch
-                    {
-
-                    }
-                    break;
-                case unchecked((byte)42069): // 85 AUM
-                    try
-                    {
-                        var aumid = sr.ReadByte();
-
-                        if (aumid == pc.PlayerId)
-                        {
-                            RPCCheat(pc, "Among Us Menu");
-                            return true;
-                        }
-                    }
-                    catch
-                    {
-
-                    }
-                    break;
-                case 119: // KN Chat
-                    try
-                    {
-                        var firstString = sr.ReadString();
-                        var secondString = sr.ReadString();
-                        sr.ReadInt32();
-
-                        var flag = string.IsNullOrEmpty(firstString) && string.IsNullOrEmpty(secondString);
-
-                        if (!flag)
-                        {
-                            RPCCheat(pc, "KillNetwork Chat");
-                            return true;
-                        }
-                    }
-                    catch
-                    {
-
-                    }
-                    break;
-                case 250: // KN
-                    if (sr.BytesRemaining == 0)
-                    {
-                        RPCCheat(pc, "KillNetwork");
-                        return true;
-                    }
-                    break;
-                case unchecked((byte)420): // 164 Sicko
-                    try
-                    {
-                        RPCCheat(pc, "SickoMenu");
-                        return true;
-                    }
-                    catch
-                    {
-
-                    }
-                    break;
-                case 202: // SMC
-                    try
-                    {
-                        RPCCheat(pc, "SlopMenuCrew");
-                        return true;
-                    }
-                    catch
-                    {
-
-                    }
-                    break;
-                case 201: // SMC Chat
-                    try
-                    {
-                        var firstString = sr.ReadString();
-                        var secondString = sr.ReadString();
-                        sr.ReadInt32();
-
-                        var flag = string.IsNullOrEmpty(firstString) && string.IsNullOrEmpty(secondString);
-
-                        if (!flag)
-                        {
-                            RPCCheat(pc, "SlopMenuCrew Chat");
-                            return true;
-                        }
-                    }
-                    catch
-                    {
-
-                    }
-                    break;
-            }
+            case 101: // Aum Chat
+            case 119: // KN Chat
+            case 201: // SMC Chat
+                var copy = MessageReader.Get(reader);
+                try
+                {
+                    var first = copy.ReadString();
+                    var second = copy.ReadString();
+                    copy.ReadInt32();
+                    if (string.IsNullOrEmpty(first) && string.IsNullOrEmpty(second)) return false;
+                }
+                catch (Exception) { return false; }
+                finally { copy.Recycle(); }
+                reason = callId switch { 101 => "Among Us Menu Chat", 119 => "KillNetwork Chat", _ => "SlopMenuCrew Chat" };
+                break;
+            case unchecked((byte)42069): // 85 AUM
+                if (reader.BytesRemaining < 1 || SabotageSystemTypeRepairDamagePatch.ReadAmount(reader) != pc.PlayerId) return false;
+                reason = "Among Us Menu";
+                break;
+            case 250: // KN
+                if (reader.BytesRemaining != 0) return false;
+                reason = "KillNetwork";
+                break;
+            case unchecked((byte)420): // 164 Sicko
+                reason = "SickoMenu";
+                break;
+            case 202: // SMC
+                reason = "SlopMenuCrew";
+                break;
+            default: return false;
         }
-        catch (Exception e)
-        {
-            Logger.Exception(e, "EACR");
-        }
-        return false;
+        if (Options.DetectBadRPC.GetBool()) Punish(pc, $"Sent invalid RPC: {reason}");
+        return true;
     }
 
-    public static bool RpcUpdateSystemCheck(PlayerControl player, SystemTypes systemType, byte amount)
+    internal static bool IsImpostor(RoleTypes role) =>
+        role is RoleTypes.Impostor or RoleTypes.Shapeshifter or RoleTypes.Phantom or RoleTypes.Viper;
+
+    internal static bool RpcUpdateSystemCheck(PlayerControl player, SystemTypes system, MessageReader reader)
     {
-        var Mapid = Utils.GetActiveMapId();
-
-        if (!AmongUsClient.Instance.AmHost)
-        {
-            return false;
-        }
-
-        if (player == null)
-        {
-            Logger.Warn("PlayerControl is null", "EACR-RpcUpdateSystemCheck");
-            return true;
-        }
-
-        if (systemType == SystemTypes.Sabotage)
-        {
-            if (!player.Data.Role.IsImpostor)
-            {
-                SabotageCheat(player);            
-            }
-        }
-        else if (systemType == SystemTypes.LifeSupp)
-        {
-            if (Mapid != 0 && Mapid != 1 && Mapid != 3) SabotageCheat(player); 
-            else if (amount != 64 && amount != 65) SabotageCheat(player); 
-        }
-        else if (systemType == SystemTypes.Comms)
-        {
-            if (amount == 0)
-            {
-                if (Mapid == 1 || Mapid == 5) SabotageCheat(player); 
-            }
-            else if (amount == 64 || amount == 65 || amount == 32 || amount == 33 || amount == 16 || amount == 17)
-            {
-                if (!(Mapid == 1 || Mapid == 5)) SabotageCheat(player); 
-            }
-            else SabotageCheat(player); 
-        }
-        else if (systemType == SystemTypes.Electrical)
-        {
-            if (Mapid == 5 || amount >= 5) SabotageCheat(player); 
-        }
-        else if (systemType == SystemTypes.Laboratory)
-        {
-            if (Mapid != 2) SabotageCheat(player); 
-            else if (!(amount == 64 || amount == 65 || amount == 32 || amount == 33)) SabotageCheat(player); 
-        }
-        else if (systemType == SystemTypes.Reactor)
-        {
-            if (Mapid == 2 || Mapid == 4) SabotageCheat(player); 
-            else if (!(amount == 64 || amount == 65 || amount == 32 || amount == 33)) SabotageCheat(player); 
-        }
-        else if (systemType == SystemTypes.HeliSabotage)
-        {
-            if (Mapid != 4) SabotageCheat(player); 
-            else if (!(amount == 64 || amount == 65 || amount == 16 || amount == 17 || amount == 32 || amount == 33)) SabotageCheat(player); 
-        }
-        else if (systemType == SystemTypes.MushroomMixupSabotage)
-        {
-            SabotageCheat(player); 
-        }
-
-        if (Utils.IsMeeting && MeetingHud.Instance.state != MeetingHud.MeetingStates.Animating)
-        {
-            SabotageCheat(player);
-            return true;
-        }
-
-    return false;
-
+        bool meeting = Utils.IsMeeting && MeetingHud.Instance.state != MeetingHud.MeetingStates.Animating;
+        if (!Options.DetectBadSabotage.GetBool()) return meeting;
+        bool invalid = meeting || (system == SystemTypes.Sabotage
+            ? player.Data.Role && !player.Data.Role.IsImpostor
+            : SystemUpdateRules.InvalidUpdate(system, Utils.GetActiveMapId(), SabotageSystemTypeRepairDamagePatch.ReadAmount(reader)));
+        if (invalid) Punish(player, "invalidly sabotaged");
+        return meeting;
     }
 
-    public static void RPCCheat(PlayerControl player, string input)
+    internal static void VentCheat(PlayerControl player) =>
+        Check(player, Options.DetectBadVent, "invalidly vented");
+
+    internal static void TaskCheat(PlayerControl player) =>
+        Check(player, Options.DetectBadTask, "invalidly completed a task");
+
+    internal static void MurderCheat(PlayerControl player) =>
+        Check(player, Options.DetectBadKill, "invalidly murdered a player");
+
+    internal static void MeetingCheat(PlayerControl player) =>
+        Check(player, Options.DetectBadMeeting, "invalidly called a meeting");
+
+    internal static void CheckAnimation(PlayerControl player)
     {
-        if (Options.DetectBadRPC.GetBool())
-        {
-            HackingPunishment(player, $"{player.Data.PlayerName} Sent invalid RPC: {input} (hacking)");
-        }
+        if (!AmongUsClient.Instance.AmHost || !player || player.AmOwner || !Options.DetectBadAnimation.GetBool()) return;
+        var data = player.Data;
+        if (!data || !data.Role || data.Disconnected) return;
+        if (IsImpostor(data.RoleType) || GameManager.Instance && GameManager.Instance.LogicOptions?.GetVisualTasks() == false)
+            Punish(player, "sent an invalid animation");
     }
 
-    public static void SabotageCheat(PlayerControl player)
+    private static void Check(PlayerControl player, OptionItem setting, string reason)
     {
-        if (Options.DetectBadSabotage.GetBool())
-        {
-            HackingPunishment(player, $"{player.Data.PlayerName} invalidly sabotaged (hacking)");
-        }
+        if (setting.GetBool()) Punish(player, reason);
     }
 
-    public static void VentCheat(PlayerControl player, Vent __instance)
+    private static void Punish(PlayerControl player, string reason)
     {
-        if (Options.DetectBadVent.GetBool())
-        {
-            HackingPunishment(player, $"{player.Data.PlayerName} invalidly vented (hacking)");
-        }
-    }
-
-    public static void PlayAnimationCheat(PlayerControl player)
-    {
-        if (Options.DetectBadAnimation.GetBool())
-        {
-            HackingPunishment(player, $"{player.Data.PlayerName} sent an invalid animation (hacking)");
-        }
-    }
-
-    public static void TaskCheat(PlayerControl player)
-    {
-        if (Options.DetectBadTask.GetBool())
-        {
-            HackingPunishment(player, $"{player.Data.PlayerName} invalidly completed a task (hacking)");
-        }
-    }
-
-    public static void MurderCheat(PlayerControl player)
-    {
-        if (Options.DetectBadKill.GetBool())
-        {
-            HackingPunishment(player, $"{player.Data.PlayerName} invalidly murdered a player (hacking)");
-        }
-    }
-    
-    public static void MeetingCheat(PlayerControl player)
-    {
-        if (Options.DetectBadMeeting.GetBool())
-        {
-            HackingPunishment(player, $"{player.Data.PlayerName} invalidly called a meeting (hacking)");
-        }
-    }
-
-    public static void HackingPunishment(PlayerControl player, string input)
-    {
-        if (Options.HackingPunishment.GetValue() == 0)
-        {
-            AmongUsClient.Instance.KickPlayer(player.Data.ClientId, true);            
-        }
-
-        if (Options.HackingPunishment.GetValue() == 1)
-        {
-            AmongUsClient.Instance.KickPlayer(player.Data.ClientId, false);
-        }
-
-        Logger.SendInGame($"{input}");
-        Logger.Info($" {input}", "EACR");
+        var client = AmongUsClient.Instance;
+        var data = player ? player.Data : null;
+        if (!client || !client.AmHost || !data || data.Disconnected || data.ClientId < 0) return;
+        string message = $"{data.PlayerName} {reason} (hacking)";
+        int penalty = Options.HackingPunishment.GetValue();
+        if (data.ClientId != client.HostId && penalty is 0 or 1) client.KickPlayer(data.ClientId, penalty == 0);
+        Logger.SendInGame(message);
+        Logger.Info($" {message}", "EACR");
     }
 }

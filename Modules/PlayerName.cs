@@ -41,4 +41,7 @@ internal static class PlayerName
         string plain = result.ToString().TrimEnd();
         return plain.Length > 0 ? plain : Fallback;
     }
+
+    internal static string WithoutTags(string name) =>
+        name != null && name.AsSpan().IndexOfAny('<', '>') >= 0 ? name.Replace("<", "").Replace(">", "") : name;
 }

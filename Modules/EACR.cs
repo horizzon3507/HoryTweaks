@@ -6,26 +6,31 @@ namespace HoryTweaks;
 
 internal static class EACR
 {
+    // Signatures follow https://github.com/D1GQ/BetterAmongUs/tree/main/src/Modules/AntiCheat/RPCHandlers/Cheats
     public static bool PlayerControlReceiveRpc(PlayerControl pc, byte callId, MessageReader reader)
     {
-        if (!AmongUsClient.Instance.AmHost || !pc || reader == null) return false;
+        if (!AmongUsClient.Instance.AmHost || !pc || reader == null || !Options.DetectBadRPC.GetBool()) return false;
         string reason;
         switch (callId)
         {
             case 101: // Aum Chat
             case 119: // KN Chat
-            case 201: // SMC Chat
-                var copy = MessageReader.Get(reader);
-                try
+                if (!Peek(reader, copy =>
                 {
                     var first = copy.ReadString();
                     var second = copy.ReadString();
                     copy.ReadInt32();
-                    if (string.IsNullOrEmpty(first) && string.IsNullOrEmpty(second)) return false;
-                }
-                catch (Exception) { return false; }
-                finally { copy.Recycle(); }
-                reason = callId switch { 101 => "Among Us Menu Chat", 119 => "KillNetwork Chat", _ => "SlopMenuCrew Chat" };
+                    return !string.IsNullOrEmpty(first) || !string.IsNullOrEmpty(second);
+                })) return false;
+                reason = callId == 101 ? "Among Us Menu Chat" : "KillNetwork Chat";
+                break;
+            case 201: // SMC Chat
+                if (!Peek(reader, copy =>
+                {
+                    copy.ReadByte();
+                    return copy.ReadPackedInt32() == pc.PlayerId && !string.IsNullOrEmpty(copy.ReadString() + copy.ReadString());
+                })) return false;
+                reason = "SlopMenuCrew Chat";
                 break;
             case unchecked((byte)42069): // 85 AUM
                 if (reader.BytesRemaining < 1 || SabotageSystemTypeRepairDamagePatch.ReadAmount(reader) != pc.PlayerId) return false;
@@ -36,16 +41,32 @@ internal static class EACR
                 reason = "KillNetwork";
                 break;
             case unchecked((byte)420): // 164 Sicko
+                if (reader.BytesRemaining != 0) return false;
                 reason = "SickoMenu";
                 break;
             case 202: // SMC
+                if (!Peek(reader, copy =>
+                {
+                    copy.ReadString();
+                    return copy.ReadByte() == pc.PlayerId && copy.ReadString() != null;
+                })) return false;
                 reason = "SlopMenuCrew";
                 break;
             default: return false;
         }
-        if (Options.DetectBadRPC.GetBool()) Punish(pc, $"Sent invalid RPC: {reason}");
+        Punish(pc, $"Sent invalid RPC: {reason}");
         return true;
     }
+
+    private static bool Peek(MessageReader reader, Func<MessageReader, bool> matches)
+    {
+        var copy = MessageReader.Get(reader);
+        try { return matches(copy); }
+        catch (Exception) { return false; }
+        finally { copy.Recycle(); }
+    }
+
+    internal static void MalformedRpc(PlayerControl player) => Check(player, Options.DetectBadRPC, "sent a malformed RPC");
 
     internal static bool IsImpostor(RoleTypes role) =>
         role is RoleTypes.Impostor or RoleTypes.Shapeshifter or RoleTypes.Phantom or RoleTypes.Viper;

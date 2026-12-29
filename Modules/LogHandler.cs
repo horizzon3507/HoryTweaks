@@ -12,7 +12,7 @@ internal static class Logger
     public static void SendInGame(string text)
     {
         if (HudManager.InstanceExists && HudManager.Instance.Notifier)
-            HudManager.Instance.Notifier.AddDisconnectMessage(text);
+            HudManager.Instance.Notifier.AddDisconnectMessage(LocalPages.Plain(text));
     }
 
     private static void Write(LogLevel level, string text, string tag, bool escape = true,

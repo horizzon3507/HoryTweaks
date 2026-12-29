@@ -371,25 +371,37 @@ internal static class SendChatPatch
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.HandleRpc))]
 public static class RPCHandlerPatch
 {
-    public static void Prefix(PlayerControl __instance, [HarmonyArgument(0)] byte callId, [HarmonyArgument(1)] MessageReader reader)
+    public static bool Prefix(PlayerControl __instance, [HarmonyArgument(0)] byte callId, [HarmonyArgument(1)] MessageReader reader)
     {
-        if ((RpcCalls)callId != RpcCalls.SendChat || !AmongUsClient.Instance.AmHost || !__instance) return;
+        if (!AmongUsClient.Instance.AmHost || !__instance) return true;
+        if (callId > (byte)RpcCalls.SpiritGuideMessage)
+        {
+            EACR.PlayerControlReceiveRpc(__instance, callId, reader);
+            return true;
+        }
+        if ((RpcCalls)callId != RpcCalls.SendChat) return true;
         var data = __instance.Data;
-        if (!data || data.Disconnected) return;
+        if (!data || data.Disconnected) return true;
         var copy = MessageReader.Get(reader);
         string message;
         try { message = copy.ReadString(); }
+        catch (Exception)
+        {
+            EACR.MalformedRpc(__instance);
+            return false;
+        }
         finally { copy.Recycle(); }
-        if (string.IsNullOrWhiteSpace(message)) return;
+        if (string.IsNullOrWhiteSpace(message)) return true;
         Logger.Info($" {data.PlayerName}: {message}", "SendChat");
 
         int? level = null;
         bool command = message[0] == '/';
         bool moderate = Options.EnableDeniedWords.GetBool() || Options.AutoKickStart.GetBool() && Utils.IsLobby;
-        if (!command && !moderate) return;
+        if (!command && !moderate) return true;
         string text = message.ToLowerInvariant();
-        if (moderate && BanManager.Moderate(__instance, text, ref level)) return;
+        if (moderate && BanManager.Moderate(__instance, text, ref level)) return true;
         if (command) Dispatch(__instance, message, text.TrimEnd(), level);
+        return true;
     }
 
     private static void Dispatch(PlayerControl player, string message, string text, int? level)

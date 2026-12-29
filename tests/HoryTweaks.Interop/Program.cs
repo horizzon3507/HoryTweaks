@@ -22,7 +22,7 @@ var bytes = File.ReadAllBytes(args[0]);
 foreach (string name in new[] { "Sheriff", "SettingsSearch", "HT Search", "searchHT", "FixDarkThemeForSearchBar", "allCommandsFull", "/allmapvote", "extendedNames", "ExtendedName" })
     if (bytes.AsSpan().IndexOf(Encoding.UTF8.GetBytes(name)) >= 0 || bytes.AsSpan().IndexOf(Encoding.Unicode.GetBytes(name)) >= 0)
         throw new InvalidDataException($"Removed feature found in {args[0]}: {name}");
-foreach (var name in new[] { "ChatHistory", "MatchSummary", "PlayerCard", "OutfitPresets", "FavoriteColor" })
+foreach (var name in new[] { "ChatHistory", "MatchSummary", "PlayerCard", "OutfitPresets", "FavoriteColor", "Changelog" })
     if (module.GetType("HoryTweaks." + name) == null) throw new InvalidDataException($"Missing {name}");
 if (!module.Resources.Any(r => r.Name == "HoryTweaks.Resources.Images.HoryTweaks-Mod.png")) throw new InvalidDataException("Missing mod stamp");
 var languages = module.Resources.OfType<EmbeddedResource>().Where(r => r.Name.StartsWith("HoryTweaks.Resources.Language.")).ToArray();
@@ -34,6 +34,14 @@ foreach (var language in languages)
     foreach (string key in new[] { "voteDesc", "helpDesc", "historyDesc", "summaryDesc", "playerDesc", "colorAllDesc", "nameDesc", "outfitPresets" })
         if (string.IsNullOrWhiteSpace(labels.RootElement.GetProperty(key).GetString()))
             throw new InvalidDataException($"Empty {key} in {language.Name}");
+}
+var changelogs = module.Resources.OfType<EmbeddedResource>().Where(r => r.Name.StartsWith("HoryTweaks.Resources.Changelog.")).ToArray();
+if (changelogs.Length != 16) throw new InvalidDataException("Expected a changelog for each of the 16 game languages");
+foreach (var changelog in changelogs)
+{
+    using var reader = new StreamReader(changelog.GetResourceStream());
+    string described = reader.ReadLine()?.Split(' ')[0], built = plugin.Name.Version.ToString(3);
+    if (described != built) throw new InvalidDataException($"{changelog.Name} describes {described}, but the plugin is {built}");
 }
 Console.WriteLine($"{args[0]} passed feature and language checks");
 int checks = 0, failures = 0;

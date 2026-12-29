@@ -50,7 +50,7 @@ public partial class Main : BasePlugin
 
     public static bool HasArgumentException;
     public const string CredentialsText = "<color=#FFD700>HoryTweaks</color><color=#ffffff> " + ModVersion + "</color>";
-    public const string ModVersion = "v2.4.0";
+    public const string ModVersion = "v2.4.1";
 
     public static float GameTimer;
     public static float AfkTimer;

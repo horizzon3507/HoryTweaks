@@ -9,17 +9,29 @@ Versions and tags use three numbers with **no `v` prefix**, a format inherited f
 
 - **Major**: a rewrite or a breaking change to saved settings.
 - **Minor**: an announced release with features, improvements and rolled-up fixes.
-- **Silent patches / hotfixes**: bump the third digit only (`2.4.1`) without a changelog entry. The next minor release rolls them up.
+- **Patches / hotfixes**: bump the third digit only (`2.4.1`). Every version has an entry here and in the game's News screen (`Resources/Changelog`).
 
 Here the installable surface is the **Mod**, the BepInEx plugin you drop into the game's `BepInEx/plugins` folder.
 
 | Part | What you install | Example |
 | --- | --- | --- |
-| **Mod** | `HT.dll` BepInEx plugin | `2.4.0` |
+| **Mod** | `HT.dll` BepInEx plugin | `2.4.1` |
 
 With one surface there is no `m` in the tag and no per-surface sections, just the version notes.
 
 </details>
+
+## 2.4.1 · 29/12/2026
+
+A small patch: the changelog inside the game, a favorite color that keeps its promise, and no more refused names. This version was made for the Mod as a stable release on 29/12/2026 (2.4.1).
+
+- The game's News screen shows the changes of the version you are running, even offline. It comes in all 16 game languages and follows the mod's language if you set one.
+- Removed Long & Symbol Names. Names follow the game's own rules everywhere, so custom servers no longer refuse them with "Your username is too long". `/name` now takes up to 10 letters, numbers or spaces.
+- HT takes your favorite color whenever it is free: when you mark it, when you join a lobby, and when the player wearing it leaves or changes color. It no longer gives up after you pick another color.
+- Hold a color for half a second to mark it, as an alternative to `Shift`+click. The yellow check sits where the game puts its own.
+- The Animations button no longer overlaps the Friends button, at any window size.
+- Fixed an error the main menu's top bar repeated on every frame.
+- The README lists Among Us Revamped as the mod this one is a fork of, and names the authors and license of every credited mod.
 
 ## 2.4.0 · 28/12/2026
 

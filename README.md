@@ -34,9 +34,9 @@
 
 | HoryTweaks | Among Us | BepInEx | Status |
 | --- | --- | --- | --- |
-| 2.4.0 | v19.1 (2026.12.1) | 6.0.0-be.785 | ✅ Tested in game on Steam |
-| 2.4.0 | v19.0 (2026.9.29) | 6.0.0-be.785 | 🟡 Built for this version, not tested in game |
-| 2.4.0 | v18.0 (2026.8.18) or older | - | ❌ Does not work |
+| 2.4.1 | v19.1 (2026.12.1) | 6.0.0-be.785 | ✅ Tested in game on Steam |
+| 2.4.1 | v19.0 (2026.9.29) | 6.0.0-be.785 | 🟡 Built for this version, not tested in game |
+| 2.4.1 | v18.0 (2026.8.18) or older | - | ❌ Does not work |
 
 The main menu shows your game version in the bottom left corner. A game update can break the mod until a new release is listed here.
 
@@ -48,7 +48,7 @@ The main menu shows your game version in the bottom left corner. A game update c
 | Android | 🟡 Builds from source with `dotnet build -c Android`, not tested and not in the releases |
 | iOS and consoles | ❌ Not supported |
 
-# 🎮 Features (v2.4.0):
+# 🎮 Features (v2.4.1):
 
 ## <b>♠️ Client Side settings:</b>
 - Toggle Game Master (Spectator)
@@ -58,8 +58,7 @@ The main menu shows your game version in the bottom left corner. A game update c
 - Chat Dark Mode for bubbles, quick chat, and the typing field
 - Better Colorblind Text colored after each player color
 - Unlock Everything for cosmetics, cosmicubes, and bundles locally (does not add them to your account)
-- Long & Symbol Names: up to 20 characters with symbols, typed in the game's own name menu or with `/name` (off by default)
-- Favorite color: `Shift`+click a color to request it in every lobby
+- Favorite color: `Shift`+click or hold a color, and HT takes it in every lobby as soon as it is free
 - Six outfit presets in the color tab
 - Toggle Lobby Music
 - Toggle Info When Dead
@@ -124,6 +123,7 @@ The main menu shows your game version in the bottom left corner. A game update c
 - Higher and more accurate Option ranges
 - Always visible lobby timer
 - Animations button in the top bar opens the game's animation test scene
+- This version's changelog in the game's News screen, in the language of the game or of the mod
 - Faster chat cooldown (2.2s)
 - 120 character chat limit, copy pasting
 - <b>🎉 And this all works in public lobbies!</b>
@@ -135,10 +135,9 @@ The main menu shows your game version in the bottom left corner. A game update c
 
 ### Names, colors and outfits
 
-- `Shift`+click a color in the customization menu to make it your favorite. A yellow check marks it. HT asks for it when you join a lobby. If someone else has it, HT asks again once it is free, unless you pick another color first. `Shift`+click it again to clear it.
+- `Shift`+click a color in the customization menu, or hold it for half a second, to make it your favorite. A yellow check marks it. HT takes it when you mark it and when you join a lobby. If someone else has it, HT takes it once that player leaves or changes color. You can still pick another color by hand. `Shift`+click or hold it again to clear it.
 - The selected outfit preset always follows what you wear. Pick another preset to switch your hat, skin, visor, pet and nameplate at once. Items you no longer own are skipped, not erased.
-- `/name` changes your name in the current lobby and allows names someone else already uses. Other players can only use it if you allow it in Access Levels, and always with the game's own name rules.
-- With Long & Symbol Names on, local games show the full name. Official servers expect at most 10 letters, numbers or spaces, so HT sends a shortened name when you connect to them. Custom servers get the full name, and many of them refuse it with "Your username is too long". Turn the setting off before joining those. `/name` sends exactly what you type, and a longer name can disconnect you from any online server.
+- `/name` changes your name in the current lobby and allows names someone else already uses. It follows the game's own name rules: up to 10 letters, numbers or spaces. Other players can only use it if you allow it in Access Levels.
 - `/player` and `/history` results stay on your screen. Friend codes are never sent to the chat.
 
 ### Hotkeys
@@ -150,7 +149,7 @@ The main menu shows your game version in the bottom left corner. A game update c
 | `C`                 | Cancel game start                           | In Starting Countdown              |
 | `Shift`             | Start the game immediately                  | In Starting Countdown              |
 | `Shift`             | 5x Option increment                         | In Options Menu                    |
-| `Shift`+click       | Set or clear your favorite color            | In Color Tab                       |
+| `Shift`+click or hold | Set or clear your favorite color            | In Color Tab                       |
 | Mouse wheel         | Zoom                                        | In Lobby or when dead              |
 | `Tab`               | Complete a command, player, color or name   | In Chat                            |
 | `Ctrl`              | Noclip in lobby                             | In Lobby                           |
@@ -215,32 +214,49 @@ Report timer counts and filter sizes alongside results. A fresh filter rebuilds 
 HoryTweaks is a fork of [ApeMV's Among Us Revamped](https://github.com/ApeMV/AmongUsRevamped). The upstream project and its contributors retain credit for the original codebase. This rebranded fork was published on 2026-12-03; the git history records the modifications.
 
 **Credit to these mods and their developers for their code:**
-### :star: [AUnlocker](https://github.com/astra1dev/AUnlocker)
+### :star: [Among Us Revamped](https://github.com/ApeMV/AmongUsRevamped) (AUR)
+> - HoryTweaks is a fork of this mod, and most of its features come from it
+>
+> Among Us Revamped is made by [ApeMV](https://github.com/ApeMV), and is also licensed under GPL-3.0.
+### :star: [AUnlocker](https://github.com/AstralKitsune/AUnlocker)
 > - Original NumberOptionsPatch
 > - Always Show Lobby Timer
 > - Copy Pasting & Character Increase
 > - Unlock Cosmetics patches
+>
+> AUnlocker is made by [AstralKitsune](https://github.com/AstralKitsune) with contributions from [ApeMV](https://github.com/ApeMV), [Mungles337](https://github.com/Mungles337) and [XtraCube](https://github.com/XtraCube), and is also licensed under GPL-3.0.
 ### :star: [EHR (Formerly TOHE+)](https://github.com/Gurge44/EndlessHostRoles)
 > - Task Patching
+>
+> Endless Host Roles is made by [Gurge44](https://github.com/Gurge44) (head developer) with contributions from [HyperAtill](https://github.com/HyperAtill), [PEPPERcula](https://github.com/PEPPERcula), [Tommy-XL](https://github.com/Tommy-XL), [ZypherusKhan](https://github.com/ZypherusKhan), [PHGaming121](https://github.com/PHGaming121) and others, and is also licensed under GPL-3.0.
 ### :star: [TOH](https://github.com/tukasa0001/TownOfHost) :
 <!-- Historical option backup sources
 // https://github.com/tukasa0001/TownOfHost/blob/main/Modules/OptionBackup/OptionBackupData.cs
 // https://github.com/tukasa0001/TownOfHost/blob/main/Modules/OptionBackup/OptionBackupValue.cs
 -->
 > - OptionHolder & ClientOptionItem
-### :star: [Super New Roles](https://github.com/ykundesu/SuperNewRoles) (SNR):
+>
+> Town Of Host is made by [EmptyBottle](https://github.com/tukasa0001) with contributions from [Tanakarina](https://github.com/tanakanira0118), [しゅー](https://github.com/shu-TownofHost), [kihi](https://github.com/Kihi1120), [TAKU_GG](https://github.com/TAKUGG), [そうくん](https://github.com/soukunsandesu), [みぃー](https://github.com/mii-47), [たんぽぽ](https://github.com/tampopo-dandelion), [こう。](https://github.com/kou-hetare), [ゆりの](https://github.com/yurinakira), [Masami](https://github.com/Masami4711), [じゅき](https://github.com/jukimaguro1) and [はいず](https://github.com/Hyz-sui), and is also licensed under GPL-3.0.
+### :star: [Super New Roles](https://github.com/SuperNewRoles/SuperNewRoles) (SNR):
 > - Credentials menu
+>
+> Super New Roles is made by [ykundesu](https://github.com/ykundesu) with contributions from [Kurato-Tsukishiro](https://github.com/Kurato-Tsukishiro), [Sakurander](https://github.com/Sakurander), [satsumaimoamo](https://github.com/satsumaimoamo), [seono968](https://github.com/seono968), [UKON256](https://github.com/UKON256), [Gurei-471](https://github.com/Gurei-471) and others, and is also licensed under GPL-3.0.
 ### :star: [TOHY](https://github.com/Yumenopai/TownOfHost_Y) :
 > - Zoom
+>
+> Town Of Host_Y is made by [Yumenopai](https://github.com/Yumenopai) with contributions from [くろにゃんこ](https://github.com/schwKatz), [希氷](https://github.com/Kihi1120) and [たばすこ](https://github.com/Tabasco1410), is a fork of Town Of Host, and is also licensed under GPL-3.0.
 ### :star: [MoreGamemodes](https://github.com/Rabek009/MoreGamemodes)
 > - Some Chat Patches
 > - OptionItem System
+>
+> MoreGamemodes is made by [Rabek009](https://github.com/Rabek009) with contributions from [CallOfCreator](https://github.com/CallOfCreator), [AmongUsafk](https://github.com/AmongUsafk) and [LezaiYa1](https://github.com/LezaiYa1), and is also licensed under GPL-3.0.
 ### :star: [BetterAmongUs](https://github.com/D1GQ/BetterAmongUs)
 > - Chat Dark Mode colors and theming behavior for bubbles, quick chat, and the typing field
 > - `/player` command
-> - Shift+click favorite color
+> - Favorite color
 > - Outfit presets
 > - Custom mod stamp
+> - Mod changelog in the News screen
 > - Cheat client RPC signatures
 >
 > BetterAmongUs is made by [D1GQ](https://github.com/D1GQ) (head developer) with contributions from [Nyx](https://github.com/DeveloperNyx) and [At0mBomba](https://github.com/At0mBomba), and is also licensed under GPL-3.0.

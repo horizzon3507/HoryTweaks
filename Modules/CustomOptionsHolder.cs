@@ -75,6 +75,7 @@ namespace HoryTweaks
 
         public static readonly OptionItem TabGroupAccess = Moderation.Heading(60127, "tabGroupAccess");
         public static readonly OptionItem SlashColorCmd = Moderation.Choice(60128, "slashColorCmd", accessLevels, 1);
+        public static readonly OptionItem SlashNameCmd = Moderation.Choice(60136, "slashNameCmd", accessLevels, 4);
         public static readonly OptionItem SlashRolesAndGamemodeCmd = Moderation.Choice(60129, "slashRolesAndGamemodeCmd", accessLevels, 1);
         public static readonly OptionItem SlashLastGameCmd = Moderation.Choice(60130, "slashLastGameCmd", accessLevels, 1);
         public static readonly OptionItem SlashMapAndSeekerCmd = Moderation.Choice(60131, "slashMapAndSeekerCmd", accessLevels, 1);

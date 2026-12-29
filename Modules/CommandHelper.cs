@@ -34,7 +34,10 @@ internal static class CommandHelper
                     best = ChatCommand.Best(prefix, best, key);
                 break;
             case "name":
-                bool self = command.Name == "/player" || command.Name == "/seeker" && !Main.GM.Value;
+                bool self = command.Name is "/player" or "/name" || command.Name == "/seeker" && !Main.GM.Value;
+                if (command.Name == "/name") best = ChatCommand.Best(prefix, best, AmongUs.Data.DataManager.Player.Customization.Name);
+                // An untouched /name offers the account's own name first, as the way back from a rename.
+                if (prefix.IsEmpty && best != null) break;
                 foreach (var player in PlayerControl.AllPlayerControls)
                 {
                     if (!player || player.PlayerId >= 254 || player.AmOwner && !self) continue;

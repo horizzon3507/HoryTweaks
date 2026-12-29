@@ -99,6 +99,25 @@ public static class Utils
         return optionItem.GetName();
     }
 
+    internal static bool OfficialRegion
+    {
+        get
+        {
+            var region = ServerManager.InstanceExists ? ServerManager.Instance.CurrentRegion : null;
+            return region == null || RegionLabel.Matches(region.PingServer, "among.us");
+        }
+    }
+
+    internal static void ShowPopup(string text)
+    {
+        if (!DisconnectPopup.InstanceExists) return;
+        var popup = DisconnectPopup.Instance;
+        popup.ShowCustom(text);
+        // The options menu sits in front of the popup's usual depth.
+        var position = popup.transform.localPosition;
+        popup.transform.localPosition = new Vector3(position.x, position.y, -800f);
+    }
+
     public static string GetRegionName(IRegionInfo region = null)
     {
         // Joining games shows incorrect regions

@@ -236,14 +236,14 @@ internal static class SendChatPatch
         if (!AmongUsClient.Instance.AmHost) return true;
         if (msgtext.Length > 0 && msgtext[0] == '/')
         {
-            if (!Command(__instance, msgtext.ToLowerInvariant())) return false;
+            if (!Command(__instance, msgtext, msgtext.ToLowerInvariant())) return false;
         }
         else if (__instance.timeSinceLastMessage < 3f || ChatDelivery.Busy) return false;
         Logger.Info($" {PlayerControl.LocalPlayer.Data.PlayerName}: {msgtext}", "SendChat");
         return true;
     }
 
-    private static bool Command(ChatController chat, string text)
+    private static bool Command(ChatController chat, string typed, string text)
     {
         if (text == "/reload")
         {
@@ -269,6 +269,7 @@ internal static class SendChatPatch
                 PlayerControl.LocalPlayer.RpcSetColor(id);
             }
             else if (ChatCommand.ArgumentOf("/colorall", text) is { } everyone) ColorEveryone(chat, everyone);
+            else if (ChatCommand.ArgumentOf("/name", typed) is { } name) Rename(chat, name);
             else if (RemovalCommand.TryParse(text, out var removal))
             {
                 if (!RemovePlayer(removal)) return false;
@@ -297,6 +298,21 @@ internal static class SendChatPatch
             var data = player ? player.Data : null;
             if (data && !data.Disconnected && data.DefaultOutfit?.ColorId != id) player.RpcSetColor(id);
         }
+        chat.timeSinceLastMessage = 0.8f;
+    }
+
+    private static void Rename(ChatController chat, string name)
+    {
+        bool extended = Main.ExtendedNames.Value;
+        string error = !Utils.IsLobby ? Translator.Get("lobbyOnly")
+            : PlayerName.Valid(name, extended) ? null
+            : Translator.Get(extended ? "nameInvalidExtended" : "nameInvalid", extended ? PlayerName.ExtendedLimit : PlayerName.GameLimit);
+        if (error != null)
+        {
+            chat.AddChat(PlayerControl.LocalPlayer, error);
+            return;
+        }
+        PlayerControl.LocalPlayer.RpcSetName(name);
         chat.timeSinceLastMessage = 0.8f;
     }
 
@@ -371,10 +387,10 @@ public static class RPCHandlerPatch
         if (!command && !moderate) return;
         string text = message.ToLowerInvariant();
         if (moderate && BanManager.Moderate(__instance, text, ref level)) return;
-        if (command) Dispatch(__instance, text.TrimEnd(), level);
+        if (command) Dispatch(__instance, message, text.TrimEnd(), level);
     }
 
-    private static void Dispatch(PlayerControl player, string text, int? level)
+    private static void Dispatch(PlayerControl player, string message, string text, int? level)
     {
         int Access() => level ??= Utils.Access.Lookup(player.Data.FriendCode);
         if (SendChatPatch.ControlGame(text, Access)) return;
@@ -384,6 +400,14 @@ public static class RPCHandlerPatch
             if (!Utils.InGame && Utils.TryGetColorId(color, out byte id) &&
                 Access() >= Options.SlashColorCmd.GetValue() && (id <= 17 || Options.AllowFortegreen.GetBool()))
                 player.RpcSetColor(id);
+            return;
+        }
+        if (ChatCommand.ArgumentOf("/name", message) is { } name)
+        {
+            // Other players keep the game's own name rules even when the host allows longer names.
+            if (Utils.IsLobby && PlayerName.Valid(name, false) && Access() >= Options.SlashNameCmd.GetValue() &&
+                AmongUsClient.Instance.GetClient(player.Data.ClientId) is { } client && !BanManager.IsPlayerInDenyName(client, name))
+                player.RpcSetName(name);
             return;
         }
         if (RemovalCommand.TryParse(text, out var removal))

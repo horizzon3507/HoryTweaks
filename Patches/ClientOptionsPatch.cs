@@ -24,6 +24,7 @@ namespace HoryTweaks
                     new("chatDarkMode", Main.ChatDarkMode, ChatTheme.ApplyToHud),
                     new("betterColorblindText", Main.BetterColorblindText, CosmeticsLayerPatch.UpdateAllColorblindText),
                     new("unlockEverything", Main.UnlockEverything, UnlockEverything.SyncExistingManager),
+                    new("extendedNames", Main.ExtendedNames, PlayerNamePatches.Toggled),
                     new("enableLobbyMusic", Main.LobbyMusic),
                     new("disableCommandHelper", Main.DisableCommandHelper, CommandHelper.Refresh),
                     new("disableCompatibilityWarning", Main.DisableCompatibilityWarning),

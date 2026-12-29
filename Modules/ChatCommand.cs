@@ -45,6 +45,7 @@ internal sealed record ChatCommand(string Name, string DescriptionKey, string Ar
             new("/color", "colDesc", "color"),
             new("/colour", "colDesc", "color"),
             new("/colorall", "colorAllDesc", "color"),
+            new("/name", "nameDesc", "name"),
             new("/reload", "reloadDesc"),
             new("/vip", "vipDesc", "name"),
             new("/moderator", "moderatorDesc", "name"),

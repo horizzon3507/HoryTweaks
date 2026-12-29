@@ -33,12 +33,14 @@ public partial class Main : BasePlugin
     public static ConfigEntry<bool> ChatDarkMode { get; private set; }
     public static ConfigEntry<bool> BetterColorblindText { get; private set; }
     public static ConfigEntry<bool> UnlockEverything { get; private set; }
+    public static ConfigEntry<bool> ExtendedNames { get; private set; }
     public static ConfigEntry<bool> LobbyMusic { get; private set; }
     public static ConfigEntry<bool> DisableInfoWhenDead { get; private set; }
     public static ConfigEntry<bool> DisableCommandHelper { get; private set; }
     public static ConfigEntry<bool> DisableCompatibilityWarning { get; private set; }
     public static ConfigEntry<bool> DisableChatModifier { get; private set; }
     public static ConfigEntry<bool> DisableLobbyInfo { get; private set; }
+    public static ConfigEntry<string> ExtendedName { get; private set; }
 
     public static NormalGameOptionsV12 NormalOptions => GameOptionsManager.Instance != null ? GameOptionsManager.Instance.currentNormalGameOptions : null;
     public static HideNSeekGameOptionsV12 HideNSeekOptions => GameOptionsManager.Instance != null ? GameOptionsManager.Instance.currentHideNSeekGameOptions : null;
@@ -97,12 +99,14 @@ public partial class Main : BasePlugin
         ChatDarkMode = Config.Bind("Client Options", "Chat Dark Mode", true);
         BetterColorblindText = Config.Bind("Client Options", "Better Colorblind Text", true);
         UnlockEverything = Config.Bind("Client Options", "Unlock Everything", false);
+        ExtendedNames = Config.Bind("Client Options", "Long And Symbol Names", false);
         LobbyMusic = Config.Bind("Client Options", "Lobby Music", false);
         DisableInfoWhenDead = Config.Bind("Client Options", "Disable Task/Kill View", false);
         DisableCommandHelper = Config.Bind("Client Options", "Disable Command Helper", false);
         DisableCompatibilityWarning = Config.Bind("Client Options", "Disable Compatibility Warning", false);
         DisableChatModifier = Config.Bind("Client Options", "Disable Chat Modifications", false);
         DisableLobbyInfo = Config.Bind("Client Options", "Disable Lobby Info", false);
+        ExtendedName = Config.Bind("Profile", "Extended Name", "");
 
         Options.Load();
     }

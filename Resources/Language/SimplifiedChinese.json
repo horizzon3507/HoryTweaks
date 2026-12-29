@@ -3,6 +3,13 @@
 
   "historyDesc": "按页查看本地聊天记录",
   "summaryDesc": "按页查看对局总结",
+  "playerDesc": "查看玩家详情，仅自己可见。不填名称则列出所有人",
+  "playerMissing": "未找到玩家：{0}",
+  "playerColor": "颜色",
+  "playerLevel": "等级",
+  "playerPlatform": "平台",
+  "playerFriendCode": "好友代码",
+  "playerHash": "Banlist 哈希",
   "summaryExile": "被放逐",
   "summaryLeft": "已离开",
   "noSummary": "此房间暂无已结束的对局。",

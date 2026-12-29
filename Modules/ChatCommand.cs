@@ -2,7 +2,7 @@ using System;
 
 namespace HoryTweaks;
 
-internal sealed record ChatCommand(string Name, string DescriptionKey, string Argument = null)
+internal sealed record ChatCommand(string Name, string DescriptionKey, string Argument = null, bool Local = false)
 {
     internal string Prompt { get; } = Argument == null ? Name : $"{Name} {{{Argument}}}";
     internal string Completion { get; } = Argument == null ? Name : Name + " ";
@@ -51,8 +51,9 @@ internal sealed record ChatCommand(string Name, string DescriptionKey, string Ar
             new("/removevip", "cremoveVipDesc", "name"),
             new("/removemoderator", "removeModeratorDesc", "name"),
             new("/removeadmin", "removeAdminDesc", "name"),
-            new("/history", "historyDesc"),
-            new("/summary", "summaryDesc"),
+            new("/player", "playerDesc", "name", Local: true),
+            new("/history", "historyDesc", Local: true),
+            new("/summary", "summaryDesc", Local: true),
             new("/lastgame", "lastgameDesc"),
             new("/t", "templateDesc", "template"),
             new("/seeker", "seekerDesc", "name"),
@@ -92,6 +93,14 @@ internal sealed record ChatCommand(string Name, string DescriptionKey, string Ar
         else return false;
         if (space >= 0 && int.TryParse(text.AsSpan(space + 1), out int value) && value > 0) page = value;
         return true;
+    }
+
+    // Returns an empty argument for a bare verb, null for any other command.
+    internal static string ArgumentOf(string verb, string text)
+    {
+        if (!text.StartsWith(verb, StringComparison.OrdinalIgnoreCase)) return null;
+        if (text.Length == verb.Length) return "";
+        return text[verb.Length] == ' ' ? text[(verb.Length + 1)..].Trim() : null;
     }
 
     internal static string ColorArgument(string text)

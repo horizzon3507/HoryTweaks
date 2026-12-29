@@ -34,10 +34,10 @@ internal static class CommandHelper
                     best = ChatCommand.Best(prefix, best, key);
                 break;
             case "name":
+                bool self = command.Name == "/player" || command.Name == "/seeker" && !Main.GM.Value;
                 foreach (var player in PlayerControl.AllPlayerControls)
                 {
-                    if (!player || player.PlayerId >= 254) continue;
-                    if (player.AmOwner && (command.Name != "/seeker" || Main.GM.Value)) continue;
+                    if (!player || player.PlayerId >= 254 || player.AmOwner && !self) continue;
                     var data = player.Data;
                     if (data && !data.Disconnected) best = ChatCommand.Best(prefix, best, data.PlayerName);
                 }
@@ -49,10 +49,10 @@ internal static class CommandHelper
     internal static void TryAutocomplete(TextBoxTMP box)
     {
         if (!Input.GetKeyDown(KeyCode.Tab) || Main.DisableCommandHelper.Value || !IsChatTextArea(box)
-            || !AmongUsClient.Instance || !AmongUsClient.Instance.AmHost) return;
+            || !AmongUsClient.Instance) return;
         var input = box.text;
         var command = ChatCommand.Match(input, out var argument);
-        if (command == null) return;
+        if (command == null || !command.Local && !AmongUsClient.Instance.AmHost) return;
         string completion = input.Length <= command.Name.Length ? command.Completion : CompleteArgument(command, argument);
         if (completion != null && completion != input) box.SetText(completion);
     }
@@ -68,7 +68,7 @@ internal static class CommandHelper
         var input = __instance.text;
         var command = ChatCommand.Match(input, out var argument);
         if (command == null || Main.DisableCommandHelper.Value || !AmongUsClient.Instance ||
-            !AmongUsClient.Instance.AmHost || !IsChatTextArea(__instance))
+            !command.Local && !AmongUsClient.Instance.AmHost || !IsChatTextArea(__instance))
         {
             if (helper && owner == __instance) helper.enabled = false;
             return;

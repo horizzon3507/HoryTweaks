@@ -3,6 +3,13 @@
 
   "historyDesc": "Read local chat history by page",
   "summaryDesc": "View match summary by page",
+  "playerDesc": "Show a player's details. Only you see them. No name lists everyone",
+  "playerMissing": "No player found: {0}",
+  "playerColor": "Color",
+  "playerLevel": "Level",
+  "playerPlatform": "Platform",
+  "playerFriendCode": "Friend code",
+  "playerHash": "Banlist hash",
   "summaryExile": "Ejected",
   "summaryLeft": "Left",
   "noSummary": "No completed match in this lobby.",

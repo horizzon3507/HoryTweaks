@@ -3,6 +3,13 @@
 
   "historyDesc": "ローカルのチャット履歴をページごとに表示",
   "summaryDesc": "試合結果をページごとに表示",
+  "playerDesc": "プレイヤーの詳細を自分だけに表示します。名前なしで全員を表示",
+  "playerMissing": "プレイヤーが見つかりません: {0}",
+  "playerColor": "色",
+  "playerLevel": "レベル",
+  "playerPlatform": "プラットフォーム",
+  "playerFriendCode": "フレンドコード",
+  "playerHash": "Banlistハッシュ",
   "summaryExile": "追放",
   "summaryLeft": "退出",
   "noSummary": "このロビーには終了した試合がありません。",

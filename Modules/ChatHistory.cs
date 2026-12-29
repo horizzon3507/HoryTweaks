@@ -59,14 +59,19 @@ internal static class ChatHistory
     internal static bool Handle(ChatController chat, string typed, string text)
     {
         if (!Main.DisableChatModifier.Value) Sent.Add(typed);
-        if (!ChatCommand.TryPage(text, out string command, out int page)) return false;
-        if (command == "/help" && !AmongUsClient.Instance.AmHost) return false;
-        string output = command switch
+        string output;
+        if (ChatCommand.ArgumentOf("/player", text) is { } target) output = PlayerCard.Describe(target);
+        else
         {
-            "/history" => LocalPages.Render(command, Lines, page, 6, true, ChatLine.Append),
-            "/help" => LocalPages.Help(page),
-            _ => MatchSummary.Page(page)
-        };
+            if (!ChatCommand.TryPage(text, out string command, out int page)) return false;
+            if (command == "/help" && !AmongUsClient.Instance.AmHost) return false;
+            output = command switch
+            {
+                "/history" => LocalPages.Render(command, Lines, page, 6, true, ChatLine.Append),
+                "/help" => LocalPages.Help(page),
+                _ => MatchSummary.Page(page)
+            };
+        }
         chat.freeChatField.textArea.SetText("");
         displaying = true;
         try { chat.AddChat(PlayerControl.LocalPlayer, output, false); }

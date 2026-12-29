@@ -62,10 +62,26 @@ internal static class PlayerTarget
             var data = player.Data;
             if (!data || data.Disconnected || data.ClientId < 0 || data.PlayerId >= 254) continue;
             if (byColor ? data.DefaultOutfit?.ColorId != color
-                : !string.Equals(data.PlayerName, target, StringComparison.OrdinalIgnoreCase)) continue;
+                : !Same(data.PlayerName, target) && !Same($"ID{data.PlayerId}", target)) continue;
             if (match) return null;
             match = data;
         }
         return match;
     }
+
+    // Lists every match, so shared names stay distinguishable. An empty target lists the whole room.
+    internal static List<NetworkedPlayerInfo> Search(string target)
+    {
+        var matches = new List<NetworkedPlayerInfo>();
+        foreach (var player in PlayerControl.AllPlayerControls)
+        {
+            var data = player ? player.Data : null;
+            if (!data || data.Disconnected || data.PlayerId >= 254) continue;
+            if (target.Length == 0 || Same(data.PlayerName, target) || Same(data.FriendCode, target) ||
+                Same($"ID{data.PlayerId}", target)) matches.Add(data);
+        }
+        return matches;
+    }
+
+    private static bool Same(string value, string target) => string.Equals(value, target, StringComparison.OrdinalIgnoreCase);
 }

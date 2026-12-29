@@ -3,6 +3,13 @@
 
   "historyDesc": "История чата по страницам",
   "summaryDesc": "Итоги матча по страницам",
+  "playerDesc": "Показать данные игрока. Их видите только вы. Без имени выводит всех",
+  "playerMissing": "Игрок не найден: {0}",
+  "playerColor": "Цвет",
+  "playerLevel": "Уровень",
+  "playerPlatform": "Платформа",
+  "playerFriendCode": "Код друга",
+  "playerHash": "Хеш Banlist",
   "summaryExile": "Изгнан",
   "summaryLeft": "Вышел",
   "noSummary": "В этом лобби нет завершённых матчей.",

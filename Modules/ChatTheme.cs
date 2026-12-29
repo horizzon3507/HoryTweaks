@@ -7,6 +7,7 @@ internal static class ChatTheme
     private static bool Enabled => Main.ChatDarkMode.Value;
     private static Color32 Background => Enabled ? new Color32(40, 40, 40, 255) : new Color32(255, 255, 255, 255);
     private static Color Text => Enabled ? Color.white : Color.black;
+    private static Color Hover => Enabled ? new Color32(64, 64, 64, 255) : Color.green;
 
     internal static void ApplyToHud()
     {
@@ -48,6 +49,12 @@ internal static class ChatTheme
         if (!box || !box.outputText) return;
         field.background.color = Background;
         box.outputText.color = Text;
+        // The game repaints the field from these colors whenever the pointer enters or leaves it.
+        if (field.background.TryGetComponent<ButtonRolloverHandler>(out var rollover))
+        {
+            rollover.OutColor = Background;
+            rollover.OverColor = Hover;
+        }
     }
 
     internal static void ApplyBubble(ChatBubble bubble)

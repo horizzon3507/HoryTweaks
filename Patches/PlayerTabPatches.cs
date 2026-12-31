@@ -155,7 +155,7 @@ internal static class OutfitPresets
         set => Main.OutfitSlot.Value = value;
     }
 
-    private static Outfit Current
+    internal static Outfit Current
     {
         get
         {
@@ -253,7 +253,7 @@ internal static class OutfitPresets
         var frame = Frames[slot];
         frame.OutColor = slot == Slot ? Selected : Color.white;
         frame.DoMouseOut();
-        var outfit = Owned(Outfit.Parse(Main.Outfits[slot].Value));
+        var outfit = Known(Outfit.Parse(Main.Outfits[slot].Value));
         Previews[slot].UpdateFromPlayerOutfit(new NetworkedPlayerInfo.PlayerOutfit
         {
             ColorId = DataManager.Player.Customization.Color,
@@ -273,7 +273,7 @@ internal static class OutfitPresets
         int previous = Slot;
         Slot = slot;
         var worn = Current;
-        var next = Owned(Outfit.Parse(Main.Outfits[slot].Value));
+        var next = Known(Outfit.Parse(Main.Outfits[slot].Value));
         var saved = DataManager.Player.Customization;
         var player = PlayerControl.LocalPlayer;
         // Send only what changed. The vanilla tabs save and broadcast each item the same way.
@@ -289,16 +289,32 @@ internal static class OutfitPresets
         Render(slot);
     }
 
-    // An item can leave the account after it was saved. Skip it without erasing it from the slot.
-    private static Outfit Owned(Outfit outfit)
+    // A slot may name an item that no longer exists. Items the account does not own are kept and worn.
+    private static Outfit Known(Outfit outfit)
     {
         var items = HatManager.Instance;
-        string Keep(CosmeticData item, string id, string empty) => item && item.ProductId == id &&
-            (item.Free || DataManager.Player.Purchases.GetPurchase(item.ProductId, item.BundleId)) ? id : empty;
+        string Keep(CosmeticData item, string id, string empty) => item && item.ProductId == id ? id : empty;
         return new(Keep(items.GetHatById(outfit.Hat), outfit.Hat, HatData.EmptyId),
             Keep(items.GetSkinById(outfit.Skin), outfit.Skin, SkinData.EmptyId),
             Keep(items.GetVisorById(outfit.Visor), outfit.Visor, VisorData.EmptyId),
             Keep(items.GetPetById(outfit.Pet), outfit.Pet, PetData.EmptyId),
             Keep(items.GetNamePlateById(outfit.Plate), outfit.Plate, NamePlateData.EmptyId));
+    }
+}
+
+// When the account inventory reloads, such as after a match, the game empties every slot holding an item the
+// account does not own. What the player put on stays on until they take it off.
+[HarmonyPatch(typeof(InventoryManager), nameof(InventoryManager.CheckEquipped))]
+internal static class KeepEquippedCosmetics
+{
+    private static void Prefix(out Outfit __state) => __state = OutfitPresets.Current;
+
+    private static void Postfix(Outfit __state)
+    {
+        if (__state == null || __state == OutfitPresets.Current) return;
+        var saved = DataManager.Player.Customization;
+        (saved.Hat, saved.Skin, saved.Visor) = (__state.Hat, __state.Skin, __state.Visor);
+        (saved.Pet, saved.NamePlate) = (__state.Pet, __state.Plate);
+        DataManager.Player.Save();
     }
 }

@@ -15,6 +15,7 @@ internal static class OnGameJoinedPatch
 
         LobbyLabel.Clear();
         EACR.Reset();
+        PlayerNamePatches.Aliases.Clear();
         MeetingHudStartPatch.ClearLabels();
         SeekerSelection.Manual.Clear();
         PlayerControlSetRolePatch.End();
@@ -68,6 +69,7 @@ class OnPlayerJoinedPatch
         if (client == null) return;
         LobbyLabel.Forget(client.Id);
         EACR.Forget(client.Id);
+        PlayerNamePatches.Aliases.Forget(client.Id);
         string code = client.FriendCode, name = client.PlayerName;
         Logger.Info($" {name} / {code} / {client.PlatformData?.Platform}", "Joined The Game");
         if (!AmongUsClient.Instance.AmHost || BanManager.CheckBanPlayer(client) ||
@@ -98,6 +100,7 @@ class OnPlayerLeftPatch
         if (client == null) return;
         LobbyLabel.Forget(client.Id);
         EACR.Forget(client.Id);
+        PlayerNamePatches.Aliases.Forget(client.Id);
         if (!AmongUsClient.Instance.AmHost) return;
         Utils.Poll?.Leave(client.Id, Time.unscaledTimeAsDouble);
         Main.SayStartTimes.Remove(client.Id);

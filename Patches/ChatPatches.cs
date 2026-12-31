@@ -316,7 +316,7 @@ internal static class SendChatPatch
             chat.AddChat(PlayerControl.LocalPlayer, error);
             return;
         }
-        PlayerControl.LocalPlayer.RpcSetName(name);
+        PlayerNamePatches.Rename(PlayerControl.LocalPlayer, name);
         chat.timeSinceLastMessage = 0.8f;
     }
 
@@ -408,11 +408,11 @@ public static class RPCHandlerPatch
                 player.RpcSetColor(id);
             return;
         }
-        if (ChatCommand.ArgumentOf("/name", message) is { } name)
+        if (ChatCommand.RequestedName(message) is { } name)
         {
             if (Utils.IsLobby && PlayerName.Valid(name) && Access() >= Options.SlashNameCmd.GetValue() &&
                 AmongUsClient.Instance.GetClient(player.Data.ClientId) is { } client && !BanManager.IsPlayerInDenyName(client, name))
-                player.RpcSetName(name);
+                PlayerNamePatches.Rename(player, name);
             return;
         }
         if (RemovalCommand.TryParse(text, out var removal))

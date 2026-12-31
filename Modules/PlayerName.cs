@@ -22,3 +22,24 @@ internal static class PlayerName
     internal static string WithoutTags(string name) =>
         name != null && name.AsSpan().IndexOfAny('<', '>') >= 0 ? name.Replace("<", "").Replace(">", "") : name;
 }
+
+// Client IDs can be reused. An alias belongs to one connection and one player object in this lobby.
+internal sealed class LobbyNames
+{
+    private readonly Dictionary<int, (uint ObjectId, string Name)> aliases = new(15);
+
+    internal bool Active => aliases.Count != 0;
+
+    internal bool Set(int client, uint objectId, string name)
+    {
+        if (client < 0 || !PlayerName.Valid(name)) return false;
+        aliases[client] = (objectId, name);
+        return true;
+    }
+
+    internal string Get(int client, uint objectId) =>
+        aliases.TryGetValue(client, out var entry) && entry.ObjectId == objectId ? entry.Name : null;
+
+    internal void Forget(int client) => aliases.Remove(client);
+    internal void Clear() => aliases.Clear();
+}

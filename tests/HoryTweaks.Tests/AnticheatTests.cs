@@ -56,6 +56,57 @@ internal static class AnticheatTests
         rate.Clear();
         check(rate.Allow(7, 2001), "new lobby");
 
+        var names = new LobbyNames();
+        check(names.Set(1, 10, "Hory") && names.Get(1, 10) == "Hory", "lobby alias");
+        check(names.Get(1, 11) == null && names.Get(2, 10) == null, "reused client or net ID");
+        check(!names.Set(1, 10, "<red>") && names.Get(1, 10) == "Hory", "invalid rename preserves alias");
+        check(names.Set(2, 11, "Hory") && names.Set(1, 10, "João"), "duplicates and second rename");
+        names.Forget(1);
+        check(names.Get(1, 10) == null && names.Get(2, 11) == "Hory", "one player left");
+        names.Clear();
+        check(names.Get(2, 11) == null, "new lobby");
+
+        var host = AmongUsClient.Instance;
+        var player = new PlayerControl("Profile", 4, 2);
+        host.Connection = new(player);
+        Utils.IsLobby = true;
+        PlayerNamePatches.Rename(player, "Guest");
+        check(player.NamesSent.Count == 0, "guest cannot broadcast");
+        host.AmHost = true;
+        PlayerNamePatches.Rename(player, "Alias");
+        PlayerNamePatches.Rename(player, "Alias");
+        check(player.NamesSent.SequenceEqual(["Alias"]) && player.Data.PlayerName == "Alias" &&
+            host.Connection.PlayerName == "Alias", "sync once");
+        string saved = "Profile";
+        PlayerNamePatches.KeepAlias(player, ref saved);
+        player.SetName(saved);
+        check(player.Data.PlayerName == "Alias", "profile repaint");
+        saved = "Profile";
+        check(!PlayerNamePatches.Sanitize(player, ref saved) && player.NamesSent.Count == 1, "late validation");
+        player.Data.Object = player;
+        string delayed = "Profile";
+        PlayerNamePatches.KeepClientName(player.Data, ref delayed);
+        check(delayed == "Alias", "direct client update keeps current alias");
+        delayed = "Previous";
+        PlayerNamePatches.KeepOutfitName(player.Data, ref delayed);
+        check(delayed == "Alias", "delayed coroutine keeps latest alias");
+        player.Data.PlayerName = "Profile";
+        host.Connection.PlayerName = "Profile";
+        PlayerNamePatches.Restore(player.Data);
+        check(player.Data.PlayerName == "Alias" && host.Connection.PlayerName == "Alias" && player.Displayed == "Alias" && player.NamesSent.Count == 1,
+            "roster update does not echo the rename");
+        player.NetId++;
+        delayed = "New player";
+        PlayerNamePatches.KeepClientName(player.Data, ref delayed);
+        check(delayed == "New player", "reused client id does not inherit the old object's alias");
+        player.NetId--;
+        Utils.IsLobby = false;
+        PlayerNamePatches.KeepAlias(player, ref saved);
+        check(saved == "Profile", "in-game outfit unaffected");
+        PlayerNamePatches.Aliases.Clear();
+        host.AmHost = false;
+        host.Connection = null;
+
         var roster = new Dictionary<byte, MatchStats>
         {
             [0] = new(10, "Host", "Crewmate", "", false),

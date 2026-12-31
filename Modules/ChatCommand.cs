@@ -112,7 +112,10 @@ internal sealed record ChatCommand(string Name, string DescriptionKey, string Ar
             ? text[(space + 1)..].Trim() : null;
     }
 
-    internal static ChatCommand Match(string input, out ReadOnlySpan<char> argument)
+    internal static string RequestedName(string message) =>
+        ArgumentOf("/name", message) ?? ArgumentOf("/cmd name", message);
+
+    internal static ChatCommand Match(string input, out ReadOnlySpan<char> argument, bool guest = false)
     {
         argument = default;
         if (string.IsNullOrEmpty(input) || input[0] != '/') return null;

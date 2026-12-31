@@ -37,7 +37,7 @@ internal static class FavoriteColor
     private static void Claim(PlayerControl leaver = null)
     {
         var local = PlayerControl.LocalPlayer;
-        if (Paused || !IsSet || !Utils.IsLobby || !local || !local.Data) return;
+        if (Paused || !IsSet || HiddenColors.Worn >= 0 || !Utils.IsLobby || !local || !local.Data) return;
         foreach (var player in PlayerControl.AllPlayerControls)
             if (player != leaver && Wears(player)) return;
         local.CmdCheckColor((byte)Id);
@@ -67,7 +67,12 @@ internal static class FavoriteColor
     private static bool Click(PlayerTab __instance)
     {
         if (held) return false;
-        if (!Input.GetKey(KeyCode.LeftShift) && !Input.GetKey(KeyCode.RightShift)) return true;
+        if (!Input.GetKey(KeyCode.LeftShift) && !Input.GetKey(KeyCode.RightShift))
+        {
+            // Equipping a palette color takes a hidden one off before the game asks for it.
+            HiddenColors.TakeOff(__instance);
+            return true;
+        }
         int chip = Hovered(__instance);
         Toggle(__instance, chip >= 0 ? chip : __instance.currentColor);
         return false;

@@ -77,6 +77,8 @@
   "paintEveryone": "全員を塗る",
   "paintEveryoneOn": "全員を塗る：1試合だけ有効。",
   "paintOff": "塗らない",
+  "noColor": "色なし",
+  "hiddenColorHost": "{0}は自分がホストの部屋で使われます。",
   "forceSkipButton": "強制スキップ",
   "evilStart": "開始",
   "evilStartLobby": "開始は、ホストしているロビーで使えます。",

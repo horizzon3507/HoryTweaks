@@ -63,15 +63,43 @@ internal static class EvilTweaksMenu
             Refresh();
         }
 
+        // The colors sit on a wheel, with the one under the pointer named in the middle.
         void BuildColors()
         {
             colors = ClientOptionItem.Page(menu, "Colors");
-            for (int i = 0; i <= PlayerColor.Names.Length; i++)
+            var name = Add(colors, "", 0f, 0.75f, () => { }, ClientOptionItem.Disabled);
+            name.Background.enabled = false;
+            name.GetComponent<BoxCollider2D>().enabled = false;
+            Add(colors, Translator.Get("paintOff"), 0f, -0.15f, () => Pick(null), ClientOptionItem.Disabled);
+
+            byte[] ids = [.. Enumerable.Range(0, PlayerColor.Names.Length).Select(i => (byte)i), PlayerColor.NoColor];
+            for (int i = 0; i < ids.Length; i++)
             {
-                byte? id = i < PlayerColor.Names.Length ? (byte)i : null;
-                var color = id is { } body ? Utils.BodyColor(body) : (Color32)Palette.DisabledGrey;
-                Add(colors, id is { } named ? ColorName(named) : Translator.Get("paintOff"),
-                    (i % 3 - 1) * 2.6f, 2.2f - i / 3 * 0.63f, () => Pick(id), color);
+                byte id = ids[i];
+                float angle = Mathf.PI / 2f - i * Mathf.PI * 2f / ids.Length;
+                var color = id == PlayerColor.NoColor ? (Color32)Palette.DisabledGrey : Utils.BodyColor(id);
+                var chip = Add(colors, "", Mathf.Cos(angle) * 1.95f, 0.25f + Mathf.Sin(angle) * 1.95f, () => Pick(id), color);
+                chip.name = $"HT.Paint{id}";
+                chip.Text.gameObject.SetActive(false);
+                // The template is a wide button that sizes its own face, so draw the disc apart from it.
+                chip.Background.enabled = false;
+                chip.transform.Find("ButtonHighlight")?.gameObject.SetActive(false);
+                var face = new GameObject("Disc") { layer = chip.gameObject.layer }.AddComponent<SpriteRenderer>();
+                face.transform.SetParent(chip.transform, false);
+                face.sprite = Disc();
+                face.color = color;
+                chip.GetComponent<BoxCollider2D>().size = new Vector2(0.5f, 0.5f);
+                var button = chip.GetComponent<PassiveButton>();
+                button.OnMouseOver.AddListener((Action)(() =>
+                {
+                    name.Text.text = ColorName(id);
+                    face.transform.localScale = Vector3.one * 1.25f;
+                }));
+                button.OnMouseOut.AddListener((Action)(() =>
+                {
+                    name.Text.text = "";
+                    face.transform.localScale = Vector3.one;
+                }));
             }
             Back(colors, page);
         }
@@ -121,7 +149,29 @@ internal static class EvilTweaksMenu
 
     private static string ColorName(byte id) =>
         id < Palette.ColorNames.Length && TranslationController.InstanceExists
-            ? TranslationController.Instance.GetString(Palette.ColorNames[id]) : ((Main.ColorToString)id).ToString();
+            ? TranslationController.Instance.GetString(Palette.ColorNames[id]) : HiddenColors.Name(id);
+
+    private static Sprite disc;
+
+    // A white disc with a darker rim, so the button's tint gives it any color.
+    private static Sprite Disc()
+    {
+        if (disc) return disc;
+        const int size = 96;
+        var texture = new Texture2D(size, size, TextureFormat.ARGB32, false) { wrapMode = TextureWrapMode.Clamp };
+        for (int x = 0; x < size; x++)
+            for (int y = 0; y < size; y++)
+            {
+                float edge = size / 2f - Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(size / 2f, size / 2f));
+                byte shade = edge < 7f ? (byte)110 : byte.MaxValue;
+                texture.SetPixel(x, y, new Color32(shade, shade, shade, (byte)(Mathf.Clamp01(edge) * 255f)));
+            }
+        texture.Apply();
+        disc = Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 190f);
+        texture.hideFlags |= HideFlags.HideAndDontSave;
+        disc.hideFlags |= HideFlags.HideAndDontSave;
+        return disc;
+    }
 
     private static void ForceSkip()
     {

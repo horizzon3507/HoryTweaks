@@ -90,6 +90,8 @@
   "paintEveryone": "Paint Everyone",
   "paintEveryoneOn": "Paint Everyone on for one match.",
   "paintOff": "No paint",
+  "noColor": "No color",
+  "hiddenColorHost": "{0} is worn in rooms you host.",
   "forceSkipButton": "Force Skip",
   "evilStart": "Start",
   "evilStartLobby": "Start works in a lobby you host.",

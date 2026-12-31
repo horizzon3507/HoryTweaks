@@ -94,6 +94,8 @@
   "paintEveryone": "Pintar a todos",
   "paintEveryoneOn": "Pintar a todos por una partida.",
   "paintOff": "Sin pintura",
+  "noColor": "Sin color",
+  "hiddenColorHost": "{0} se usa en las salas que creas.",
   "forceSkipButton": "Saltar reunión",
   "evilStart": "Empezar",
   "evilStartLobby": "Empezar funciona en una sala en la que eres anfitrión.",

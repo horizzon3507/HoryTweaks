@@ -77,6 +77,8 @@
   "paintEveryone": "全员染色",
   "paintEveryoneOn": "全员染色：仅一局有效。",
   "paintOff": "不染色",
+  "noColor": "无颜色",
+  "hiddenColorHost": "{0} 会在你当房主的房间中使用。",
   "forceSkipButton": "强制跳过",
   "evilStart": "开始",
   "evilStartLobby": "“开始”只能在你当房主的大厅中使用。",

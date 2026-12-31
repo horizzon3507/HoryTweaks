@@ -72,6 +72,8 @@
   "paintEveryone": "Colora tutti",
   "paintEveryoneOn": "Colora tutti per una partita.",
   "paintOff": "Nessun colore",
+  "noColor": "Senza colore",
+  "hiddenColorHost": "{0} si usa nelle stanze di cui sei l'host.",
   "forceSkipButton": "Salta riunione",
   "evilStart": "Avvia",
   "evilStartLobby": "Avvia funziona in una lobby di cui sei l'host.",

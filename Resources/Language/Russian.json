@@ -75,6 +75,8 @@
   "paintEveryone": "Покрасить всех",
   "paintEveryoneOn": "Покраска на один матч.",
   "paintOff": "Без покраски",
+  "noColor": "Без цвета",
+  "hiddenColorHost": "{0} действует в комнатах, где вы хост.",
   "forceSkipButton": "Пропустить",
   "evilStart": "Старт",
   "evilStartLobby": "Старт работает в лобби, где вы хост.",

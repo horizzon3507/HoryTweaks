@@ -27,7 +27,7 @@ internal static class MenuTheme
                 ? AccountManager.InstanceExists ? AccountManager.Instance.transform.Find(path["AccountManager/".Length..]) : null
                 : GameObject.Find(path)?.transform;
             if (!found || !found.TryGetComponent<SpriteRenderer>(out var renderer) || !renderer.sprite) continue;
-            try { renderer.sprite = Tinted(renderer.sprite, DataManager.Player.Customization.Color); }
+            try { renderer.sprite = Tinted(renderer.sprite, HiddenColors.Worn >= 0 ? HiddenColors.Worn : DataManager.Player.Customization.Color); }
             catch (Exception error) { Logger.Exception(error, "MenuTheme"); }
         }
     }

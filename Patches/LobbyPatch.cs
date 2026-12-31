@@ -6,31 +6,30 @@ using UnityEngine;
 // https://github.com/SuperNewRoles/SuperNewRoles/blob/master/SuperNewRoles/Patches/LobbyBehaviourPatch.cs
 namespace HoryTweaks;
 
-[HarmonyPatch(typeof(LobbyBehaviour), nameof(LobbyBehaviour.Update))]
-internal static class LobbyBehaviourUpdatePatch
+[HarmonyPatch(typeof(SoundManager), nameof(SoundManager.CrossFadeSound))]
+internal static class LobbyMusicPatch
 {
-    private static float nextCheck;
-    private static bool lastEnabled;
-    public static void Postfix(LobbyBehaviour __instance)
+    public static bool Prefix(string name, AudioClip clip)
     {
-        bool enabled = Main.LobbyMusic.Value;
-        if (lastEnabled == enabled && Time.unscaledTime < nextCheck) return;
-        lastEnabled = enabled;
-        nextCheck = Time.unscaledTime + 0.5f;
+        if (name != "MapTheme" || !clip || Main.LobbyMusic.Value) return true;
+        var lobby = LobbyBehaviour.Instance;
+        return !lobby || clip != lobby.MapTheme;
+    }
+
+    internal static void Refresh()
+    {
+        var lobby = LobbyBehaviour.Instance;
+        var sound = SoundManager.Instance;
+        if (!lobby || !sound) return;
         // ReSharper disable once ConvertToLocalFunction
         Func<ISoundPlayer, bool> lobbybgm = x => x.Name.Equals("MapTheme");
-        ISoundPlayer mapThemeSound = SoundManager.Instance.soundPlayers.Find(lobbybgm);
-
+        var current = sound.soundPlayers.Find(lobbybgm);
         if (!Main.LobbyMusic.Value)
         {
-            if (mapThemeSound == null) return;
-            SoundManager.Instance.StopNamedSound("MapTheme");
+            if (current != null) sound.StopNamedSound("MapTheme");
         }
-        else
-        {
-            if (mapThemeSound != null) return;
-            SoundManager.Instance.CrossFadeSound("MapTheme", __instance.MapTheme, 0.1f);
-        }
+        else if (current == null && lobby.MapTheme)
+            sound.CrossFadeSound("MapTheme", lobby.MapTheme, 0.1f);
     }
 }
 

@@ -398,6 +398,8 @@
 "detectBadKill": "無効なキルを検出",
 "detectBadAnimation": "無効なアニメーションを検出",
 "detectBadMeeting": "無効な会議を検出",
+"reviewRoleClaims": "終了後に役職の発言を確認",
+"roleClaimsNotice": "{0}（ID{1}）は生存中に特殊な役職を3種類以上言い当てました。これだけでは不正の証拠になりません。",
 
 "customizeMapVote": "マップ投票をカスタマイズ",
 "includeSkeld": "Skeld を含める",

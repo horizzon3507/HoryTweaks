@@ -63,6 +63,13 @@ internal static class MatchSummary
     private static MatchStats Find(NetworkedPlayerInfo data) =>
         data && Players.TryGetValue(data.PlayerId, out var row) && row.Client == data.ClientId ? row : null;
 
+    internal static void CheckClaims(NetworkedPlayerInfo sender, string message)
+    {
+        if (!active || sender.IsDead || sender.Disconnected || !MeetingVotes.Open(MeetingHud.Instance)
+            || !Options.ReviewRoleClaims.GetBool() || Options.Gamemode.GetValue() != 0 || Utils.isHideNSeek) return;
+        Find(sender)?.ObserveClaims(Players, message);
+    }
+
     internal static void RecordKill(NetworkedPlayerInfo source, NetworkedPlayerInfo target)
     {
         if (!active || Find(source) is not { } killer || Find(target) is not { } victim || !victim.Die(killer)) return;
@@ -111,6 +118,12 @@ internal static class MatchSummary
             var color = row.Impostor ? "#FF5858" : "#45B5CE";
             var kills = row.Impostor ? $"  †{row.Kills}" : "";
             Report.Add($"<b>{row.Name}</b>  <color={color}>{row.Role}</color>{row.Tasks}{kills}");
+        }
+        if (AmongUsClient.Instance.AmHost && Options.ReviewRoleClaims.GetBool())
+        {
+            foreach (var (id, row) in Players)
+                if (row.Claims?.Noteworthy == true)
+                    Report.Insert(0, "[EACR] " + Translator.Get("roleClaimsNotice", row.Name, id));
         }
         Report.AddRange(Events);
         Events.Clear();

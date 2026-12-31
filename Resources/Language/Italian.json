@@ -357,6 +357,8 @@
   "includeSkeld": "Includi Skeld",
   "snsSuicideMode": "Disattiva il sistema di scudi",
   "detectBadMeeting": "Rileva riunioni non valide",
+  "reviewRoleClaims": "Verifica i ruoli citati a fine partita",
+  "roleClaimsNotice": "{0} (ID{1}) ha indicato almeno tre ruoli speciali corretti prima di morire. Questo non prova un imbroglio.",
   "detectBadAnimation": "Rileva animazioni non valide",
   "detectBadTask": "Rileva completamenti di incarichi non validi",
   "includeSpeedrun": "Includi Speedrun",

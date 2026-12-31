@@ -18,6 +18,10 @@ internal sealed class MatchStats(int client, string name, string role, string co
     internal int Kills { get; private set; }
     internal bool Left { get; private set; }
     private bool dead;
+    internal bool Alive => !dead && !Left;
+    internal RoleClaims Claims { get; private set; }
+    internal void ObserveClaims(Dictionary<byte, MatchStats> roster, string message) =>
+        (Claims ??= new()).Observe(this, roster, message);
 
     internal bool Leave()
     {

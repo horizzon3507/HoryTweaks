@@ -55,5 +55,34 @@ internal static class AnticheatTests
         for (int i = 0; i < 5; i++) check(rate.Allow(7, 2001), "reused client");
         rate.Clear();
         check(rate.Allow(7, 2001), "new lobby");
+
+        var roster = new Dictionary<byte, MatchStats>
+        {
+            [0] = new(10, "Host", "Crewmate", "", false),
+            [1] = new(11, "Ana", "Scientist", "", false),
+            [2] = new(12, "Bob", "Engineer", "", false),
+            [3] = new(13, "Lu Li", "Phantom", "", true),
+            [4] = new(14, "Eve", "Viper", "", true)
+        };
+        const string claims = "ana é cientista, Bob: Engineer; Lu Li is phantom";
+        bool Flagged(MatchStats speaker, params string[] lines)
+        {
+            var review = new RoleClaims();
+            foreach (string line in lines) review.Observe(speaker, roster, line);
+            return review.Noteworthy;
+        }
+        check(Flagged(roster[0], claims), "three distinct special roles");
+        check(Flagged(roster[0], "Ana: Scientist", "Bob é engenheiro", "Lu Li: Phantom"), "across lines");
+        check(!Flagged(roster[0], "/test, " + claims, "Ana: Scientist", "ANA: Scientist", "Bob: Engineer"), "repeats and command");
+        check(!Flagged(roster[0], "Ana: Detective", claims), "wrong first claim");
+        check(!Flagged(roster[1], claims), "self claim");
+        check(!Flagged(roster[4], claims), "known teammate");
+        roster[5] = new(15, "ana", "Tracker", "", false);
+        check(!Flagged(roster[0], claims), "ambiguous name");
+        roster.Remove(5);
+        roster[3].Leave();
+        check(!Flagged(roster[0], claims), "disconnected target");
+        roster[0].Die();
+        check(!Flagged(roster[0], "Ana: Scientist, Bob: Engineer, Eve: Viper"), "dead speaker");
     }
 }

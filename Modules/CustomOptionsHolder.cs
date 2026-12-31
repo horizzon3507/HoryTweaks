@@ -136,6 +136,7 @@ namespace HoryTweaks
         public static readonly OptionItem DetectBadKill = General.Toggle(60406, "detectBadKill", true).SetColor(Color.red);
         public static readonly OptionItem DetectBadAnimation = General.Toggle(60407, "detectBadAnimation", true).SetColor(Color.red);
         public static readonly OptionItem DetectBadMeeting = General.Toggle(60408, "detectBadMeeting", true).SetColor(Color.red);
+        public static readonly OptionItem ReviewRoleClaims = General.Toggle(60409, "reviewRoleClaims", true).SetColor(Color.red);
 
         // Gamemode Settings
 

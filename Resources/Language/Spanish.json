@@ -355,6 +355,8 @@
  "detectBadKill": "Detectar asesinatos inválidos",
  "detectBadAnimation": "Detectar animaciones inválidas",
  "detectBadMeeting": "Detectar reuniones inválidas",
+ "reviewRoleClaims": "Revisar roles mencionados al final",
+ "roleClaimsNotice": "{0} (ID{1}) acertó al menos tres roles especiales en vida. Eso por sí solo no demuestra que haya hecho trampa.",
  "customizeMapVote": "Personalizar votación de mapas",
  "includeSkeld": "Incluir Skeld",
  "includeMira": "Incluir Mira HQ",

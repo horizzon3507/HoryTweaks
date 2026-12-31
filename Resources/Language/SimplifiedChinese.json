@@ -386,6 +386,8 @@
 "detectBadKill": "检测无效击杀",
 "detectBadAnimation": "检测无效动画",
 "detectBadMeeting": "检测无效会议",
+"reviewRoleClaims": "赛后复核身份发言",
+"roleClaimsNotice": "{0}（ID{1}）在存活时说对了至少三种特殊身份。这并不能证明作弊。",
 
 "customizeMapVote": "自定义地图投票",
 "includeSkeld": "包含 Skeld",

@@ -6,7 +6,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 # Options added after the baseline. Appending here keeps every saved ID and its order under test.
-ADDED = {"60136": ("SlashNameCmd", "String", "slashNameCmd", "accessLevels, 4", "ModerationSettings", [], [])}
+ADDED = {
+    "60136": ("SlashNameCmd", "String", "slashNameCmd", "accessLevels, 4", "ModerationSettings", [], []),
+    "60409": ("ReviewRoleClaims", "Boolean", "reviewRoleClaims", "true", "SystemSettings", [], []),
+}
 
 
 def baseline(path):

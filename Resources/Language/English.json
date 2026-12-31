@@ -400,6 +400,8 @@
   "detectBadKill": "Detect Invalid Kills",
   "detectBadAnimation": "Detect Invalid Animations",
   "detectBadMeeting": "Detect Invalid Meetings",
+  "reviewRoleClaims": "Review Role Claims After Games",
+  "roleClaimsNotice": "{0} (ID{1}) named at least three special roles while alive. This alone does not prove cheating.",
 
   "customizeMapVote": "Customize Map Votes",
   "includeSkeld": "Include Skeld",

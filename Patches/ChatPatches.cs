@@ -388,6 +388,7 @@ public static class RPCHandlerPatch
         int? level = data.FriendCode == connection.FriendCode ? null : 0;
         bool command = message[0] == '/';
         bool moderate = Options.EnableDeniedWords.GetBool() || Options.AutoKickStart.GetBool() && Utils.IsLobby;
+        if (!command && Utils.IsMeeting) MatchSummary.CheckClaims(data, message);
         if (!command && !moderate) return true;
         string text = message.ToLowerInvariant();
         if (moderate && BanManager.Moderate(__instance, text, ref level)) return true;

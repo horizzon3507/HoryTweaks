@@ -41,7 +41,7 @@ With one surface there is no `m` in the tag and no per-surface sections, just th
 - A host's `/name` now lasts for every match in the same room.
 - The main menu shows the game's own tablet again, shaded with your color.
 - Lobby music follows playback and setting changes. Removed the shared per-frame lobby hook and full reader copies from packet checks.
-- **Every online room HT creates** uses Innersloth's +25 host-only registration, so the host's tools work in it. Such a room may not appear in the public list. Guest help and completion cover local commands. Guests can ask an HT host for a public rename with `/cmd name`.
+- **Evil Tweaks Room** in Tweaks (on by default) decides how the next room is created. On, it uses Innersloth's +25 host-only registration: the host's tools work, and the room does not appear in the public list. Off, it is a normal room that can be listed, without Evil Tweaks or the hidden colors. Guest help and completion cover local commands. Guests can ask an HT host for a public rename with `/cmd name`.
 
 ## 2.4.1 · 29/12/2026
 

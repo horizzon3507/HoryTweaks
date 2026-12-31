@@ -85,7 +85,7 @@ The main menu shows your game version in the bottom left corner. A game update c
   - **100 Tasks**: 85 common, long and short tasks for everyone. The game cannot hold more than 255 per player. A Judge needs half of them before delivering a verdict.
   - **Paint Everyone**: pick from a color wheel, with two or more players.
   - **Force Skip**: skip the current meeting. Only shown during a match.
-- Every online room HT creates is opened with [Innersloth’s +25 registration for host-only mods](https://github.com/Innersloth-LLC/AmongUsModdingInformation), so the host's tools work in it. It may not appear in the public room list, so share the code. Testing so far used an isolated network.
+- **Evil Tweaks Room** in Tweaks (on by default) decides how the next room is created. On, it is opened with [Innersloth’s +25 registration for host-only mods](https://github.com/Innersloth-LLC/AmongUsModdingInformation): the host's tools work, but Innersloth keeps it out of the public list, so share the code. Off, it is a normal room that can be listed, without Evil Tweaks or the hidden colors. Testing so far used an isolated network.
 - Custom starting countdown
 ## <b>♻️ Automation settings:</b>
 - Full Autohost and Rehost support

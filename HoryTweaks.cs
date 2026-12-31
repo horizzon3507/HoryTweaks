@@ -27,6 +27,7 @@ public partial class Main : BasePlugin
 
     public static ConfigEntry<bool> GM { get; private set; }
     public static ConfigEntry<bool> ShowFps { get; private set; }
+    public static ConfigEntry<bool> EvilRoom { get; private set; }
     public static ConfigEntry<bool> AutoStart { get; private set; }
     public static ConfigEntry<bool> InstantStart { get; private set; }
     public static ConfigEntry<bool> ScrollZoom { get; private set; }
@@ -104,6 +105,7 @@ public partial class Main : BasePlugin
 
         GM = Config.Bind("Client Options", "Game Master", false);
         ShowFps = Config.Bind("Client Options", "Show FPS", false);
+        EvilRoom = Config.Bind("Client Options", "Evil Tweaks Room", true);
         AutoStart = Config.Bind("Client Options", "Auto Start", false);
         InstantStart = Config.Bind("Client Options", "Instant Start", false);
         ScrollZoom = Config.Bind("Client Options", "Scroll Zoom", true);

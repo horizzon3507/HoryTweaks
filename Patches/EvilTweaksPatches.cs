@@ -139,6 +139,11 @@ internal static class EvilTweaksMenu
         var open = Add(tweaks, "Evil Tweaks", -2.6f, -2.3f, () =>
         {
             if (!Hosting) return;
+            if (!HostModRegistration.Allows(AmongUsClient.Instance))
+            {
+                Logger.SendInGame(Translator.Get("hostFeatureRecreate", "Evil Tweaks"));
+                return;
+            }
             if (!page) BuildPage();
             Refresh();
             tweaks.SetActive(false);

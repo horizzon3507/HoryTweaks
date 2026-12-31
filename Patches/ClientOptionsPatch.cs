@@ -14,6 +14,7 @@ namespace HoryTweaks
                 ClientOptionItem.Build(__instance,
                 [
                     new("gameMaster", Main.GM, WarnGameMaster),
+                    new("evilRoom", Main.EvilRoom, HostFeatures.RoomChoiceChanged),
                     new("showFPS", Main.ShowFps),
                     new("disableInfoWhenDead", Main.DisableInfoWhenDead, MeetingHudStartPatch.RefreshVisibility),
                     new("autoStart", Main.AutoStart, GameStartManagerUpdatePatch.ToggleAutoStart),

@@ -64,7 +64,7 @@ internal static class HiddenColors
         Mark(tab);
         var client = AmongUsClient.Instance;
         var player = PlayerControl.LocalPlayer;
-        if (client && client.AmConnected && client.AmHost && player) player.RpcSetColor(id);
+        if (client && client.AmConnected && client.AmHost && player && HostModRegistration.Allows(client)) player.RpcSetColor(id);
         else Logger.SendInGame(Translator.Get("hiddenColorHost", Name(id)));
         MenuTheme.Apply();
     }
@@ -76,7 +76,8 @@ internal static class HiddenColors
     [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.CheckColor)), HarmonyPrefix]
     private static bool Keep(PlayerControl __instance)
     {
-        if (Worn < 0 || !__instance.AmOwner || !AmongUsClient.Instance.AmHost) return true;
+        var client = AmongUsClient.Instance;
+        if (Worn < 0 || !__instance.AmOwner || !client.AmHost || !HostModRegistration.Allows(client)) return true;
         __instance.RpcSetColor((byte)Worn);
         return false;
     }

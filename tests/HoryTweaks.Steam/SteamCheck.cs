@@ -127,6 +127,12 @@ public sealed class SteamCheck : BasePlugin
                     Registration("Clear");
                     if (Constants.GetBroadcastVersion() != localVersion)
                         throw new InvalidOperationException("Registration survived leaving");
+                    Setting("EvilRoom").Value = false;
+                    Registration("Hosting");
+                    if (Constants.GetBroadcastVersion() != localVersion)
+                        throw new InvalidOperationException("A normal public room must stay unregistered");
+                    Registration("Clear");
+                    Setting("EvilRoom").Value = true;
                 }
                 finally { client.NetworkMode = NetworkModes.LocalGame; }
                 Record("PASS +25 while hosting, vanilla version after leaving");

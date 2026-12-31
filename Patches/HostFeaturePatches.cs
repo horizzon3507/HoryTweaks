@@ -6,6 +6,13 @@ namespace HoryTweaks;
 [HarmonyPatch]
 internal static class HostFeatures
 {
+    // The choice is made when a room is created, so the current one keeps what it had.
+    internal static void RoomChoiceChanged()
+    {
+        var client = AmongUsClient.Instance;
+        if (client && client.AmConnected && HudManager.InstanceExists) Logger.SendInGame(Translator.Get("evilRoomNext"));
+    }
+
     internal static void ToggleMario()
     {
         Announce(EvilSelection.Mario, "marioMode");
@@ -35,7 +42,7 @@ internal static class HostFeatures
     private static void EnteredLobby()
     {
         var client = AmongUsClient.Instance;
-        if (client && client.AmHost && client.NetworkMode == NetworkModes.OnlineGame)
+        if (client && client.AmHost && client.NetworkMode == NetworkModes.OnlineGame && HostModRegistration.Allows(client))
             Logger.SendInGame(Translator.Get("hostFeatureListing"));
     }
 

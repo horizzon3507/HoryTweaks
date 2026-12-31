@@ -1,7 +1,11 @@
-2.5.0 2026-12-30
+2.5.0 2026-12-31
 Nuacht sa leagan seo
 Cuireann an t-óstach bac ar theachtaireachtaí lochtacha, ar thurscar agus ar ghníomhartha amhail gaothaire nach bhfuil ar an léarscáil a úsáid nó tasc nár sannadh a chríochnú.
 Ag deireadh an chluiche taispeánann /summary cé a d’ainmnigh trí ról speisialta éagsúla i gceart agus iad beo. Ní fheiceann ach an t-óstach an fógra agus ní ghearrtar pionós.
 Ní thaispeántar lipéid lucht féachana go dtí go bhfaigheann tú bás. Coinníonn /name do leasainm sa stocaireacht nuair a athlódáiltear an phróifíl.
 Ní sheiceáiltear ceol na stocaireachta i ngach fráma a thuilleadh.
-Sa roghchlár Tweaks is féidir leis an óstach 4 fhealltóir a chur air (caighdeánach, 9 n-imreoir nó níos mó). Le Mario úsáideann an t-óstach na poill aeir le ról ar bith. Cuir air iad sula gcruthaíonn tú seomra ar líne.
+Sa roghchlár Tweaks is féidir leis an óstach 4 fheallaire a chur ar siúl (Caighdeánach, 9 n-imreoir nó níos mó).
+Leathanach nua Evil Tweaks don óstach: Mario Mode, Lightning Kill, 100 Tasks (85 de gach cineál), dathaigh gach duine, léim thar vóta agus Start. Téann gach rud ar ais tar éis an chluiche.
+Cuir ar siúl iad sula gcruthaíonn tú seomra ar líne.
+Mar óstach, fanann do /name anois sna chéad chluichí eile sa seomra céanna.
+Is é táibléad an chluiche an príomh-roghchlár arís, i do dhath féin.

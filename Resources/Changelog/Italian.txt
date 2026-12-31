@@ -1,7 +1,11 @@
-2.5.0 2026-12-30
+2.5.0 2026-12-31
 Novità di questa versione
 L'host blocca messaggi malformati, spam e azioni come entrare in un condotto inesistente o completare incarichi non assegnati.
 A fine partita /summary segnala chi ha indovinato tre ruoli speciali diversi mentre era in vita. Solo l'host vede l'avviso e non ci sono penalità.
 Le etichette da spettatore appaiono dopo la morte. /name mantiene il soprannome nella lobby quando il gioco ricarica il profilo.
 La musica della lobby non viene più controllata a ogni fotogramma.
-Nel menu Tweaks l’host può attivare 4 impostori (standard, 9 o più giocatori). Con Mario l’host usa le botole con qualsiasi ruolo. Attivali prima di creare una stanza online.
+Nel menu Tweaks l'host può attivare 4 impostori (modalità classica, 9 o più giocatori).
+Nuova pagina Evil Tweaks per l'host: Modalità Mario, Lightning Kill, 100 Tasks (85 per tipo), colora tutti, salta votazione e Start. Tutto torna normale dopo la partita.
+Attivale prima di creare una stanza online.
+Da host, il tuo /name ora resta nelle partite successive della stessa stanza.
+Il menu principale è di nuovo il tablet del gioco, del tuo colore.

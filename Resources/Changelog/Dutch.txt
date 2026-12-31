@@ -1,7 +1,11 @@
-2.5.0 2026-12-30
+2.5.0 2026-12-31
 Nieuw in deze versie
 De host blokkeert ongeldige berichten, spam en acties zoals het gebruik van een onbekende ventilatieschacht of het voltooien van een niet-toegewezen taak.
 Na afloop toont /summary wie bij leven drie verschillende speciale rollen juist benoemde. Alleen de host ziet deze melding. Er volgt geen straf.
 Toeschouwerslabels verschijnen pas na je dood. /name behoudt je lobbynaam als het spel je profiel vernieuwt.
 De lobbymuziek wordt niet meer bij elk frame gecontroleerd.
-In Tweaks kan de host 4 bedriegers aanzetten (standaardmodus, vanaf 9 spelers). Met Mario kan de host met elke rol door de roosters. Zet ze aan voordat je een online kamer maakt.
+In het menu Tweaks kan de host 4 bedriegers aanzetten (Standaard, 9 of meer spelers).
+Nieuwe pagina Evil Tweaks voor de host: Mario-modus, Lightning Kill, 100 Tasks (85 van elk), iedereen verven, stemming overslaan en Start. Na de ronde wordt alles teruggezet.
+Zet ze aan voordat je een online kamer maakt.
+Als host blijft je /name nu ook in de volgende rondes in dezelfde kamer.
+Het hoofdmenu is weer de tablet van het spel, in jouw kleur.

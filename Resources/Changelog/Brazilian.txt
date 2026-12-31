@@ -1,7 +1,11 @@
-2.5.0 2026-12-30
+2.5.0 2026-12-31
 Novidades desta versão
 O anfitrião bloqueia mensagens inválidas, spam e ações como usar um duto inexistente ou concluir uma tarefa que o jogador não recebeu.
 Após a partida, /summary sinaliza quem acertou três funções especiais diferentes enquanto estava vivo. Só o anfitrião vê o aviso. Ninguém é punido por isso.
 As funções dos outros só aparecem depois da sua morte. O /name mantém o apelido da sala quando o jogo recarrega o perfil.
 O mod não precisa mais verificar a música da sala a cada quadro.
-No modo padrão, o anfitrião pode ligar 4 impostores (9 ou mais jogadores) no menu Tweaks. A opção Mario deixa o anfitrião usar os dutos com qualquer função. Ligue antes de criar uma sala online.
+No menu Tweaks, o anfitrião pode ligar 4 impostores (modo padrão, 9 ou mais jogadores).
+Nova página Evil Tweaks para o anfitrião: Modo Mario, Lightning Kill, 100 Tasks (85 de cada), pintar todos, pular votação e Start. Tudo volta ao normal depois da partida.
+Ligue antes de criar uma sala online.
+Como anfitrião, seu /name agora continua nas próximas partidas da mesma sala.
+O menu principal voltou a ser o tablet do jogo, na sua cor.

@@ -1,7 +1,11 @@
-2.5.0 2026-12-30
+2.5.0 2026-12-31
 Ano ang bago sa bersyong ito
 Hinaharang ng host ang mga sirang mensahe, spam at maling aksyon tulad ng paggamit ng vent na wala sa mapa o pagtapos ng gawaing hindi nakatalaga sa iyo.
 Pagkatapos ng laro, makikita ng host sa /summary kung sino ang tumukoy nang tama sa tatlong magkaibang espesyal na papel habang buhay pa. Walang parusa para rito.
 Lalabas lang ang mga label ng manonood pagkamatay mo. Pinapanatili ng /name ang palayaw mo sa lobby kapag ni-reload ang profile.
 Hindi na sinusuri ang musika ng lobby sa bawat frame.
-Sa Tweaks menu, puwedeng i-on ng host ang 4 na impostor (Standard, 9 o higit pa). Sa Mario, magagamit ng host ang mga vent kahit anong role. I-on muna bago gumawa ng online room.
+Sa Tweaks menu, puwedeng i-on ng host ang 4 na impostor (Standard, 9 o higit pang manlalaro).
+Bagong pahina na Evil Tweaks para sa host: Mario Mode, Lightning Kill, 100 Tasks (tig-85), kulayan ang lahat, laktawan ang botohan at Start. Bumabalik ang lahat pagkatapos ng laro.
+I-on ang mga ito bago gumawa ng online na room.
+Bilang host, mananatili na ang /name mo sa mga susunod na laro sa parehong room.
+Ang main menu ay tablet ulit ng laro, sa kulay mo.

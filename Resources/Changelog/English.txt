@@ -1,7 +1,11 @@
-2.5.0 2026-12-30
+2.5.0 2026-12-31
 What's new in this version
 The host blocks malformed messages, chat floods and invalid actions such as using an unknown vent or completing an unassigned task.
 After the game, /summary can flag players who named three different special roles correctly while alive. This is a private hint for the host and never triggers a penalty.
 Spectator labels wait until you die. /name keeps your lobby alias when the game refreshes your profile.
 Lobby music no longer needs a check every frame.
-The host can turn on 4 impostors (Standard, 9 or more players) in the Tweaks menu. Mario lets the host use vents with any role. Turn them on before creating an online room.
+In the Tweaks menu the host can turn on 4 impostors (Standard, 9 or more players).
+New Evil Tweaks page for the host: Mario Mode, Lightning Kill, 100 Tasks (85 of each), Paint Everyone, Force Skip and Start. It all reverts after the match.
+Turn these on before creating an online room.
+As host, your /name now stays for the next matches in the same room.
+The main menu is the game's tablet again, in your color.

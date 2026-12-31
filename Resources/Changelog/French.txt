@@ -1,7 +1,11 @@
-2.5.0 2026-12-30
+2.5.0 2026-12-31
 Nouveautés de cette version
 L’hôte bloque les messages mal formés, le spam et les actions impossibles comme emprunter un conduit inexistant ou terminer une tâche non attribuée.
 En fin de partie, /summary signale les joueurs qui ont identifié trois rôles spéciaux différents de leur vivant. Seul l’hôte voit cet avis, sans sanction.
 Les étiquettes de spectateur apparaissent après la mort. /name conserve le pseudo du salon quand le jeu recharge le profil.
 La musique du salon n’est plus vérifiée à chaque image.
-Dans le menu Tweaks, l’hôte peut activer 4 imposteurs (mode standard, 9 joueurs ou plus). Mario permet à l’hôte d’utiliser les conduits avec n’importe quel rôle. Activez-les avant de créer un salon en ligne.
+Dans le menu Tweaks, l'hôte peut activer 4 imposteurs (mode classique, 9 joueurs ou plus).
+Nouvelle page Evil Tweaks pour l'hôte : Mode Mario, Lightning Kill, 100 Tasks (85 de chaque), peindre tout le monde, passer le vote et Start. Tout est rétabli après la partie.
+Activez-les avant de créer un salon en ligne.
+En tant qu'hôte, votre /name reste désormais pour les parties suivantes dans le même salon.
+Le menu principal redevient la tablette du jeu, à votre couleur.

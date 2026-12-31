@@ -52,6 +52,7 @@ void Check(bool pass, [CallerArgumentExpression(nameof(pass))] string expression
     Check(meeting.CurrentState == MeetingHud.MeetingStates.Voted);
 }
 AnticheatTests.Run(Check);
+ExportTests.Run(Check);
 Check(MenuTint.Light(0, 0, 0) == 0 && MenuTint.Light(255, 255, 255) >= 254);
 Check(MenuTint.Shade(0, 200, 20, 20) == (0, 0, 0) && MenuTint.Shade(255, 200, 20, 20) == (255, 255, 255));
 var mid = MenuTint.Shade(128, 200, 20, 20);

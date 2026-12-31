@@ -49,6 +49,7 @@ public partial class Main : BasePlugin
     public static ConfigEntry<int> AnimationOtherColor { get; private set; }
     public static ConfigEntry<string> AnimationOtherOutfit { get; private set; }
     public static ConfigEntry<bool> AnimationKiller { get; private set; }
+    public static ConfigEntry<int> AnimationFormat { get; private set; }
     public static ConfigEntry<int> OutfitSlot { get; private set; }
     internal static readonly ConfigEntry<string>[] Outfits = new ConfigEntry<string>[OutfitSlots];
 
@@ -123,6 +124,7 @@ public partial class Main : BasePlugin
         AnimationOtherColor = Config.Bind("Animations", "Other Color", 1);
         AnimationOtherOutfit = Config.Bind("Animations", "Other Outfit", "");
         AnimationKiller = Config.Bind("Animations", "You Are The Killer", true);
+        AnimationFormat = Config.Bind("Animations", "Export Format", 0);
         OutfitSlot = Config.Bind("Profile", "Outfit Preset", 0);
         for (int i = 0; i < Outfits.Length; i++)
             Outfits[i] = Config.Bind("Profile", $"Outfit {i + 1}", "");

@@ -40,7 +40,7 @@ internal static partial class AnimationStudio
     private static void Opened(AnimationTestScene __instance)
     {
         scene = __instance;
-        typing = false;
+        typing = armed = recording = false;
         Apply();
         try { Build(); }
         catch (Exception error) { Logger.Exception(error, "AnimationStudio"); }
@@ -100,7 +100,12 @@ internal static partial class AnimationStudio
         var font = interior.GetComponentInChildren<TextMeshProUGUI>(true)?.font;
         var ui = new Ui(font);
 
-        ui.Button(interior, "Studio", new(290f, 325f), new(105f, 55f), () => Show(!panel.activeSelf), Accent);
+        tab = ui.Button(interior, "Studio", new(290f, 325f), new(105f, 55f), () =>
+        {
+            // While armed, the button cancels the recording.
+            if (armed) (armed, tab.text) = (false, "Studio");
+            else Show(!panel.activeSelf);
+        }, Accent);
 
         var root = ui.Box(interior, "HT.Studio", new(0f, -20f), new(800f, 540f), PanelColor);
         panel = root.gameObject;
@@ -120,6 +125,8 @@ internal static partial class AnimationStudio
             Changed();
         }, Accent);
         refresh.Add(() => role.text = Translator.Get(Main.AnimationKiller.Value ? "studioKiller" : "studioVictim"));
+
+        ExportRow(ui, root);
 
         foreach (var action in refresh) action();
         panel.SetActive(false);
@@ -210,9 +217,11 @@ internal static partial class AnimationStudio
     }
 
     [HarmonyPatch(typeof(AnimationTestScene), nameof(AnimationTestScene.Update)), HarmonyPostfix]
-    private static void Typing(AnimationTestScene __instance)
+    private static void Frame(AnimationTestScene __instance)
     {
-        if (!typing || __instance != scene) return;
+        if (__instance != scene || !status) return;
+        Watch(__instance);
+        if (!typing) return;
         string typed = Input.inputString;
         if (string.IsNullOrEmpty(typed)) return;
         string value = Main.AnimationName.Value;

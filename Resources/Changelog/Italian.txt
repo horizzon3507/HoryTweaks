@@ -1,7 +1,7 @@
-2.4.1 2026-12-29
+2.5.0 2026-12-30
 Novità di questa versione
-La schermata Notizie del gioco ora mostra le modifiche della versione che stai usando, nella tua lingua e anche offline.
-L'opzione per nomi lunghi e con simboli è stata rimossa. I nomi seguono ovunque le regole del gioco, quindi i server personalizzati non li rifiutano più perché troppo lunghi.
-Usa Maiusc+clic o tieni premuto un colore per renderlo il tuo preferito. La spunta gialla ora si trova nello stesso punto di quella del gioco.
-HoryTweaks prende il tuo colore preferito ogni volta che è libero: quando lo scegli, quando entri in una lobby e quando chi lo indossa esce o cambia colore.
-Il pulsante Animations non copre più il pulsante Amici, con qualsiasi dimensione della finestra.
+L'host blocca messaggi malformati, spam e azioni come entrare in un condotto inesistente o completare incarichi non assegnati.
+A fine partita /summary segnala chi ha indovinato tre ruoli speciali diversi mentre era in vita. Solo l'host vede l'avviso e non ci sono penalità.
+Le etichette da spettatore appaiono dopo la morte. /name mantiene il soprannome nella lobby quando il gioco ricarica il profilo.
+La musica della lobby non viene più controllata a ogni fotogramma.
+Nel menu Tweaks l’host può attivare 4 impostori (standard, 9 o più giocatori). Con Mario l’host usa le botole con qualsiasi ruolo. Attivali prima di creare una stanza online.

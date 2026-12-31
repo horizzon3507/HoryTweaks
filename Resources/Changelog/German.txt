@@ -1,7 +1,7 @@
-2.4.1 2026-12-29
+2.5.0 2026-12-30
 Neu in dieser Version
-Der Neuigkeiten-Bildschirm des Spiels zeigt jetzt die Änderungen deiner Version an, in deiner Sprache und sogar offline.
-Die Option für lange Namen und Symbole wurde entfernt. Namen folgen überall den Regeln des Spiels, daher lehnen eigene Server sie nicht mehr als zu lang ab.
-Klicke mit Umschalt auf eine Farbe oder halte sie gedrückt, um sie als Favorit zu markieren. Das gelbe Häkchen sitzt jetzt dort, wo das Spiel sein eigenes anzeigt.
-HoryTweaks nimmt deine Lieblingsfarbe, sobald sie frei ist: wenn du sie markierst, wenn du einer Lobby beitrittst und wenn der Spieler mit dieser Farbe geht oder sie wechselt.
-Der Knopf Animations überdeckt den Freunde-Knopf bei keiner Fenstergröße mehr.
+Der Host blockiert fehlerhafte Nachrichten, Spam und ungültige Aktionen wie die Nutzung unbekannter Lüftungsschächte oder den Abschluss nicht zugeteilter Aufgaben.
+Nach dem Spiel zeigt /summary dem Host, wer zu Lebzeiten drei verschiedene Spezialrollen richtig benannt hat. Dieser private Hinweis führt zu keiner Strafe.
+Zuschauerinfos erscheinen erst nach dem Tod. /name behält deinen Lobbynamen beim Neuladen des Profils bei.
+Die Lobbymusik wird nicht mehr bei jedem Bild geprüft.
+Im Tweaks-Menü kann der Host 4 Impostoren aktivieren (Standard, ab 9 Spielern). Mit Mario nutzt der Host die Lüftungen mit jeder Rolle. Vor dem Erstellen eines Online-Raums aktivieren.

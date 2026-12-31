@@ -15,11 +15,23 @@ Here the installable surface is the **Mod**, the BepInEx plugin you drop into th
 
 | Part | What you install | Example |
 | --- | --- | --- |
-| **Mod** | `HT.dll` BepInEx plugin | `2.4.1` |
+| **Mod** | `HT.dll` BepInEx plugin | `2.5.0` |
 
 With one surface there is no `m` in the tag and no per-surface sections, just the version notes.
 
 </details>
+
+## 2.5.0 · Local build · 30/12/2026
+
+- The host checks RPC lengths, UTF-8, packed IDs, ability requests, tasks, vents, reports and sabotage updates. Invalid actions are blocked before processing. Ambiguous evidence only prompts local review. The existing penalty setting still applies to full custom RPC signatures.
+- Chat flood protection limits each connection to five messages per two-second window. Moderator commands check the connection and friend code.
+- Review Role Claims After Games adds a private note to the host's `/summary` for repeated correct special-role claims by living players. It never triggers a kick or ban. It cannot detect silent client-side overlays.
+- Spectator labels wait for confirmed death and clear on revival. Removed the role roster from the intro log.
+- `/name` keeps the lobby alias across profile refreshes, delayed name writes and roster updates without changing the saved profile.
+- Tweaks has a 4 Impostors switch for Standard games with 9–15 eligible players and Game Master off. It starts off and leaves the game's saved count intact.
+- Tweaks has a Mario switch that lets the host use vents with any role. It does nothing when you are not the host, and a message on screen says so.
+- Lobby music follows playback and setting changes. Removed the shared per-frame lobby hook and full reader copies from packet checks.
+- A room uses Innersloth's +25 host-only registration only when you create it with 4 Impostors or Mario on. Otherwise the public room list and hosting work as before. Guest help and completion cover local commands. Guests can ask an HT host for a public rename with `/cmd name`.
 
 ## 2.4.1 · 29/12/2026
 

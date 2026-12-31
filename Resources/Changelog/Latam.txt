@@ -1,7 +1,7 @@
-2.4.1 2026-12-29
+2.5.0 2026-12-30
 Novedades de esta versión
-La pantalla de Noticias del juego ahora muestra los cambios de la versión que usas, en tu idioma e incluso sin internet.
-Se eliminó la opción de nombres largos y con símbolos. Los nombres siguen las reglas del propio juego en todas partes, así que los servidores personalizados ya no los rechazan por ser largos.
-Usa Shift+clic o mantén presionado un color para hacerlo favorito. La marca amarilla ahora está en el mismo lugar que la del juego.
-HoryTweaks toma tu color favorito siempre que está libre: cuando lo marcas, cuando entras a una sala y cuando quien lo tiene se va o cambia de color.
-El botón Animations ya no tapa el botón Amigos, sin importar el tamaño de la ventana.
+El anfitrión bloquea mensajes dañados, spam y acciones como usar una ventilación inexistente o completar tareas no asignadas.
+Al final de la partida, /summary señala a quienes acertaron tres roles especiales diferentes en vida. Solo el anfitrión ve el aviso. No hay sanciones.
+Las etiquetas de espectador aparecen después de morir. /name mantiene tu apodo en la sala al actualizar el perfil.
+Ya no se revisa la música de la sala en cada cuadro.
+En el menú Tweaks, el anfitrión puede activar 4 impostores (modo estándar, 9 jugadores o más). Mario le permite usar las rejillas con cualquier rol. Actívalos antes de crear una sala en línea.

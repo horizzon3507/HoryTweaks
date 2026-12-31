@@ -15,6 +15,7 @@ namespace HoryTweaks
 
             LateTask.Cancel(TaskScope.Rehost);
             if (reason != DisconnectReasons.NewConnection) HostModRegistration.Clear();
+            if (reason != DisconnectReasons.NewConnection) PlayerNamePatches.Aliases.Leave();
             if (reason != DisconnectReasons.NewConnection) Rehosting = false;
             if (EOSManager.Instance && (!EOSManager.Instance.loginFlowFinished || EOSManager.Instance.authExpiredCallbackTriggered))
             {

@@ -24,22 +24,32 @@ internal static class PlayerName
 }
 
 // Client IDs can be reused. An alias belongs to one connection and one player object in this lobby.
+// Own is the host's own choice. Every match spawns a new player object, so it lasts until the host leaves the room.
 internal sealed class LobbyNames
 {
     private readonly Dictionary<int, (uint ObjectId, string Name)> aliases = new(15);
 
-    internal bool Active => aliases.Count != 0;
+    internal string Own { get; private set; }
+    internal bool Active => aliases.Count != 0 || Own != null;
 
-    internal bool Set(int client, uint objectId, string name)
+    internal bool Set(int client, uint objectId, string name, bool own = false)
     {
         if (client < 0 || !PlayerName.Valid(name)) return false;
         aliases[client] = (objectId, name);
+        if (own) Own = name;
         return true;
     }
 
-    internal string Get(int client, uint objectId) =>
+    internal string Get(int client, uint objectId, bool own = false) =>
+        own && Own != null ? Own :
         aliases.TryGetValue(client, out var entry) && entry.ObjectId == objectId ? entry.Name : null;
 
     internal void Forget(int client) => aliases.Remove(client);
     internal void Clear() => aliases.Clear();
+
+    internal void Leave()
+    {
+        Clear();
+        Own = null;
+    }
 }

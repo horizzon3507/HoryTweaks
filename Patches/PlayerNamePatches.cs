@@ -12,7 +12,7 @@ internal static class PlayerNamePatches
         var data = player.Data;
         if (!data || data.Disconnected || player.OwnerId != data.ClientId ||
             host.GetClient(data.ClientId) is not { } client || client.Character != player ||
-            !Aliases.Set(data.ClientId, player.NetId, name)) return;
+            !Aliases.Set(data.ClientId, player.NetId, name, player.AmOwner)) return;
         if (data.PlayerName == name && client.PlayerName == name) return;
 
         // Synchronize the default outfit and ClientData before the vanilla broadcast. Leave the profile untouched.
@@ -22,7 +22,7 @@ internal static class PlayerNamePatches
 
     private static string Alias(PlayerControl player) =>
         Aliases.Active && player && Utils.IsLobby && AmongUsClient.Instance && AmongUsClient.Instance.AmHost
-            ? Aliases.Get(player.OwnerId, player.NetId) : null;
+            ? Aliases.Get(player.OwnerId, player.NetId, player.AmOwner) : null;
 
     private static string RosterAlias(NetworkedPlayerInfo data)
     {

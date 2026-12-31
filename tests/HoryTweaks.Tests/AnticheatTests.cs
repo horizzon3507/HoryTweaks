@@ -104,6 +104,19 @@ internal static class AnticheatTests
         PlayerNamePatches.KeepAlias(player, ref saved);
         check(saved == "Profile", "in-game outfit unaffected");
         PlayerNamePatches.Aliases.Clear();
+
+        Utils.IsLobby = true;
+        player.AmOwner = true;
+        PlayerNamePatches.Rename(player, "Mine");
+        PlayerNamePatches.Aliases.Clear();
+        player.NetId++;
+        string fresh = "Profile";
+        check(!PlayerNamePatches.Sanitize(player, ref fresh) && player.Data.PlayerName == "Mine", "host name survives a new player object");
+        PlayerNamePatches.Aliases.Leave();
+        fresh = "Profile";
+        check(PlayerNamePatches.Sanitize(player, ref fresh), "leaving the room forgets the host name");
+        player.AmOwner = false;
+        Utils.IsLobby = false;
         host.AmHost = false;
         host.Connection = null;
 

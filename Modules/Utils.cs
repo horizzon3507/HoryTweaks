@@ -27,6 +27,10 @@ public static class Utils
         }
     }
 
+    // Fortegreen has an id but no entry in the palette.
+    internal static Color32 BodyColor(int id) =>
+        id >= 0 && id < Palette.PlayerColors.Length ? Palette.PlayerColors[id] : new Color32(29, 56, 46, 255);
+
     public static bool IsFreePlay => AmongUsClient.Instance.NetworkMode == NetworkModes.FreePlay;
     public static bool IsMeeting => InGame && (MeetingHud.Instance);
     public static bool HandlingGameEnd;

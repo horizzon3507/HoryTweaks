@@ -21,7 +21,7 @@ namespace HoryTweaks
             var credentials = UnityEngine.Object.Instantiate(__instance.text);
             credentials.text = Main.CredentialsText;
             credentials.alignment = TextAlignmentOptions.Right;
-            credentials.transform.position = new Vector3(-4.1f, -2.68f, -2f);
+            credentials.transform.position = new Vector3(-2.7f, -2.86f, -2f);
             credentials.fontSize = credentials.fontSizeMax = credentials.fontSizeMin = 2f;
 
             if (!Main.HasArgumentException) return;
@@ -164,20 +164,13 @@ namespace HoryTweaks
                 }
             }
 
-            GameObject.Find("BackgroundTexture")?.SetActive(false);
-            GameObject.Find(Left + "Main Buttons/Divider")?.SetActive(false);
-            GameObject.Find(Left + "Sizer/LOGO-AU")?.SetActive(false);
-            GameObject.Find("WindowShine")?.SetActive(false);
-            root.Find("MainUI/Tint")?.gameObject.SetActive(false);
             FriendRequestIcons.HideIcons();
             // The top bar rescales these every frame and stops at the first destroyed one, so only hide them.
             GameObject.Find(Request + "Text_TMP")?.SetActive(false);
             GameObject.Find(Request + "Background")?.SetActive(false);
-            foreach (string name in new[] { "LeftPanel", "RightPanel", "MaskedBlackScreen" })
-            {
-                var panel = GameObject.Find(name);
-                if (panel && panel.TryGetComponent<SpriteRenderer>(out var renderer)) renderer.enabled = false;
-            }
+            MenuTheme.Apply();
+            // The top bar is placed after this menu starts.
+            new LateTask(MenuTheme.Apply, 0f, "", TaskScope.Menu);
         }
 
         // Line the row up against the left edge of the Friends button at any aspect ratio.

@@ -60,7 +60,7 @@ internal static class EvilTweaksMenu
             for (int i = 0; i <= PlayerColor.Names.Length; i++)
             {
                 byte? id = i < PlayerColor.Names.Length ? (byte)i : null;
-                var color = id is { } body ? BodyColor(body) : (Color32)Palette.DisabledGrey;
+                var color = id is { } body ? Utils.BodyColor(body) : (Color32)Palette.DisabledGrey;
                 Add(colors, id is { } named ? ColorName(named) : Translator.Get("paintOff"),
                     (i % 3 - 1) * 2.6f, 2.2f - i / 3 * 0.63f, () => Pick(id), color);
             }
@@ -97,9 +97,6 @@ internal static class EvilTweaksMenu
             page.SetActive(true);
         }, Red);
     }
-
-    private static Color32 BodyColor(byte id) =>
-        id < Palette.PlayerColors.Length ? Palette.PlayerColors[id] : new Color32(29, 56, 46, 255);
 
     private static string ColorName(byte id) =>
         id < Palette.ColorNames.Length && TranslationController.InstanceExists

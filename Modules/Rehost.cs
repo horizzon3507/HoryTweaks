@@ -13,6 +13,9 @@ namespace HoryTweaks
         {
            Logger.Info($" Disconnected due to {reason}/{stringReason}, ping:{__instance.Ping})", "DisconnectManager");
 
+            // Leaving a match ends it. Choices made in a lobby stay for the room the host opens next.
+            if (reason != DisconnectReasons.NewConnection && Utils.InGame) EvilSelection.Clear();
+
             LateTask.Cancel(TaskScope.Rehost);
             if (reason != DisconnectReasons.NewConnection) HostModRegistration.Clear();
             if (reason != DisconnectReasons.NewConnection) PlayerNamePatches.Aliases.Leave();

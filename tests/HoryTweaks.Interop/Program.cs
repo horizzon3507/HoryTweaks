@@ -22,7 +22,7 @@ var bytes = File.ReadAllBytes(args[0]);
 foreach (string name in new[] { "Sheriff", "SettingsSearch", "HT Search", "searchHT", "FixDarkThemeForSearchBar", "allCommandsFull", "/allmapvote", "extendedNames", "ExtendedName" })
     if (bytes.AsSpan().IndexOf(Encoding.UTF8.GetBytes(name)) >= 0 || bytes.AsSpan().IndexOf(Encoding.Unicode.GetBytes(name)) >= 0)
         throw new InvalidDataException($"Removed feature found in {args[0]}: {name}");
-foreach (var name in new[] { "ChatHistory", "MatchSummary", "PlayerCard", "OutfitPresets", "FavoriteColor", "Changelog", "EACR", "RpcPayload", "RoleClaims", "PlayerNamePatches", "GhostLabels", "HostImpostorCount", "HostModRegistration", "HostFeatures" })
+foreach (var name in new[] { "ChatHistory", "MatchSummary", "PlayerCard", "OutfitPresets", "FavoriteColor", "Changelog", "EACR", "RpcPayload", "RoleClaims", "PlayerNamePatches", "GhostLabels", "HostImpostorCount", "HostModRegistration", "HostFeatures", "EvilSelection", "EvilTweaksMenu" })
     if (module.GetType("HoryTweaks." + name) == null) throw new InvalidDataException($"Missing {name}");
 if (!module.Resources.Any(r => r.Name == "HoryTweaks.Resources.Images.HoryTweaks-Mod.png")) throw new InvalidDataException("Missing mod stamp");
 var languages = module.Resources.OfType<EmbeddedResource>().Where(r => r.Name.StartsWith("HoryTweaks.Resources.Language.")).ToArray();
@@ -31,7 +31,7 @@ foreach (var language in languages)
 {
     using var stream = language.GetResourceStream();
     using var labels = JsonDocument.Parse(stream);
-    foreach (string key in new[] { "voteDesc", "helpDesc", "historyDesc", "summaryDesc", "playerDesc", "colorAllDesc", "nameDesc", "outfitPresets", "reviewRoleClaims", "roleClaimsNotice", "fourImpostors", "mario", "fourImpostorsOn", "marioOn", "hostFeatureGuest", "hostFeatureRecreate", "hostFeatureListing" })
+    foreach (string key in new[] { "voteDesc", "helpDesc", "historyDesc", "summaryDesc", "playerDesc", "colorAllDesc", "nameDesc", "outfitPresets", "reviewRoleClaims", "roleClaimsNotice", "fourImpostors", "marioMode", "fourImpostorsOn", "marioModeOn", "hostFeatureGuest", "hostFeatureRecreate", "hostFeatureListing", "forceSkipButton", "evilStart", "evilStartLobby", "forceSkipNoMeeting", "back" })
         if (string.IsNullOrWhiteSpace(labels.RootElement.GetProperty(key).GetString()))
             throw new InvalidDataException($"Empty {key} in {language.Name}");
 }

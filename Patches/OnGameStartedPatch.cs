@@ -25,7 +25,7 @@ internal static class HostModRegistration
     }
 
     [HarmonyPatch(typeof(HttpMatchmakerManager), nameof(HttpMatchmakerManager.CoFindHostServer)), HarmonyPrefix]
-    internal static void Hosting() => registered = Main.FourImpostors.Value || Main.Mario.Value;
+    internal static void Hosting() => registered = Main.FourImpostors.Value || EvilSelection.Any;
 
     [HarmonyPatch(typeof(HttpMatchmakerManager), nameof(HttpMatchmakerManager.CoRequestGameListFiltered)), HarmonyPrefix]
     private static void Listing() => Clear();

@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace HoryTweaks;
 
-// Host-only features from the Tweaks panel. Mario lets the host use vents with any role.
+// Host-only features from the Tweaks panels. Mario lets the host use vents with any role.
 [HarmonyPatch]
 internal static class HostFeatures
 {
@@ -10,7 +10,7 @@ internal static class HostFeatures
 
     internal static void ToggleMario()
     {
-        Toggle(Main.Mario.Value, "mario");
+        Toggle(EvilSelection.Mario, "marioMode");
         var player = PlayerControl.LocalPlayer;
         if (!Utils.IsShip || !HudManager.InstanceExists || !player) return;
         var button = HudManager.Instance.ImpostorVentButton;
@@ -38,7 +38,7 @@ internal static class HostFeatures
     private static void EnteredLobby()
     {
         if (Main.FourImpostors.Value && Notice("fourImpostors") is { } impostors) Logger.SendInGame(impostors);
-        if (Main.Mario.Value && Notice("mario") is { } mario) Logger.SendInGame(mario);
+        if (EvilSelection.Mario && Notice("marioMode") is { } mario) Logger.SendInGame(mario);
     }
 
     private static bool Mario(NetworkedPlayerInfo data)
@@ -47,7 +47,7 @@ internal static class HostFeatures
         if (!client || !client.AmHost || !data || data.IsDead) return false;
         var player = data.Object;
         // Leaving stays possible when Mario is turned off inside a vent.
-        return player && player.AmOwner && (player.inVent || Main.Mario.Value && HostModRegistration.Allows(client));
+        return player && player.AmOwner && (player.inVent || EvilSelection.Mario && HostModRegistration.Allows(client));
     }
 
     private static bool NeedsButton(NetworkedPlayerInfo data) =>

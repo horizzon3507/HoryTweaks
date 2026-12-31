@@ -125,16 +125,17 @@ public sealed class SteamCheck : BasePlugin
                     Registration("Hosting");
                     if (Constants.GetBroadcastVersion() != localVersion)
                         throw new InvalidOperationException("Registered a room without features");
-                    foreach (string feature in new[] { "FourImpostors", "Mario" })
+                    foreach (var (feature, set) in new (string, Action<bool>)[]
+                        { ("FourImpostors", on => Setting("FourImpostors").Value = on), ("Mario", Mario) })
                     {
-                        Setting(feature).Value = true;
+                        set(true);
                         Registration("Hosting");
                         if (Constants.GetBroadcastVersion() != localVersion + 25)
                             throw new InvalidOperationException($"Missing host-only registration for {feature}");
                         Registration("Clear");
                         if (Constants.GetBroadcastVersion() != localVersion)
                             throw new InvalidOperationException("Registration survived leaving");
-                        Setting(feature).Value = false;
+                        set(false);
                     }
                 }
                 finally { client.NetworkMode = NetworkModes.LocalGame; }
@@ -294,6 +295,9 @@ public sealed class SteamCheck : BasePlugin
         return File.Exists(Path.Combine(root, name + ".done"));
     }
 
+    private static System.Reflection.FieldInfo MarioField => AccessTools.Field(ModType("EvilSelection"), "Mario");
+    private static void Mario(bool on) => MarioField.SetValue(null, on);
+
     private static void Click(string name)
     {
         var button = UnityEngine.Object.FindObjectsOfType<PassiveButton>().FirstOrDefault(b => b.name == name)
@@ -323,8 +327,9 @@ public sealed class SteamCheck : BasePlugin
         {
             if (!Shot("tweaks")) return;
             Click("4 Impostors");
-            Click("Mario");
-            if (!Setting("FourImpostors").Value || !Setting("Mario").Value)
+            Click("Evil Tweaks");
+            Click("Mario Mode");
+            if (!Setting("FourImpostors").Value || !(bool)MarioField.GetValue(null))
                 throw new InvalidOperationException("Tweaks buttons did not turn the features on");
             Next("Turned on 4 Impostors and Mario through Tweaks", 0.5f);
             return;
@@ -410,7 +415,7 @@ public sealed class SteamCheck : BasePlugin
             if (!local.inVent) throw new InvalidOperationException("Crewmate host did not enter the vent");
             if (!Shot("invent")) return;
             // Turning Mario off inside a vent must not trap the host.
-            Setting("Mario").Value = false;
+            Mario(false);
             button.DoClick();
             Next("Left the vent with Mario turned off", 3);
             return;

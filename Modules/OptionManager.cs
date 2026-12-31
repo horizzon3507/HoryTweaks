@@ -21,6 +21,23 @@ internal static class OptionManager
         }, plan.Delay, "NoKcdEnabled");
     }
 
+    // Lightning Kill switched during a match. The match end restores whatever was first replaced.
+    internal static void SetInstantKills(bool on)
+    {
+        if (on)
+        {
+            originalCooldown ??= Main.NormalOptions.KillCooldown;
+            Main.NormalOptions.KillCooldown = 0.001f;
+        }
+        else if (originalCooldown is { } cooldown)
+        {
+            Main.NormalOptions.KillCooldown = cooldown;
+            originalCooldown = null;
+        }
+        else return;
+        SyncGameOptions();
+    }
+
     internal static void SetShield(float duration, bool temporary)
     {
         if (!Main.NormalOptions.roleOptions.TryGetRoleOptions<GuardianAngelRoleOptionsV12>(

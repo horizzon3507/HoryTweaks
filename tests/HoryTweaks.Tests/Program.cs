@@ -52,6 +52,13 @@ void Check(bool pass, [CallerArgumentExpression(nameof(pass))] string expression
     Check(meeting.CurrentState == MeetingHud.MeetingStates.Voted);
 }
 AnticheatTests.Run(Check);
+Check(IntroCooldown.Instant(false) == new IntroCooldown(5, 13) && IntroCooldown.Instant(true).Initial > 0);
+Check(EvilSelection.TasksPerKind * 3 <= byte.MaxValue && !EvilSelection.Any);
+EvilSelection.Paint = 18;
+Check(EvilSelection.Any);
+EvilSelection.Mario = EvilSelection.LightningKill = EvilSelection.HundredTasks = true;
+EvilSelection.Clear();
+Check(!EvilSelection.Any && EvilSelection.Paint == null);
 var lobbyMode = new LobbyMode();
 Check(lobbyMode.Cooldown(1, null, 27.5f) == 2.5f);
 var shiftRates = lobbyMode.Rates(1, (1, 50), (2, 70), (1, 20));

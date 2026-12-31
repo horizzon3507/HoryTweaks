@@ -71,8 +71,9 @@ internal class CoStartGamePatch
 
         PlayerControlSetRolePatch.Begin();
         Utils.HandlingGameEnd = false;
-        RpcSetTasksPatch.GlobalTaskIds = null;
+        RpcSetTasksPatch.Begin();
         NormalGameEndChecker.LastWinReason = "";
+        EvilTweaks.Paint();
 
     }
 }

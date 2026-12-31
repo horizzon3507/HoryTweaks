@@ -6,11 +6,11 @@ namespace HoryTweaks;
 [HarmonyPatch]
 internal static class HostFeatures
 {
-    internal static void ToggleFourImpostors() => Toggle(Main.FourImpostors.Value, "fourImpostors");
+    internal static void ToggleFourImpostors() => Announce(Main.FourImpostors.Value, "fourImpostors");
 
     internal static void ToggleMario()
     {
-        Toggle(EvilSelection.Mario, "marioMode");
+        Announce(EvilSelection.Mario, "marioMode");
         var player = PlayerControl.LocalPlayer;
         if (!Utils.IsShip || !HudManager.InstanceExists || !player) return;
         var button = HudManager.Instance.ImpostorVentButton;
@@ -18,7 +18,7 @@ internal static class HostFeatures
         else if (player.Data && player.Data.Role && !player.Data.Role.CanVent) button.Hide();
     }
 
-    private static void Toggle(bool enabled, string key)
+    internal static void Announce(bool enabled, string key)
     {
         // A toast, not a popup: popups opened over the Tweaks panel stack and can leave movement locked.
         if (enabled && Notice(key) is { } message) Logger.SendInGame(message);
@@ -37,8 +37,11 @@ internal static class HostFeatures
     [HarmonyPatch(typeof(LobbyBehaviour), nameof(LobbyBehaviour.Start)), HarmonyPostfix]
     private static void EnteredLobby()
     {
-        if (Main.FourImpostors.Value && Notice("fourImpostors") is { } impostors) Logger.SendInGame(impostors);
-        if (EvilSelection.Mario && Notice("marioMode") is { } mario) Logger.SendInGame(mario);
+        Announce(Main.FourImpostors.Value, "fourImpostors");
+        Announce(EvilSelection.Mario, "marioMode");
+        Announce(EvilSelection.LightningKill, "lightningKill");
+        Announce(EvilSelection.HundredTasks, "hundredTasks");
+        Announce(EvilSelection.Paint != null, "paintEveryone");
     }
 
     private static bool Mario(NetworkedPlayerInfo data)

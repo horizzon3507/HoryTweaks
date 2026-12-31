@@ -57,8 +57,10 @@ internal static class CoShowIntroPatch
                     SendChatPatch.DescribeMode("/sns2", HudManager.Instance.Chat);
             }, 6.6f, "SNSChatInGameExtend2");
 
-        var plan = IntroCooldown.Choose(mode, Options.PNSChatInGame.GetBool(),
-            Main.NormalOptions.KillCooldown, Options.DisablePeacePeriod.GetBool());
+        var plan = EvilSelection.LightningKill && EvilTweaks.Applies
+            ? IntroCooldown.Instant(Options.DisablePeacePeriod.GetBool())
+            : IntroCooldown.Choose(mode, Options.PNSChatInGame.GetBool(),
+                Main.NormalOptions.KillCooldown, Options.DisablePeacePeriod.GetBool());
         if (plan.HasValue) OptionManager.SetCooldown(plan.Value);
         if (mode == 3 && Options.PNSChatInGameExtend.GetBool()) SendChatPatch.DescribeMode("/pns");
     }

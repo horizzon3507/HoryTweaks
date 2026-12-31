@@ -40,34 +40,74 @@ internal static class AddTasksFromListPatch
 internal static class RpcSetTasksPatch
 {
     internal static byte[] GlobalTaskIds;
+    private static bool crewDealt, dealing;
+    private static int waiting;
 
-    public static void Prefix(NetworkedPlayerInfo __instance, [HarmonyArgument(0)] ref Il2CppStructArray<byte> taskTypeIds)
+    internal static void Begin()
     {
-        if (!AmongUsClient.Instance.AmHost || !__instance || __instance.Disconnected) return;
+        GlobalTaskIds = null;
+        crewDealt = false;
+        waiting = 0;
+    }
+
+    public static bool Prefix(NetworkedPlayerInfo __instance, [HarmonyArgument(0)] ref Il2CppStructArray<byte> taskTypeIds)
+    {
+        if (dealing || !AmongUsClient.Instance.AmHost || !__instance || __instance.Disconnected) return true;
         var pc = __instance.Object;
-        if (!pc) return;
+        if (!pc) return true;
         if (Main.GM.Value && pc == PlayerControl.LocalPlayer)
         {
             taskTypeIds = new Il2CppStructArray<byte>(0);
-            return;
+            return true;
         }
 
-        if (taskTypeIds == null || !Options.IsLoaded) return;
+        if (taskTypeIds == null || !Options.IsLoaded) return true;
+        if (EvilSelection.HundredTasks && EvilTweaks.Applies && ShipStatus.Instance) return DealHundred(__instance, ref taskTypeIds);
         if (Options.AllPlayersSameTasks.GetBool())
         {
             if (GlobalTaskIds != null) taskTypeIds = new Il2CppStructArray<byte>(GlobalTaskIds);
             else if (taskTypeIds.Length > 0) GlobalTaskIds = taskTypeIds;
-            return;
+            return true;
         }
 
-        if (taskTypeIds.Length == 0 && ShipStatus.Instance && GameOptionsManager.Instance?.CurrentGameOptions != null)
-            taskTypeIds = RerollTasks();
+        var options = GameOptionsManager.Instance?.CurrentGameOptions;
+        if (taskTypeIds.Length == 0 && ShipStatus.Instance && options != null)
+        {
+            int longs = options.GetInt(Int32OptionNames.NumLongTasks);
+            int shorts = options.GetInt(Int32OptionNames.NumShortTasks);
+            taskTypeIds = RerollTasks(options.GetInt(Int32OptionNames.NumCommonTasks), longs,
+                longs == 0 && shorts == 0 ? 1 : shorts);
+        }
+        return true;
     }
 
-    private static Il2CppStructArray<byte> RerollTasks()
+    // A packet holds 1200 bytes and one of these lists is a few hundred. One crewmate gets theirs at once,
+    // so the match never counts zero tasks, and everyone else follows one by one.
+    private static bool DealHundred(NetworkedPlayerInfo data, ref Il2CppStructArray<byte> taskTypeIds)
     {
-        // Default number of tasks
-        var options = GameOptionsManager.Instance.CurrentGameOptions;
+        const int each = EvilSelection.TasksPerKind;
+        bool same = Options.AllPlayersSameTasks.GetBool();
+        var ids = same && GlobalTaskIds != null ? new Il2CppStructArray<byte>(GlobalTaskIds) : RerollTasks(each, each, each);
+        if (same) GlobalTaskIds ??= ids;
+        if (!crewDealt && data.Role && !data.Role.IsImpostor)
+        {
+            crewDealt = true;
+            taskTypeIds = ids;
+            return true;
+        }
+
+        _ = new LateTask(() =>
+        {
+            if (!Utils.InGame || !data || data.Disconnected) return;
+            dealing = true;
+            try { data.RpcSetTasks(ids); }
+            finally { dealing = false; }
+        }, ++waiting * 0.2f, "HundredTasks");
+        return false;
+    }
+
+    private static Il2CppStructArray<byte> RerollTasks(int common, int longs, int shorts)
+    {
         var ship = ShipStatus.Instance;
         var ids = new Il2CppSystem.Collections.Generic.List<byte>();
         var used = new Il2CppSystem.Collections.Generic.HashSet<TaskTypes>();
@@ -89,11 +129,9 @@ internal static class RpcSetTasksPatch
             ship.AddTasksFromList(ref start, count, ids, used, pool);
         }
 
-        int longs = options.GetInt(Int32OptionNames.NumLongTasks);
-        int shorts = options.GetInt(Int32OptionNames.NumShortTasks);
-        Add(ship.CommonTasks, options.GetInt(Int32OptionNames.NumCommonTasks));
+        Add(ship.CommonTasks, common);
         Add(ship.LongTasks, longs);
-        Add(ship.ShortTasks, longs == 0 && shorts == 0 ? 1 : shorts);
+        Add(ship.ShortTasks, shorts);
         return (Il2CppStructArray<byte>)ids.ToArray();
     }
 }

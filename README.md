@@ -34,6 +34,8 @@
 
 | HoryTweaks | Among Us | BepInEx | Status |
 | --- | --- | --- | --- |
+| 2.5.0 | v19.1 (2026.12.1) | 6.0.0-be.785 | 🟡 Tested in local games on Steam. Not tested on official online servers |
+| 2.5.0 | v19.0 (2026.9.29) | 6.0.0-be.735 | Compiled against Steam and Android GameLibs |
 | 2.4.1 | v19.1 (2026.12.1) | 6.0.0-be.785 | ✅ Tested in game on Steam |
 | 2.4.1 | v19.0 (2026.9.29) | 6.0.0-be.785 | 🟡 Built for this version, not tested in game |
 | 2.4.1 | v18.0 (2026.8.18) or older | - | ❌ Does not work |
@@ -42,13 +44,13 @@ The main menu shows your game version in the bottom left corner. A game update c
 
 | Platform | Status |
 | --- | --- |
-| Steam | ✅ Tested with Proton on Linux. Windows uses the same files |
+| Steam | 2.5.0 tested locally with Proton on Linux. Windows uses the same files |
 | Epic Games, Microsoft Store, Xbox App on PC | 🟡 Same files as Steam, not tested |
 | itch.io | 🟡 Not tested. This version of the game is 32-bit, so the .zip does not work. Install the x86 build of [BepInEx](https://builds.bepinex.dev/projects/bepinex_be) and add HT.dll |
 | Android | 🟡 Builds from source with `dotnet build -c Android`, not tested and not in the releases |
 | iOS and consoles | ❌ Not supported |
 
-# 🎮 Features (v2.4.1):
+# 🎮 Features (v2.5.0):
 
 ## <b>♠️ Client Side settings:</b>
 - Toggle Game Master (Spectator)
@@ -75,6 +77,14 @@ The main menu shows your game version in the bottom left corner. A game update c
 - Advanced Moderator system
 - To add Admins/Moderators/VIP's, type the user's Friendcode in the designated files located in HT-DATA
 - Enable No Game End
+- In the game's Options, under **Tweaks**, turn on **4 Impostors** for a local or online Standard match with 9–15 eligible players and Game Master off. The host overrides the vanilla count during role selection only; the vanilla lobby selector still shows its saved value.
+- **Evil Tweaks**, the second page of Tweaks, is for the host. Pick any of the following, then press **Start** (or start as usual). Nothing is saved, and it all reverts when the match ends.
+  - **Mario Mode**: use vents with any role, with the vent button or `V`.
+  - **Lightning Kill**: impostors have no kill cooldown in Classic games.
+  - **100 Tasks**: 85 common, long and short tasks for everyone. The game cannot hold more than 255 per player. A Judge needs half of them before delivering a verdict.
+  - **Paint Everyone**: the whole room takes one color, Fortegreen included. The game has no meeting art or colorblind name for Fortegreen.
+  - **Force Skip**: skip the current meeting.
+- Turn 4 Impostors or an Evil Tweaks choice on before you create an online room. Only then is the room opened with [Innersloth’s +25 registration for host-only mods](https://github.com/Innersloth-LLC/AmongUsModdingInformation), and it may not appear in the public room list, so share the code. With all of them off, public rooms work as usual. Testing so far used an isolated network.
 - Custom starting countdown
 ## <b>♻️ Automation settings:</b>
 - Full Autohost and Rehost support
@@ -102,13 +112,13 @@ The main menu shows your game version in the bottom left corner. A game update c
 - Poof and Seek
 - Speedrun
 ## <b>👾 Custom Anticheat:</b>
-- Detect invalid sabotages
-- Detect malformed RPC's
-- Detect invalid venting
-- Detect invalid animations
-- Detect invalid task completions
-- Detect invalid kills
-- Detect immortality cheats
+- Check incoming chat, names, task IDs, meetings, vent IDs, scanner flags and ability requests before they reach the game. Ignore duplicate task completions.
+- Block invalid sabotage and repair updates on supported maps. Check kill requests and role-specific abilities. In local games the host also rejects incoming host-only results.
+- Detect Invalid RPCs limits free chat to five messages per two-second window per connection. Malformed messages are discarded even with alerts off.
+- Hacking Punishment still defaults to Ban for matched custom payloads. Short signatures shared by other mods only trigger a warning. Gameplay checks block invalid requests and use local warnings instead of automatic penalties.
+- Review Role Claims After Games is on by default. During normal meetings, the host checks explicit statements such as `Ana é cientista`, `Bob: Engineer` and `Lu is Phantom`. The first claim about each uniquely named living player counts. Self-claims and known impostor teammates are excluded.
+- Only the host's postgame `/summary` flags a living speaker who correctly identified at least three distinct special roles without a recognized miss. This can happen through ordinary deduction. No penalty applies. A silent role overlay on another device cannot be detected from the host.
+- Spectator labels require confirmed local death and clear on revival. The intro no longer logs the role roster.
 - Block attempted votekicks
 ## <b>❓ Other Improvements:</b>
 - Language support: English, Italian, Japanese, Russian, Simplified Chinese, Spanish
@@ -117,7 +127,7 @@ The main menu shows your game version in the bottom left corner. A game update c
 - Creatable and customizable Templates
 - Eht Dleks (Reverse Skeld) Map
 - Ability to cancel starting countdown
-- Improved main menu
+- The game's tablet main menu, shaded with your color, with GitHub, Latest and Animations buttons
 - Faster startup time
 - Keeps running at full speed while unfocused
 - Higher and more accurate Option ranges
@@ -137,7 +147,9 @@ The main menu shows your game version in the bottom left corner. A game update c
 
 - `Shift`+click a color in the customization menu, or hold it for half a second, to make it your favorite. A yellow check marks it. HT takes it when you mark it and when you join a lobby. If someone else has it, HT takes it once that player leaves or changes color. You can still pick another color by hand. `Shift`+click or hold it again to clear it.
 - The selected outfit preset always follows what you wear. Pick another preset to switch your hat, skin, visor, pet and nameplate at once. Items you no longer own are skipped, not erased.
-- `/name` changes your name in the current lobby and allows names someone else already uses. It follows the game's own name rules: up to 10 letters, numbers or spaces. Other players can only use it if you allow it in Access Levels.
+- As host, `/name` changes your name in the lobby and allows duplicates. Your own name lasts for every match until you leave the room, and never changes the saved name. It follows the game's own name rules: up to 10 letters, numbers or spaces. Other players can only use it if you allow it in Access Levels.
+- As a guest, if the host runs HT and grants you access, type `/cmd name Alex` to request a public change. Only registered +25 lobbies route `/cmd` privately to the host. On other servers the message may be visible in chat.
+- Guest `/help` and Tab show the commands available on your client.
 - `/player` and `/history` results stay on your screen. Friend codes are never sent to the chat.
 
 ### Hotkeys
@@ -174,9 +186,10 @@ The main menu shows your game version in the bottom left corner. A game update c
 | /em<br>/endmeeting                          | Instantly end an ongoing meeting                  |
 | /forceskip {true/false}                     | Force skip a meeting, optionally counting votes   |
 | /ht<br>/socials                             | Send HT socials (GitHub)                          |
-| /col<br>/color                              | Set color. Can be used to bypass color limit      | 
+| /col<br>/color<br>/colour                   | Set your color (0–17).                            |
 | /colorall {color}                           | Set everyone's color (host only)                  |
-| /name {name}                                | Change your name in this lobby. Duplicates allowed |
+| /name {name}                                | Set your lobby name.                           |
+| /cmd name {name}                            | Ask an HT host to change your public lobby name. Requires permission. |
 | /reload                                     | Back up changed language files as .bak and reset to defaults         |
 | /s<br>/start                                | Start game countdown                              |
 | /vip<br>/moderator<br>/admin                | Add a user to respective list by name             |
@@ -196,6 +209,12 @@ The main menu shows your game version in the bottom left corner. A game update c
 Run `tools/verify.sh` from a full Git checkout with the .NET 10 SDK, Python 3.10+ and BepInEx interop assemblies. Set `BEPINEX_DIR` to the Steam BepInEx directory and `ANDROID_INTEROP` to the Android interop directory if they differ from the Linux defaults. Use `HT_OFFLINE=1` when all packages are cached.
 
 The script builds both plugins without installing them. It checks presets, runs the logic tests and inspects compiled references, Harmony targets, embedded languages and removed features. Gameplay and rendering still require in-game tests.
+
+For the Linux Steam test, close Among Us and run `bash tools/test-steam.sh` after verification. It needs Proton Experimental, a working Steam prefix, BepInEx, Bubblewrap, Cage, Xwayland, grim and iproute2. The script starts two headless clients on an isolated loopback network. The host loads the local Release build. Both clients use disposable saves and a test plugin. The installed plugins stay unchanged.
+
+The test checks `/name` on the host and exercises the host's RPC handler with local Hazel readers. It enables No Game End for the two-player match and simulates spectator status for one frame on the host to verify label cleanup. Reports in `bin/steam-tests/` can contain player names and screenshots. Keep them private.
+
+Run `bash tools/test-steam.sh --guest` with HT on both clients to check guest utilities. The test inspects the protocol version offline and never connects to a public server. Run `bash tools/test-steam.sh --roles` separately to check the Tweaks switches, the actual role draw with one local host and eight test dummies, and venting as a crewmate with Mario.
 
 ### Performance checks
 

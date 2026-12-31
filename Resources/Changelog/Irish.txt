@@ -4,7 +4,8 @@ Cuireann an t-óstach bac ar theachtaireachtaí lochtacha, ar thurscar agus ar g
 Ag deireadh an chluiche taispeánann /summary cé a d’ainmnigh trí ról speisialta éagsúla i gceart agus iad beo. Ní fheiceann ach an t-óstach an fógra agus ní ghearrtar pionós.
 Ní thaispeántar lipéid lucht féachana go dtí go bhfaigheann tú bás. Coinníonn /name do leasainm sa stocaireacht nuair a athlódáiltear an phróifíl.
 Ní sheiceáiltear ceol na stocaireachta i ngach fráma a thuilleadh.
-Leathanach nua Evil Tweaks don óstach: Mario Mode, Lightning Kill, 100 Tasks (85 de gach cineál), dathaigh gach duine, léim thar vóta agus Start. Téann gach rud ar ais tar éis an chluiche.
-Cuir ar siúl iad sula gcruthaíonn tú seomra ar líne.
-Mar óstach, fanann do /name anois sna chéad chluichí eile sa seomra céanna.
-Is é táibléad an chluiche an príomh-roghchlár arís, i do dhath féin.
+Leathanach nua Evil Tweaks don óstach, i seomra: Mario Mode, Lightning Kill, 100 Tasks, roth dathanna Paint Everyone, léim thar vóta agus Start.
+Sa stocaireacht, roghnaíonn Ctrl+cliceáil iad don chéad chluiche eile. Téann gach rud ar ais ina dhiaidh.
+Tá Studio ag Animations: ainm tástála, dhá charachtar sábháilte agus taifeadadh mar GIF, APNG nó PNG.
+Tá Fortegreen agus gan dath sa chluaisín dathanna. Fanann an méid atá á chaitheamh agat tar éis an chluiche.
+Maireann do /name mar óstach ar feadh an tseomra, agus is é táibléad an chluiche an príomh-roghchlár arís, i do dhath.

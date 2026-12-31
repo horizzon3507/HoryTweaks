@@ -4,7 +4,8 @@ De host blokkeert ongeldige berichten, spam en acties zoals het gebruik van een 
 Na afloop toont /summary wie bij leven drie verschillende speciale rollen juist benoemde. Alleen de host ziet deze melding. Er volgt geen straf.
 Toeschouwerslabels verschijnen pas na je dood. /name behoudt je lobbynaam als het spel je profiel vernieuwt.
 De lobbymuziek wordt niet meer bij elk frame gecontroleerd.
-Nieuwe pagina Evil Tweaks voor de host: Mario-modus, Lightning Kill, 100 Tasks (85 van elk), iedereen verven, stemming overslaan en Start. Na de ronde wordt alles teruggezet.
-Zet ze aan voordat je een online kamer maakt.
-Als host blijft je /name nu ook in de volgende rondes in dezelfde kamer.
-Het hoofdmenu is weer de tablet van het spel, in jouw kleur.
+Nieuwe pagina Evil Tweaks voor de host, in een kamer: Mario-modus, Lightning Kill, 100 Tasks, kleurenwiel Paint Everyone, stemming overslaan en Start.
+In de lobby kiest Ctrl+klik ze voor de volgende ronde. Daarna wordt alles teruggezet.
+Animations heeft een Studio: eigen testnaam, twee bewaarde personages en opnemen als GIF, APNG of PNG.
+Fortegreen en geen kleur staan in het kleurentabblad. Wat je draagt blijft na de ronde.
+Je /name als host geldt voor de hele kamer, en het hoofdmenu is weer de tablet van het spel, in jouw kleur.

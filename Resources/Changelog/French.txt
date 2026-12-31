@@ -4,7 +4,8 @@ L’hôte bloque les messages mal formés, le spam et les actions impossibles co
 En fin de partie, /summary signale les joueurs qui ont identifié trois rôles spéciaux différents de leur vivant. Seul l’hôte voit cet avis, sans sanction.
 Les étiquettes de spectateur apparaissent après la mort. /name conserve le pseudo du salon quand le jeu recharge le profil.
 La musique du salon n’est plus vérifiée à chaque image.
-Nouvelle page Evil Tweaks pour l'hôte : Mode Mario, Lightning Kill, 100 Tasks (85 de chaque), peindre tout le monde, passer le vote et Start. Tout est rétabli après la partie.
-Activez-les avant de créer un salon en ligne.
-En tant qu'hôte, votre /name reste désormais pour les parties suivantes dans le même salon.
-Le menu principal redevient la tablette du jeu, à votre couleur.
+Nouvelle page Evil Tweaks pour l'hôte, dans un salon : Mode Mario, Lightning Kill, 100 Tasks, roue des couleurs Paint Everyone, passer le vote et Start.
+Dans le salon, Ctrl+clic les choisit pour la prochaine partie. Tout est rétabli ensuite.
+Animations a un Studio : nom de test, deux personnages enregistrés et capture en GIF, APNG ou PNG.
+Fortegreen et sans couleur arrivent dans l'onglet des couleurs. Ce que vous portez reste après la partie.
+Votre /name d'hôte dure tout le salon, et le menu principal redevient la tablette du jeu, à votre couleur.

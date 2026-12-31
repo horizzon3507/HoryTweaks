@@ -4,7 +4,8 @@ L'host blocca messaggi malformati, spam e azioni come entrare in un condotto ine
 A fine partita /summary segnala chi ha indovinato tre ruoli speciali diversi mentre era in vita. Solo l'host vede l'avviso e non ci sono penalità.
 Le etichette da spettatore appaiono dopo la morte. /name mantiene il soprannome nella lobby quando il gioco ricarica il profilo.
 La musica della lobby non viene più controllata a ogni fotogramma.
-Nuova pagina Evil Tweaks per l'host: Modalità Mario, Lightning Kill, 100 Tasks (85 per tipo), colora tutti, salta votazione e Start. Tutto torna normale dopo la partita.
-Attivale prima di creare una stanza online.
-Da host, il tuo /name ora resta nelle partite successive della stessa stanza.
-Il menu principale è di nuovo il tablet del gioco, del tuo colore.
+Nuova pagina Evil Tweaks per l'host, in una stanza: Modalità Mario, Lightning Kill, 100 Tasks, ruota dei colori Paint Everyone, salta votazione e Start.
+Nella lobby, Ctrl+clic li sceglie per la prossima partita. Poi tutto torna normale.
+Animations ha uno Studio: nome di prova, due personaggi salvati e registrazione in GIF, APNG o PNG.
+Fortegreen e senza colore arrivano nella scheda colori. Ciò che indossi resta dopo la partita.
+Il tuo /name da host dura tutta la stanza, e il menu principale è di nuovo il tablet del gioco, del tuo colore.

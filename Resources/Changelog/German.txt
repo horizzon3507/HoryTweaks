@@ -4,7 +4,8 @@ Der Host blockiert fehlerhafte Nachrichten, Spam und ungültige Aktionen wie die
 Nach dem Spiel zeigt /summary dem Host, wer zu Lebzeiten drei verschiedene Spezialrollen richtig benannt hat. Dieser private Hinweis führt zu keiner Strafe.
 Zuschauerinfos erscheinen erst nach dem Tod. /name behält deinen Lobbynamen beim Neuladen des Profils bei.
 Die Lobbymusik wird nicht mehr bei jedem Bild geprüft.
-Neue Seite Evil Tweaks für den Host: Mario-Modus, Lightning Kill, 100 Tasks (je 85), alle färben, Abstimmung überspringen und Start. Nach der Runde wird alles zurückgesetzt.
-Aktiviere sie, bevor du einen Online-Raum erstellst.
-Als Host bleibt dein /name jetzt auch in den nächsten Runden im selben Raum.
-Das Hauptmenü ist wieder das Tablet des Spiels, in deiner Farbe.
+Neue Seite Evil Tweaks für den Host, im Raum: Mario-Modus, Lightning Kill, 100 Tasks, Farbrad Paint Everyone, Abstimmung überspringen und Start.
+In der Lobby wählt Strg+Klick sie für die nächste Runde. Danach wird alles zurückgesetzt.
+Animations hat ein Studio: eigener Testname, zwei gespeicherte Figuren und Aufnahme als GIF, APNG oder PNG.
+Fortegreen und ohne Farbe stehen im Farbreiter. Was du trägst, bleibt nach der Runde.
+Dein /name als Host gilt für den ganzen Raum, und das Hauptmenü ist wieder das Tablet des Spiels, in deiner Farbe.

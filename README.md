@@ -62,6 +62,7 @@ The main menu shows your game version in the bottom left corner. A game update c
 - Unlock Everything for cosmetics, cosmicubes, and bundles locally (does not add them to your account)
 - Favorite color: `Shift`+click or hold a color, and HT takes it in every lobby as soon as it is free
 - Six outfit presets in the color tab
+- Fortegreen and No color in the color tab, for rooms you host. The game leaves both unpainted, so they look the same
 - Toggle Lobby Music
 - Toggle Info When Dead
 - Command Helper with Tab autocomplete
@@ -77,13 +78,14 @@ The main menu shows your game version in the bottom left corner. A game update c
 - Advanced Moderator system
 - To add Admins/Moderators/VIP's, type the user's Friendcode in the designated files located in HT-DATA
 - Enable No Game End
-- **Evil Tweaks**, the second page of Tweaks, is for the host. Pick any of the following, then press **Start** (or start as usual). Nothing is saved, and it all reverts when the match ends.
-  - **Mario Mode**: use vents with any role, with the vent button or `V`.
-  - **Lightning Kill**: impostors have no kill cooldown in Classic games.
+- **Evil Tweaks**, the second page of Tweaks, appears only while you host a room. Nothing is saved and every lobby starts with everything off.
+  - In the lobby, **Ctrl+click** chooses an option for the next match. A plain click only undoes it. Then press **Start** or start as usual.
+  - **Mario Mode**: use vents with any role, with the vent button or `V`. Can be switched during a match.
+  - **Lightning Kill**: impostors have no kill cooldown in Classic games. Can be switched during a match.
   - **100 Tasks**: 85 common, long and short tasks for everyone. The game cannot hold more than 255 per player. A Judge needs half of them before delivering a verdict.
-  - **Paint Everyone**: the whole room takes one color, Fortegreen included. The game has no meeting art or colorblind name for Fortegreen.
-  - **Force Skip**: skip the current meeting.
-- Turn an Evil Tweaks choice on before you create an online room. Only then is the room opened with [Innersloth’s +25 registration for host-only mods](https://github.com/Innersloth-LLC/AmongUsModdingInformation), and it may not appear in the public room list, so share the code. With all of them off, public rooms work as usual. Testing so far used an isolated network.
+  - **Paint Everyone**: pick from a color wheel, with two or more players.
+  - **Force Skip**: skip the current meeting. Only shown during a match.
+- Every online room HT creates is opened with [Innersloth’s +25 registration for host-only mods](https://github.com/Innersloth-LLC/AmongUsModdingInformation), so the host's tools work in it. It may not appear in the public room list, so share the code. Testing so far used an isolated network.
 - Custom starting countdown
 ## <b>♻️ Automation settings:</b>
 - Full Autohost and Rehost support
@@ -131,7 +133,7 @@ The main menu shows your game version in the bottom left corner. A game update c
 - Keeps running at full speed while unfocused
 - Higher and more accurate Option ranges
 - Always visible lobby timer
-- Animations button in the top bar opens the game's animation test scene
+- Animations button in the top bar opens the game's animation test scene, with a **Studio** tab: a test-only name, two saved characters and recording to GIF, APNG, PNG sequence, sprite sheet or PNG in `HT-DATA/Animations`
 - This version's changelog in the game's News screen, in the language of the game or of the mod
 - Faster chat cooldown (2.2s)
 - 120 character chat limit, copy pasting
@@ -145,7 +147,7 @@ The main menu shows your game version in the bottom left corner. A game update c
 ### Names, colors and outfits
 
 - `Shift`+click a color in the customization menu, or hold it for half a second, to make it your favorite. A yellow check marks it. HT takes it when you mark it and when you join a lobby. If someone else has it, HT takes it once that player leaves or changes color. You can still pick another color by hand. `Shift`+click or hold it again to clear it.
-- The selected outfit preset always follows what you wear. Pick another preset to switch your hat, skin, visor, pet and nameplate at once. Items you no longer own are skipped, not erased.
+- The selected outfit preset always follows what you wear. Pick another preset to switch your hat, skin, visor, pet and nameplate at once. Items you wear stay on, even after the game reloads your inventory and even without Unlock Everything.
 - As host, `/name` changes your name in the lobby and allows duplicates. Your own name lasts for every match until you leave the room, and never changes the saved name. It follows the game's own name rules: up to 10 letters, numbers or spaces. Other players can only use it if you allow it in Access Levels.
 - As a guest, if the host runs HT and grants you access, type `/cmd name Alex` to request a public change. Only registered +25 lobbies route `/cmd` privately to the host. On other servers the message may be visible in chat.
 - Guest `/help` and Tab show the commands available on your client.

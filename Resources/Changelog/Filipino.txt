@@ -4,7 +4,8 @@ Hinaharang ng host ang mga sirang mensahe, spam at maling aksyon tulad ng paggam
 Pagkatapos ng laro, makikita ng host sa /summary kung sino ang tumukoy nang tama sa tatlong magkaibang espesyal na papel habang buhay pa. Walang parusa para rito.
 Lalabas lang ang mga label ng manonood pagkamatay mo. Pinapanatili ng /name ang palayaw mo sa lobby kapag ni-reload ang profile.
 Hindi na sinusuri ang musika ng lobby sa bawat frame.
-Bagong pahina na Evil Tweaks para sa host: Mario Mode, Lightning Kill, 100 Tasks (tig-85), kulayan ang lahat, laktawan ang botohan at Start. Bumabalik ang lahat pagkatapos ng laro.
-I-on ang mga ito bago gumawa ng online na room.
-Bilang host, mananatili na ang /name mo sa mga susunod na laro sa parehong room.
-Ang main menu ay tablet ulit ng laro, sa kulay mo.
+Bagong pahina na Evil Tweaks para sa host, sa loob ng room: Mario Mode, Lightning Kill, 100 Tasks, gulong ng kulay na Paint Everyone, laktawan ang boto at Start.
+Sa lobby, Ctrl+click para piliin sa susunod na laro. Bumabalik ang lahat pagkatapos.
+May Studio na ang Animations: pangalang pang-test, dalawang naka-save na karakter at pag-record sa GIF, APNG o PNG.
+Nasa tab ng kulay ang Fortegreen at walang kulay. Nananatili ang suot mo pagkatapos ng laro.
+Ang /name mo bilang host ay tumatagal sa buong room, at tablet ulit ng laro ang main menu, sa kulay mo.

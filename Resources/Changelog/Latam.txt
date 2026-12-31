@@ -4,7 +4,8 @@ El anfitrión bloquea mensajes dañados, spam y acciones como usar una ventilaci
 Al final de la partida, /summary señala a quienes acertaron tres roles especiales diferentes en vida. Solo el anfitrión ve el aviso. No hay sanciones.
 Las etiquetas de espectador aparecen después de morir. /name mantiene tu apodo en la sala al actualizar el perfil.
 Ya no se revisa la música de la sala en cada cuadro.
-Nueva página Evil Tweaks para el anfitrión: Modo Mario, Lightning Kill, 100 Tasks (85 de cada una), pintar a todos, saltar votación y Start. Todo vuelve a la normalidad después de la partida.
-Actívalo antes de crear una sala en línea.
-Como anfitrión, tu /name ahora se mantiene en las siguientes partidas de la misma sala.
-El menú principal vuelve a ser la tableta del juego, con tu color.
+Nueva página Evil Tweaks para el anfitrión, dentro de la sala: Modo Mario, Lightning Kill, 100 Tasks, rueda de colores Paint Everyone, saltar votación y Start.
+En la sala, Ctrl+clic los elige para la próxima partida. Después todo vuelve a la normalidad.
+Animations tiene un Studio: nombre de prueba, dos personajes guardados y grabación en GIF, APNG o PNG.
+Fortegreen y sin color llegan a la pestaña de colores. Lo que usas se queda después de la partida.
+Tu /name de anfitrión dura toda la sala, y el menú principal vuelve a ser la tableta del juego, con tu color.

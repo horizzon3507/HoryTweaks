@@ -6,6 +6,52 @@ using UnityEngine;
 
 namespace HoryTweaks;
 
+// Innersloth's host-only registration must be present during the handshake, before AmHost is known.
+// https://github.com/Innersloth-LLC/AmongUsModdingInformation#host-only-mod-registration-25-modded-flag
+// The version also filters the public room list, so only a room opened with a feature that needs it registers.
+[HarmonyPatch]
+internal static class HostModRegistration
+{
+    private static bool registered;
+
+    internal static bool Allows(InnerNetClient client) => client.NetworkMode != NetworkModes.OnlineGame || registered;
+
+    internal static void Clear() => registered = false;
+
+    [HarmonyPatch(typeof(Constants), nameof(Constants.GetBroadcastVersion)), HarmonyPostfix, HarmonyPriority(Priority.Last)]
+    internal static void Version(ref int __result)
+    {
+        if (registered && __result > 0 && __result % 50 < 25) __result += 25;
+    }
+
+    [HarmonyPatch(typeof(HttpMatchmakerManager), nameof(HttpMatchmakerManager.CoFindHostServer)), HarmonyPrefix]
+    internal static void Hosting() => registered = Main.FourImpostors.Value || Main.Mario.Value;
+
+    [HarmonyPatch(typeof(HttpMatchmakerManager), nameof(HttpMatchmakerManager.CoRequestGameListFiltered)), HarmonyPrefix]
+    private static void Listing() => Clear();
+
+    [HarmonyPatch(typeof(HttpMatchmakerManager), nameof(HttpMatchmakerManager.CoFindGameCode)), HarmonyPrefix]
+    private static void FindingCode() => Clear();
+
+    [HarmonyPatch(typeof(HttpMatchmakerManager), nameof(HttpMatchmakerManager.CoFindGameInfo)), HarmonyPrefix]
+    private static void FindingRoom() => Clear();
+}
+
+// Keep the vanilla lobby settings and saved profile valid. RoleManager passes
+// the number of eligible players here immediately before assigning teams.
+[HarmonyPatch(typeof(IGameOptionsExtensions), nameof(IGameOptionsExtensions.GetAdjustedNumImpostors))]
+internal static class HostImpostorCount
+{
+    internal static void Postfix(IGameOptions __0, int __1, ref int __result)
+    {
+        var client = AmongUsClient.Instance;
+        if (!client || !client.AmHost || client.NetworkMode is not (NetworkModes.LocalGame or NetworkModes.OnlineGame) ||
+            !HostModRegistration.Allows(client) || __0 == null || __0.GameMode != GameModes.Normal || Main.GM.Value ||
+            Options.Gamemode.GetValue() != 0 || !Main.FourImpostors.Value) return;
+        if (__1 is >= 9 and <= 15) __result = 4;
+    }
+}
+
 [HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.CoStartGame))]
 internal class CoStartGamePatch
 {

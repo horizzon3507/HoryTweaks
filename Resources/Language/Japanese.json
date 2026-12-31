@@ -63,6 +63,13 @@
   "startCountdown": "デフォルトのカウントダウン",
   "colorCommandLevel": "カラーコマンドの使用権限",
   "allowFortegreen": "フォルテグリーン色を許可",
+  "fourImpostors": "インポスター4人",
+  "mario": "Mario",
+  "fourImpostorsOn": "インポスター4人: ホストの間、9人以上の通常ゲームで有効です。",
+  "marioOn": "Mario: ホストの間、どの役職でもベントを使えます。",
+  "hostFeatureGuest": "{0} はホストのときだけ有効です。この部屋では何も起こりません。",
+  "hostFeatureRecreate": "{0}: 使うには部屋を作り直してください。この部屋はオフの状態で作られました。",
+  "hostFeatureListing": "この部屋は改造部屋として登録され、公開リストに表示されない場合があります。コードを共有してください。",
   "noGameEnd": "ゲーム終了なし",
 
   "tabGroupAccess": "アクセス権限",

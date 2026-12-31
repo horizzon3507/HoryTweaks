@@ -14,6 +14,8 @@ namespace HoryTweaks
                 ClientOptionItem.Build(__instance,
                 [
                     new("gameMaster", Main.GM, WarnGameMaster),
+                    new("fourImpostors", Main.FourImpostors, HostFeatures.ToggleFourImpostors),
+                    new("mario", Main.Mario, HostFeatures.ToggleMario),
                     new("showFPS", Main.ShowFps),
                     new("disableInfoWhenDead", Main.DisableInfoWhenDead, MeetingHudStartPatch.RefreshVisibility),
                     new("autoStart", Main.AutoStart, GameStartManagerUpdatePatch.ToggleAutoStart),

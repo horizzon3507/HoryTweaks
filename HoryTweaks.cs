@@ -39,6 +39,8 @@ public partial class Main : BasePlugin
     public static ConfigEntry<bool> DisableCompatibilityWarning { get; private set; }
     public static ConfigEntry<bool> DisableChatModifier { get; private set; }
     public static ConfigEntry<bool> DisableLobbyInfo { get; private set; }
+    public static ConfigEntry<bool> FourImpostors { get; private set; }
+    public static ConfigEntry<bool> Mario { get; private set; }
     internal const int OutfitSlots = 6;
     public static ConfigEntry<int> FavoriteColor { get; private set; }
     public static ConfigEntry<int> OutfitSlot { get; private set; }
@@ -107,6 +109,8 @@ public partial class Main : BasePlugin
         DisableCompatibilityWarning = Config.Bind("Client Options", "Disable Compatibility Warning", false);
         DisableChatModifier = Config.Bind("Client Options", "Disable Chat Modifications", false);
         DisableLobbyInfo = Config.Bind("Client Options", "Disable Lobby Info", false);
+        FourImpostors = Config.Bind("Client Options", "Four Impostors", false);
+        Mario = Config.Bind("Client Options", "Mario", false);
         FavoriteColor = Config.Bind("Profile", "Favorite Color", -1);
         OutfitSlot = Config.Bind("Profile", "Outfit Preset", 0);
         for (int i = 0; i < Outfits.Length; i++)

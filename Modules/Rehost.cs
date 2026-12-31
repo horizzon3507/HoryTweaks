@@ -14,6 +14,7 @@ namespace HoryTweaks
            Logger.Info($" Disconnected due to {reason}/{stringReason}, ping:{__instance.Ping})", "DisconnectManager");
 
             LateTask.Cancel(TaskScope.Rehost);
+            if (reason != DisconnectReasons.NewConnection) HostModRegistration.Clear();
             if (reason != DisconnectReasons.NewConnection) Rehosting = false;
             if (EOSManager.Instance && (!EOSManager.Instance.loginFlowFinished || EOSManager.Instance.authExpiredCallbackTriggered))
             {

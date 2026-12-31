@@ -54,8 +54,8 @@ internal static class CommandHelper
         if (!Input.GetKeyDown(KeyCode.Tab) || Main.DisableCommandHelper.Value || !IsChatTextArea(box)
             || !AmongUsClient.Instance) return;
         var input = box.text;
-        var command = ChatCommand.Match(input, out var argument);
-        if (command == null || !command.Local && !AmongUsClient.Instance.AmHost) return;
+        var command = ChatCommand.Match(input, out var argument, !AmongUsClient.Instance.AmHost);
+        if (command == null) return;
         string completion = input.Length <= command.Name.Length ? command.Completion : CompleteArgument(command, argument);
         if (completion != null && completion != input) box.SetText(completion);
     }
@@ -69,9 +69,9 @@ internal static class CommandHelper
     public static void Postfix(TextBoxTMP __instance)
     {
         var input = __instance.text;
-        var command = ChatCommand.Match(input, out var argument);
-        if (command == null || Main.DisableCommandHelper.Value || !AmongUsClient.Instance ||
-            !command.Local && !AmongUsClient.Instance.AmHost || !IsChatTextArea(__instance))
+        var client = AmongUsClient.Instance;
+        var command = ChatCommand.Match(input, out var argument, !client || !client.AmHost);
+        if (command == null || Main.DisableCommandHelper.Value || !client || !IsChatTextArea(__instance))
         {
             if (helper && owner == __instance) helper.enabled = false;
             return;

@@ -66,11 +66,10 @@ internal static class ChatHistory
         else
         {
             if (!ChatCommand.TryPage(text, out string command, out int page)) return false;
-            if (command == "/help" && !AmongUsClient.Instance.AmHost) return false;
             output = command switch
             {
                 "/history" => LocalPages.Render(command, Lines, page, 6, true, ChatLine.Append),
-                "/help" => LocalPages.Help(page),
+                "/help" => LocalPages.Help(page, !AmongUsClient.Instance.AmHost),
                 _ => MatchSummary.Page(page)
             };
         }

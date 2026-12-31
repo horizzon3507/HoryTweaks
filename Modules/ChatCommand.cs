@@ -8,14 +8,16 @@ internal sealed record ChatCommand(string Name, string DescriptionKey, string Ar
     internal string Completion { get; } = Argument == null ? Name : Name + " ";
 
     internal static IReadOnlyList<ChatCommand> Help { get; private set; }
+    internal static IReadOnlyList<ChatCommand> GuestHelp { get; private set; }
     private static ChatCommand[] parameterized;
+    private static Dictionary<string, ChatCommand> guestPrefixes;
     private static readonly Dictionary<string, ChatCommand> Prefixes = BuildIndex();
 
     private static Dictionary<string, ChatCommand> BuildIndex()
     {
         ChatCommand[] commands =
         [
-            new("/help", "helpDesc"),
+            new("/help", "helpDesc", Local: true),
             new("/sns", "snsDesc"),
             new("/shiftandseek", "snsDesc"),
             new("/sns2", "snsTwoDesc"),
@@ -40,13 +42,13 @@ internal sealed record ChatCommand(string Name, string DescriptionKey, string Ar
             new("/ckick", "ckickDesc", "color"),
             new("/ban", "banDesc", "name"),
             new("/cban", "cbanDesc", "color"),
-            new("/dump", "dumpDesc"),
+            new("/dump", "dumpDesc", Local: true),
             new("/col", "colDesc", "color"),
             new("/color", "colDesc", "color"),
             new("/colour", "colDesc", "color"),
             new("/colorall", "colorAllDesc", "color"),
             new("/name", "nameDesc", "name"),
-            new("/reload", "reloadDesc"),
+            new("/reload", "reloadDesc", Local: true),
             new("/vip", "vipDesc", "name"),
             new("/moderator", "moderatorDesc", "name"),
             new("/admin", "adminDesc", "name"),
@@ -72,8 +74,15 @@ internal sealed record ChatCommand(string Name, string DescriptionKey, string Ar
         ];
         parameterized = commands.Where(c => c.Argument != null).ToArray();
         Help = commands.GroupBy(c => c.Name == "/roles" ? "rDesc" : c.DescriptionKey)
-            .Select(group => new ChatCommand(string.Join(", ", group.Select(c => c.Name)), group.Key, group.First().Argument))
+            .Select(group => new ChatCommand(string.Join(", ", group.Select(c => c.Name)), group.Key, group.First().Argument, group.First().Local))
             .ToArray();
+        GuestHelp = Help.Where(c => c.Local).ToArray();
+        guestPrefixes = Index(commands.Where(c => c.Local).ToArray());
+        return Index(commands);
+    }
+
+    private static Dictionary<string, ChatCommand> Index(ChatCommand[] commands)
+    {
         var index = new Dictionary<string, ChatCommand>(StringComparer.OrdinalIgnoreCase);
         foreach (var command in commands) index.Add(command.Name, command);
         foreach (var command in commands)
@@ -120,10 +129,11 @@ internal sealed record ChatCommand(string Name, string DescriptionKey, string Ar
         argument = default;
         if (string.IsNullOrEmpty(input) || input[0] != '/') return null;
         int space = input.IndexOf(' ');
-        if (space < 0) return Prefixes.GetValueOrDefault(input);
+        if (space < 0) return (guest ? guestPrefixes : Prefixes).GetValueOrDefault(input);
         var verb = input.AsSpan(0, space);
         foreach (var command in parameterized)
         {
+            if (guest && !command.Local) continue;
             if (!verb.Equals(command.Name, StringComparison.OrdinalIgnoreCase)) continue;
             var value = input.AsSpan(space + 1);
             if (value.IndexOfAny('\r', '\n') >= 0) return null;

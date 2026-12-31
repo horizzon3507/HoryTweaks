@@ -43,10 +43,10 @@ internal static class LocalPages
     private static StringBuilder Header(string title, int page, int pages, int rows) =>
         new StringBuilder(32 + 64 * Math.Min(rows, 8)).Append($"<b>{title}</b>   {page}/{pages}");
 
-    internal static string Help(int requested)
+    internal static string Help(int requested, bool guest = false)
     {
         const int size = 5;
-        var commands = ChatCommand.Help;
+        var commands = guest ? ChatCommand.GuestHelp : ChatCommand.Help;
         int pages = (commands.Count + size - 1) / size;
         int page = Math.Clamp(requested, 1, pages);
         var result = Header("/help", page, pages, size);

@@ -188,7 +188,7 @@ try
         Check(localized.Selections[1] == Translator.Get("ban"));
         Check(!Translator.Get("disableChatModifier").StartsWith("<MISSING"));
         int pages = (ChatCommand.Help.Count + 4) / 5;
-        var help = Enumerable.Range(1, pages).Select(LocalPages.Help).ToArray();
+        var help = Enumerable.Range(1, pages).Select(page => LocalPages.Help(page)).ToArray();
         Check(help[0] == LocalPages.Help(0) && help[^1] == LocalPages.Help(int.MaxValue));
         Check(help.All(p => !p.Contains("<MISSING:") && p.Split('\n').Length <= 7));
         Check(help[^1].Contains($"/help</b>   {pages}/{pages}") && !help[^1].Contains("→"));
@@ -599,6 +599,16 @@ Check(ChatCommand.Match("/color", out _)?.Name == "/color" && ChatCommand.Match(
 Check(ChatCommand.Match("/pl", out _)?.Completion == "/player " && ChatCommand.Match("/n", out _)?.Completion == "/name ");
 Check(ChatCommand.Match("/player ho", out var card)?.Local == true && card.SequenceEqual("ho"));
 Check(ChatCommand.Match("/colorall r", out _)?.Argument == "color" && ChatCommand.Match("/kick a", out _)?.Local == false);
+foreach (string input in new[] { "/help", "/PLAYER me", "/summary", "/history", "/dump", "/reload" })
+    Check(ChatCommand.Match(input, out _, guest: true)?.Local == true, input);
+foreach (string input in new[] { "/kick a", "/colorall red", "/col red", "/colour blue", "/color 2", "/name Alex", "/start", "/admin", "/ban", "/eg", "/cmd name Alex" })
+    Check(ChatCommand.Match(input, out _, guest: true) == null, input);
+Check(ChatCommand.Match("/s", out _, guest: true)?.Name == "/summary");
+Check(ChatCommand.Match("/r", out _, guest: true)?.Name == "/reload");
+Check(ChatCommand.GuestHelp.All(c => c.Local) && !ChatCommand.GuestHelp.Any(c => c.DescriptionKey is "nameDesc" or "colDesc"));
+Check(ChatCommand.RequestedName("/cmd name Ana Maria") == "Ana Maria");
+Check(ChatCommand.RequestedName("/CMD NAME João") == "João" && ChatCommand.RequestedName("/name Alex") == "Alex");
+Check(ChatCommand.RequestedName("/cmd names a") == null && ChatCommand.RequestedName("/cmd admin Alex") == null);
 
 {
     var outfit = new Outfit("hat_a", "skin_b", "visor_c", "pet_d", "plate_e");

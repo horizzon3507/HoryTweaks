@@ -233,25 +233,30 @@ internal static class SendChatPatch
         string typed = __instance.freeChatField.textArea.text ?? "";
         string msgtext = typed.Trim();
         if (ChatHistory.Handle(__instance, typed, msgtext)) return false;
-        if (!AmongUsClient.Instance.AmHost) return true;
-        if (msgtext.Length > 0 && msgtext[0] == '/')
+        bool host = AmongUsClient.Instance.AmHost;
+        if (msgtext.StartsWith('/'))
         {
-            if (!Command(__instance, msgtext, msgtext.ToLowerInvariant())) return false;
+            string text = msgtext.ToLowerInvariant();
+            if (text == "/reload")
+            {
+                string key = Translator.Reload() ? "translationReloaded" : "translationResetFailed";
+                __instance.AddChat(PlayerControl.LocalPlayer, Translator.Get(key));
+            }
+            else if (text == "/dump") Utils.DumpLog();
+            else if (host) return Command(__instance, msgtext, text);
+            else return true;
+            ClearInput(__instance);
+            return false;
         }
-        else if (__instance.timeSinceLastMessage < 3f || ChatDelivery.Busy) return false;
+        if (!host) return true;
+        if (__instance.timeSinceLastMessage < 3f || ChatDelivery.Busy) return false;
         Logger.Info($" {PlayerControl.LocalPlayer.Data.PlayerName}: {msgtext}", "SendChat");
         return true;
     }
 
     private static bool Command(ChatController chat, string typed, string text)
     {
-        if (text == "/reload")
-        {
-            string key = Translator.Reload() ? "translationReloaded" : "translationResetFailed";
-            chat.AddChat(PlayerControl.LocalPlayer, Translator.Get(key));
-        }
-        else if (text == "/dump") Utils.DumpLog();
-        else if (text == "/forceskip" || text.StartsWith("/forceskip ", StringComparison.Ordinal))
+        if (text == "/forceskip" || text.StartsWith("/forceskip ", StringComparison.Ordinal))
         {
             if (Utils.IsMeeting)
             {

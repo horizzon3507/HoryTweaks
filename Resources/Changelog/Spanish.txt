@@ -4,7 +4,6 @@ El anfitrión bloquea mensajes incorrectos, spam y acciones como entrar en un co
 Al terminar, /summary indica quién acertó tres roles especiales distintos en vida. Solo el anfitrión ve el aviso y no se aplica ninguna sanción.
 Las etiquetas de espectador aparecen después de morir. /name conserva tu apodo en la sala al recargar el perfil.
 Ya no se comprueba la música de la sala en cada fotograma.
-En el menú Tweaks, el anfitrión puede activar 4 impostores (modo clásico, 9 o más jugadores).
 Nueva página Evil Tweaks para el anfitrión: Modo Mario, Lightning Kill, 100 Tasks (85 de cada), pintar a todos, saltar votación y Start. Todo vuelve a la normalidad tras la partida.
 Actívalo antes de crear una sala en línea.
 Como anfitrión, tu /name ahora se mantiene en las siguientes partidas de la misma sala.

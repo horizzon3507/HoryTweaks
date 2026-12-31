@@ -39,7 +39,6 @@ public sealed class SteamCheck : BasePlugin
         harmony.PatchAll(typeof(Splash));
         draft = Host && Environment.GetEnvironmentVariable("HT_STEAM_ROLES") == "1";
         guestTools = Environment.GetEnvironmentVariable("HT_STEAM_GUEST") == "1";
-        if (draft) harmony.PatchAll(typeof(DraftCount));
         AddComponent<SteamCheckDriver>();
         Record("Test hooks ready");
     }
@@ -125,18 +124,14 @@ public sealed class SteamCheck : BasePlugin
                     Registration("Hosting");
                     if (Constants.GetBroadcastVersion() != localVersion)
                         throw new InvalidOperationException("Registered a room without features");
-                    foreach (var (feature, set) in new (string, Action<bool>)[]
-                        { ("FourImpostors", on => Setting("FourImpostors").Value = on), ("Mario", Mario) })
-                    {
-                        set(true);
-                        Registration("Hosting");
-                        if (Constants.GetBroadcastVersion() != localVersion + 25)
-                            throw new InvalidOperationException($"Missing host-only registration for {feature}");
-                        Registration("Clear");
-                        if (Constants.GetBroadcastVersion() != localVersion)
-                            throw new InvalidOperationException("Registration survived leaving");
-                        set(false);
-                    }
+                    Mario(true);
+                    Registration("Hosting");
+                    if (Constants.GetBroadcastVersion() != localVersion + 25)
+                        throw new InvalidOperationException("Missing host-only registration for Mario");
+                    Registration("Clear");
+                    if (Constants.GetBroadcastVersion() != localVersion)
+                        throw new InvalidOperationException("Registration survived leaving");
+                    Mario(false);
                 }
                 finally { client.NetworkMode = NetworkModes.LocalGame; }
                 Record("PASS vanilla version by default, +25 only when hosting with a feature");
@@ -203,8 +198,7 @@ public sealed class SteamCheck : BasePlugin
                 {
                     if (local.Data.PlayerName != profile)
                         throw new InvalidOperationException("Guest profile changed");
-                    CheckImpostorLimit();
-                    Record("PASS guest utilities");
+                        Record("PASS guest utilities");
                 }
                 else if (local.Data.PlayerName != "Permitted")
                     throw new InvalidOperationException("Approved public name did not reach the guest");
@@ -275,15 +269,6 @@ public sealed class SteamCheck : BasePlugin
             throw new InvalidOperationException("Guest input left uncleared");
     }
 
-    // The vanilla role picker already includes GameData dummies.
-    [HarmonyPatch(typeof(IGameOptionsExtensions), nameof(IGameOptionsExtensions.GetAdjustedNumImpostors))]
-    private static class DraftCount
-    {
-        [HarmonyPriority(Priority.Last)]
-        private static void Postfix(int playerCount, int __result) =>
-            Record($"Role count: {playerCount} candidates, {__result} impostors");
-    }
-
     private static bool Shot(string name)
     {
         string root = BepInEx.Paths.BepInExRootPath;
@@ -326,12 +311,11 @@ public sealed class SteamCheck : BasePlugin
         if (step == 6)
         {
             if (!Shot("tweaks")) return;
-            Click("4 Impostors");
             Click("Evil Tweaks");
             Click("Mario Mode");
-            if (!Setting("FourImpostors").Value || !(bool)MarioField.GetValue(null))
-                throw new InvalidOperationException("Tweaks buttons did not turn the features on");
-            Next("Turned on 4 Impostors and Mario through Tweaks", 0.5f);
+            if (!(bool)MarioField.GetValue(null))
+                throw new InvalidOperationException("The Mario Mode button did not turn it on");
+            Next("Turned on Mario through Evil Tweaks", 0.5f);
             return;
         }
         if (step == 7)
@@ -361,22 +345,13 @@ public sealed class SteamCheck : BasePlugin
         if (step == 8)
         {
             GameStartManager.Instance.ReallyBegin(false);
-            Next("Started nine-player draft", 5);
+            Next("Started a nine-player match", 5);
             return;
         }
         if (client.GameState != InnerNetClient.GameStates.Started ||
             AccessTools.Field(ModType("OnGameStartPatch"), "PastStartScreen").GetValue(null) is not true) return;
         if (step == 9)
         {
-            int impostors = 0, crew = 0;
-            foreach (var player in PlayerControl.AllPlayerControls)
-            {
-                if (!player || !player.Data || !player.Data.Role || player.Data.Disconnected || player.Data.IsDead) continue;
-                if (player.Data.Role.IsImpostor) impostors++;
-                else crew++;
-            }
-            if (impostors != 4 || crew != 5)
-                throw new InvalidOperationException($"Unexpected draft: {impostors} impostors, {crew} crew");
             var drawn = local.Data.Role;
             bool natural = !drawn.IsImpostor && !drawn.CanVent;
             Record($"Host drew {local.Data.RoleType}, vent button visible={hud.ImpostorVentButton.isActiveAndEnabled}");
@@ -388,7 +363,7 @@ public sealed class SteamCheck : BasePlugin
             ControllerManager.Instance.CloseOverlayMenu("InfoTextBox");
             RoleManager.Instance.SetRole(local, RoleTypes.Crewmate);
             hud.SetHudActive(local, local.Data.Role, true);
-            Next("PASS draft with 4 impostors and 5 crewmates after intro", 3);
+            Next("PASS match started after intro", 3);
             return;
         }
         var vent = ShipStatus.Instance.AllVents[0];
@@ -440,7 +415,6 @@ public sealed class SteamCheck : BasePlugin
         if (step == 7)
         {
             if (!File.Exists(Path.Combine(BepInEx.Paths.BepInExRootPath, "start.ready"))) return;
-            CheckImpostorLimit();
             // The normal win condition fires immediately with only two players.
             SetToggle("NoGameEnd", true);
             Next("Enabled No Game End in disposable host configuration", 1);
@@ -483,40 +457,6 @@ public sealed class SteamCheck : BasePlugin
     {
         var option = ModType("Options").GetField(name)!.GetValue(null)!;
         AccessTools.Method(option.GetType(), "SetValue", [typeof(int)]).Invoke(option, [value]);
-    }
-
-    private static void CheckImpostorLimit()
-    {
-        var options = GameOptionsManager.Instance.CurrentGameOptions;
-        int Count(int players) => IGameOptionsExtensions.GetAdjustedNumImpostors(options, players);
-        int[] standard = Enumerable.Range(2, 14).Select(Count).ToArray();
-        if (standard.Any(n => n > 3)) throw new InvalidOperationException("Fourth impostor enabled by default");
-        var setting = Setting("FourImpostors");
-        setting.Value = true;
-        var client = AmongUsClient.Instance;
-        try
-        {
-            // Compare synchronous selection logic under each mode, in the isolated network namespace.
-            foreach (var mode in new[] { NetworkModes.LocalGame, NetworkModes.OnlineGame, NetworkModes.FreePlay })
-            {
-                client.NetworkMode = mode;
-                for (int n = 2; n <= 15; n++)
-                {
-                    int result = Count(n);
-                    bool four = Host && n >= 9 && mode == NetworkModes.LocalGame;
-                    if (result != (four ? 4 : standard[n - 2]))
-                        throw new InvalidOperationException($"{mode}: incorrect impostor count {result} for {n} players");
-                }
-            }
-        }
-        finally
-        {
-            client.NetworkMode = NetworkModes.LocalGame;
-            setting.Value = false;
-        }
-        if (!standard.SequenceEqual(Enumerable.Range(2, 14).Select(Count)))
-            throw new InvalidOperationException("Changed vanilla settings");
-        Record("PASS simulated local, online and FreePlay counts for 2-15 players, toggle on/off");
     }
 
     private static void CheckLabels(PlayerControl local)

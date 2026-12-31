@@ -94,7 +94,7 @@ assert len(original) == 44
 assert set(original) <= set(commands), set(original) - set(commands)
 client = (ROOT / "Patches/ClientOptionsPatch.cs").read_text()
 bindings = re.findall(r'new\("(\w+)", Main\.(\w+)', client)
-assert len(bindings) == len(dict(bindings)) == 15
+assert len(bindings) == len(dict(bindings)) == 14
 expected = json.loads((ROOT / "Resources/Language/English.json").read_text())
 assert all(key in expected for key, field in bindings)
 for language in languages:

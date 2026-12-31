@@ -25,7 +25,7 @@ internal static class HostModRegistration
     }
 
     [HarmonyPatch(typeof(HttpMatchmakerManager), nameof(HttpMatchmakerManager.CoFindHostServer)), HarmonyPrefix]
-    internal static void Hosting() => registered = Main.FourImpostors.Value || EvilSelection.Any;
+    internal static void Hosting() => registered = EvilSelection.Any;
 
     [HarmonyPatch(typeof(HttpMatchmakerManager), nameof(HttpMatchmakerManager.CoRequestGameListFiltered)), HarmonyPrefix]
     private static void Listing() => Clear();
@@ -35,21 +35,6 @@ internal static class HostModRegistration
 
     [HarmonyPatch(typeof(HttpMatchmakerManager), nameof(HttpMatchmakerManager.CoFindGameInfo)), HarmonyPrefix]
     private static void FindingRoom() => Clear();
-}
-
-// Keep the vanilla lobby settings and saved profile valid. RoleManager passes
-// the number of eligible players here immediately before assigning teams.
-[HarmonyPatch(typeof(IGameOptionsExtensions), nameof(IGameOptionsExtensions.GetAdjustedNumImpostors))]
-internal static class HostImpostorCount
-{
-    internal static void Postfix(IGameOptions __0, int __1, ref int __result)
-    {
-        var client = AmongUsClient.Instance;
-        if (!client || !client.AmHost || client.NetworkMode is not (NetworkModes.LocalGame or NetworkModes.OnlineGame) ||
-            !HostModRegistration.Allows(client) || __0 == null || __0.GameMode != GameModes.Normal || Main.GM.Value ||
-            Options.Gamemode.GetValue() != 0 || !Main.FourImpostors.Value) return;
-        if (__1 is >= 9 and <= 15) __result = 4;
-    }
 }
 
 [HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.CoStartGame))]

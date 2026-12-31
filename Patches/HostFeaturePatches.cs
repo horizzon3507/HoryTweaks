@@ -6,8 +6,6 @@ namespace HoryTweaks;
 [HarmonyPatch]
 internal static class HostFeatures
 {
-    internal static void ToggleFourImpostors() => Announce(Main.FourImpostors.Value, "fourImpostors");
-
     internal static void ToggleMario()
     {
         Announce(EvilSelection.Mario, "marioMode");
@@ -37,7 +35,6 @@ internal static class HostFeatures
     [HarmonyPatch(typeof(LobbyBehaviour), nameof(LobbyBehaviour.Start)), HarmonyPostfix]
     private static void EnteredLobby()
     {
-        Announce(Main.FourImpostors.Value, "fourImpostors");
         Announce(EvilSelection.Mario, "marioMode");
         Announce(EvilSelection.LightningKill, "lightningKill");
         Announce(EvilSelection.HundredTasks, "hundredTasks");

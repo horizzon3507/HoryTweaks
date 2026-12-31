@@ -4,7 +4,6 @@ The host blocks malformed messages, chat floods and invalid actions such as usin
 After the game, /summary can flag players who named three different special roles correctly while alive. This is a private hint for the host and never triggers a penalty.
 Spectator labels wait until you die. /name keeps your lobby alias when the game refreshes your profile.
 Lobby music no longer needs a check every frame.
-In the Tweaks menu the host can turn on 4 impostors (Standard, 9 or more players).
 New Evil Tweaks page for the host: Mario Mode, Lightning Kill, 100 Tasks (85 of each), Paint Everyone, Force Skip and Start. It all reverts after the match.
 Turn these on before creating an online room.
 As host, your /name now stays for the next matches in the same room.

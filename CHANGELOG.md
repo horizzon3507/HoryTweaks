@@ -28,7 +28,6 @@ With one surface there is no `m` in the tag and no per-surface sections, just th
 - Review Role Claims After Games adds a private note to the host's `/summary` for repeated correct special-role claims by living players. It never triggers a kick or ban. It cannot detect silent client-side overlays.
 - Spectator labels wait for confirmed death and clear on revival. Removed the role roster from the intro log.
 - `/name` keeps the lobby alias across profile refreshes, delayed name writes and roster updates without changing the saved profile.
-- Tweaks has a 4 Impostors switch for Standard games with 9–15 eligible players and Game Master off. It starts off and leaves the game's saved count intact.
 - New **Evil Tweaks** page inside Tweaks, for the host. Choices are never saved and everything reverts when the match ends.
   - **Mario Mode**: vent with any role.
   - **Lightning Kill**: no kill cooldown in Classic games. It uses 0.001 s, after the usual 5 s peace period unless that is disabled.
@@ -38,7 +37,7 @@ With one surface there is no `m` in the tag and no per-surface sections, just th
 - A host's `/name` now lasts for every match in the same room.
 - The main menu shows the game's own tablet again, shaded with your color.
 - Lobby music follows playback and setting changes. Removed the shared per-frame lobby hook and full reader copies from packet checks.
-- A room uses Innersloth's +25 host-only registration only when you create it with 4 Impostors or an Evil Tweaks choice on. Otherwise the public room list and hosting work as before. Guest help and completion cover local commands. Guests can ask an HT host for a public rename with `/cmd name`.
+- A room uses Innersloth's +25 host-only registration only when you create it with an Evil Tweaks choice on. Otherwise the public room list and hosting work as before. Guest help and completion cover local commands. Guests can ask an HT host for a public rename with `/cmd name`.
 
 ## 2.4.1 · 29/12/2026
 

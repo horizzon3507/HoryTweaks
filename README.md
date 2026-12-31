@@ -77,14 +77,13 @@ The main menu shows your game version in the bottom left corner. A game update c
 - Advanced Moderator system
 - To add Admins/Moderators/VIP's, type the user's Friendcode in the designated files located in HT-DATA
 - Enable No Game End
-- In the game's Options, under **Tweaks**, turn on **4 Impostors** for a local or online Standard match with 9–15 eligible players and Game Master off. The host overrides the vanilla count during role selection only; the vanilla lobby selector still shows its saved value.
 - **Evil Tweaks**, the second page of Tweaks, is for the host. Pick any of the following, then press **Start** (or start as usual). Nothing is saved, and it all reverts when the match ends.
   - **Mario Mode**: use vents with any role, with the vent button or `V`.
   - **Lightning Kill**: impostors have no kill cooldown in Classic games.
   - **100 Tasks**: 85 common, long and short tasks for everyone. The game cannot hold more than 255 per player. A Judge needs half of them before delivering a verdict.
   - **Paint Everyone**: the whole room takes one color, Fortegreen included. The game has no meeting art or colorblind name for Fortegreen.
   - **Force Skip**: skip the current meeting.
-- Turn 4 Impostors or an Evil Tweaks choice on before you create an online room. Only then is the room opened with [Innersloth’s +25 registration for host-only mods](https://github.com/Innersloth-LLC/AmongUsModdingInformation), and it may not appear in the public room list, so share the code. With all of them off, public rooms work as usual. Testing so far used an isolated network.
+- Turn an Evil Tweaks choice on before you create an online room. Only then is the room opened with [Innersloth’s +25 registration for host-only mods](https://github.com/Innersloth-LLC/AmongUsModdingInformation), and it may not appear in the public room list, so share the code. With all of them off, public rooms work as usual. Testing so far used an isolated network.
 - Custom starting countdown
 ## <b>♻️ Automation settings:</b>
 - Full Autohost and Rehost support

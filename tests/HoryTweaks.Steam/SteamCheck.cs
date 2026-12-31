@@ -122,19 +122,14 @@ public sealed class SteamCheck : BasePlugin
                 {
                     client.NetworkMode = NetworkModes.OnlineGame;
                     Registration("Hosting");
-                    if (Constants.GetBroadcastVersion() != localVersion)
-                        throw new InvalidOperationException("Registered a room without features");
-                    Mario(true);
-                    Registration("Hosting");
                     if (Constants.GetBroadcastVersion() != localVersion + 25)
-                        throw new InvalidOperationException("Missing host-only registration for Mario");
+                        throw new InvalidOperationException("A hosted room must register as host-only modded");
                     Registration("Clear");
                     if (Constants.GetBroadcastVersion() != localVersion)
                         throw new InvalidOperationException("Registration survived leaving");
-                    Mario(false);
                 }
                 finally { client.NetworkMode = NetworkModes.LocalGame; }
-                Record("PASS vanilla version by default, +25 only when hosting with a feature");
+                Record("PASS +25 while hosting, vanilla version after leaving");
             }
             client.MainMenuScene = "MainMenu";
             client.OnlineScene = "OnlineGame";
@@ -313,9 +308,11 @@ public sealed class SteamCheck : BasePlugin
             if (!Shot("tweaks")) return;
             Click("Evil Tweaks");
             Click("Mario Mode");
-            if (!(bool)MarioField.GetValue(null))
-                throw new InvalidOperationException("The Mario Mode button did not turn it on");
-            Next("Turned on Mario through Evil Tweaks", 0.5f);
+            if ((bool)MarioField.GetValue(null))
+                throw new InvalidOperationException("A plain click turned Mario Mode on in the lobby");
+            // Ctrl cannot be held from here, so choose it directly.
+            Mario(true);
+            Next("A plain lobby click left Mario Mode off; chose it for the match", 0.5f);
             return;
         }
         if (step == 7)

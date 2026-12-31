@@ -28,17 +28,15 @@ internal static class HostFeatures
         if (!client || !client.AmConnected && !Utils.IsFreePlay || !HudManager.InstanceExists) return null;
         if (!client.AmHost) return Translator.Get("hostFeatureGuest", Translator.Get(key));
         if (!HostModRegistration.Allows(client)) return Translator.Get("hostFeatureRecreate", Translator.Get(key));
-        string message = Translator.Get(key + "On");
-        return client.NetworkMode == NetworkModes.OnlineGame ? message + "\n" + Translator.Get("hostFeatureListing") : message;
+        return Translator.Get(key + "On");
     }
 
     [HarmonyPatch(typeof(LobbyBehaviour), nameof(LobbyBehaviour.Start)), HarmonyPostfix]
     private static void EnteredLobby()
     {
-        Announce(EvilSelection.Mario, "marioMode");
-        Announce(EvilSelection.LightningKill, "lightningKill");
-        Announce(EvilSelection.HundredTasks, "hundredTasks");
-        Announce(EvilSelection.Paint != null, "paintEveryone");
+        var client = AmongUsClient.Instance;
+        if (client && client.AmHost && client.NetworkMode == NetworkModes.OnlineGame)
+            Logger.SendInGame(Translator.Get("hostFeatureListing"));
     }
 
     private static bool Mario(NetworkedPlayerInfo data)

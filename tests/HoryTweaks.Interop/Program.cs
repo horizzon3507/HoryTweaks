@@ -31,7 +31,7 @@ foreach (var language in languages)
 {
     using var stream = language.GetResourceStream();
     using var labels = JsonDocument.Parse(stream);
-    foreach (string key in new[] { "voteDesc", "helpDesc", "historyDesc", "summaryDesc", "playerDesc", "colorAllDesc", "nameDesc", "outfitPresets", "reviewRoleClaims", "roleClaimsNotice", "marioMode", "marioModeOn", "hostFeatureGuest", "hostFeatureRecreate", "hostFeatureListing", "forceSkipButton", "evilStart", "evilStartLobby", "forceSkipNoMeeting", "back", "lightningKill", "lightningKillOn", "hundredTasks", "hundredTasksOn", "hundredTasksLate", "paintEveryone", "paintEveryoneOn", "paintOff" })
+    foreach (string key in new[] { "voteDesc", "helpDesc", "historyDesc", "summaryDesc", "playerDesc", "colorAllDesc", "nameDesc", "outfitPresets", "reviewRoleClaims", "roleClaimsNotice", "marioMode", "marioModeOn", "hostFeatureGuest", "hostFeatureRecreate", "hostFeatureListing", "forceSkipButton", "evilStart", "evilStartLobby", "forceSkipNoMeeting", "back", "lightningKill", "lightningKillOn", "hundredTasks", "hundredTasksOn", "evilCtrlHint", "paintNeedsPlayers", "paintEveryone", "paintEveryoneOn", "paintOff" })
         if (string.IsNullOrWhiteSpace(labels.RootElement.GetProperty(key).GetString()))
             throw new InvalidDataException($"Empty {key} in {language.Name}");
 }

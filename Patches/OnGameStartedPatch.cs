@@ -8,7 +8,8 @@ namespace HoryTweaks;
 
 // Innersloth's host-only registration must be present during the handshake, before AmHost is known.
 // https://github.com/Innersloth-LLC/AmongUsModdingInformation#host-only-mod-registration-25-modded-flag
-// The version also filters the public room list, so only a room opened with a feature that needs it registers.
+// The host's tools work in any room only if every room HT opens is registered. The version also filters the
+// public room list, so a registered room may not show up there.
 [HarmonyPatch]
 internal static class HostModRegistration
 {
@@ -25,7 +26,7 @@ internal static class HostModRegistration
     }
 
     [HarmonyPatch(typeof(HttpMatchmakerManager), nameof(HttpMatchmakerManager.CoFindHostServer)), HarmonyPrefix]
-    internal static void Hosting() => registered = EvilSelection.Any;
+    internal static void Hosting() => registered = true;
 
     [HarmonyPatch(typeof(HttpMatchmakerManager), nameof(HttpMatchmakerManager.CoRequestGameListFiltered)), HarmonyPrefix]
     private static void Listing() => Clear();

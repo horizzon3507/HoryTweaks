@@ -62,6 +62,7 @@ internal readonly record struct ClientOptionItem(string Key, ConfigEntry<bool> C
 
         GameObject panel = null;
         ToggleButtonBehaviour[] toggles = null;
+        Action refreshEvil = null;
         void BuildPanel()
         {
             panel = Page(menu, "Tweaks");
@@ -81,7 +82,7 @@ internal readonly record struct ClientOptionItem(string Key, ConfigEntry<bool> C
                     item.Changed?.Invoke();
                 });
             }
-            EvilTweaksMenu.Attach(menu, panel);
+            refreshEvil = EvilTweaksMenu.Attach(menu, panel);
         }
 
         void Refresh(int i) => Tint(toggles[i], items[i].Config.Value ? Enabled : Disabled);
@@ -102,6 +103,7 @@ internal readonly record struct ClientOptionItem(string Key, ConfigEntry<bool> C
         {
             if (!panel) BuildPanel();
             for (int i = 0; i < items.Length; ++i) Refresh(i);
+            refreshEvil();
             panel.SetActive(true);
         });
         open.name = "HT.OpenTweaks";

@@ -3,18 +3,27 @@ using UnityEngine;
 
 namespace HoryTweaks;
 
-// The second page of the Tweaks panel. Its choices are for the host.
+// The second page of the Tweaks panel, only for the host of the room. In a lobby nothing turns on by
+// accident: choosing something for the next match takes Ctrl+click, and a plain click only undoes it.
 internal static class EvilTweaksMenu
 {
     private static readonly Color32 Red = new(190, 30, 45, 255);
 
-    internal static void Attach(OptionsMenuBehaviour menu, GameObject tweaks)
+    private static bool CtrlHeld => Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
+    private static bool Hosting => AmongUsClient.Instance && AmongUsClient.Instance.AmHost && (Utils.IsLobby || Utils.InGame);
+
+    // Returns what to run each time the Tweaks page opens.
+    internal static Action Attach(OptionsMenuBehaviour menu, GameObject tweaks)
     {
         GameObject page = null, colors = null;
-        ToggleButtonBehaviour mario = null, lightning = null, tasks = null, paint = null;
+        ToggleButtonBehaviour mario = null, lightning = null, tasks = null, paint = null, skip = null, start = null;
 
         void Refresh()
         {
+            bool playing = Utils.InGame;
+            tasks.gameObject.SetActive(!playing);
+            start.gameObject.SetActive(!playing);
+            skip.gameObject.SetActive(playing);
             ClientOptionItem.Tint(mario, EvilSelection.Mario ? Red : ClientOptionItem.Disabled);
             ClientOptionItem.Tint(lightning, EvilSelection.LightningKill ? Red : ClientOptionItem.Disabled);
             ClientOptionItem.Tint(tasks, EvilSelection.HundredTasks ? Red : ClientOptionItem.Disabled);
@@ -30,11 +39,12 @@ internal static class EvilTweaksMenu
             return button;
         }
 
-        ToggleButtonBehaviour Choice(string key, float x, float y, Action click) =>
+        ToggleButtonBehaviour Choice(string key, float x, float y, Func<bool> chosen, Action flip) =>
             Add(page, Translator.Get(key), x, y, () =>
             {
-                if (!Usable(key)) return;
-                click();
+                if (!Hosting) return;
+                if (!Utils.InGame && !chosen() && !CtrlHeld) Logger.SendInGame(Translator.Get("evilCtrlHint"));
+                else flip();
                 Refresh();
             }, ClientOptionItem.Disabled);
 
@@ -46,9 +56,8 @@ internal static class EvilTweaksMenu
 
         void Pick(byte? id)
         {
-            if (!Usable("paintEveryone")) return;
+            if (!Hosting) return;
             EvilTweaks.SetPaint(id);
-            HostFeatures.Announce(id != null, "paintEveryone");
             colors.SetActive(false);
             page.SetActive(true);
             Refresh();
@@ -70,50 +79,52 @@ internal static class EvilTweaksMenu
         void BuildPage()
         {
             page = ClientOptionItem.Page(menu, "Evil");
-            mario = Choice("marioMode", -2.6f, 1.6f, () =>
+            mario = Choice("marioMode", -2.6f, 1.6f, () => EvilSelection.Mario, () =>
             {
                 EvilSelection.Mario = !EvilSelection.Mario;
                 HostFeatures.ToggleMario();
             });
-            lightning = Choice("lightningKill", 0f, 1.6f, EvilTweaks.ToggleLightningKill);
-            tasks = Choice("hundredTasks", 2.6f, 1.6f, EvilTweaks.ToggleHundredTasks);
+            lightning = Choice("lightningKill", 0f, 1.6f, () => EvilSelection.LightningKill, EvilTweaks.ToggleLightningKill);
+            tasks = Choice("hundredTasks", 2.6f, 1.6f, () => EvilSelection.HundredTasks, EvilTweaks.ToggleHundredTasks);
             paint = Add(page, Translator.Get("paintEveryone"), -2.6f, 0.4f, () =>
             {
-                if (!Usable("paintEveryone")) return;
-                if (!colors) BuildColors();
-                page.SetActive(false);
-                colors.SetActive(true);
+                if (!Hosting) return;
+                if (!Utils.InGame && !CtrlHeld)
+                {
+                    if (EvilSelection.Paint != null) EvilTweaks.SetPaint(null);
+                    else Logger.SendInGame(Translator.Get("evilCtrlHint"));
+                    Refresh();
+                }
+                else if (EvilTweaks.Players < 2) Logger.SendInGame(Translator.Get("paintNeedsPlayers"));
+                else
+                {
+                    if (!colors) BuildColors();
+                    page.SetActive(false);
+                    colors.SetActive(true);
+                }
             }, ClientOptionItem.Disabled);
-            Add(page, Translator.Get("forceSkipButton"), 2.6f, 0.4f, ForceSkip, Red);
-            Add(page, Translator.Get("evilStart"), 0f, -1.2f, () => Start(menu), Red);
+            skip = Add(page, Translator.Get("forceSkipButton"), 2.6f, 0.4f, ForceSkip, Red);
+            start = Add(page, Translator.Get("evilStart"), 0f, -1.2f, () => Start(menu), Red);
             Back(page, tweaks);
         }
 
         var open = Add(tweaks, "Evil Tweaks", -2.6f, -2.3f, () =>
         {
+            if (!Hosting) return;
             if (!page) BuildPage();
             Refresh();
             tweaks.SetActive(false);
             page.SetActive(true);
         }, Red);
+        return () => open.gameObject.SetActive(Hosting);
     }
 
     private static string ColorName(byte id) =>
         id < Palette.ColorNames.Length && TranslationController.InstanceExists
             ? TranslationController.Instance.GetString(Palette.ColorNames[id]) : ((Main.ColorToString)id).ToString();
 
-    // Choices made outside a room apply to the next one you host. Someone else's room refuses them.
-    private static bool Usable(string key)
-    {
-        var client = AmongUsClient.Instance;
-        if (!client || !client.AmConnected && !Utils.IsFreePlay || client.AmHost) return true;
-        Logger.SendInGame(Translator.Get("hostFeatureGuest", Translator.Get(key)));
-        return false;
-    }
-
     private static void ForceSkip()
     {
-        if (!Usable("forceSkipButton")) return;
         if (Utils.IsMeeting && AmongUsClient.Instance.AmHost) Utils.ForceSkipMeeting(false);
         else Logger.SendInGame(Translator.Get("forceSkipNoMeeting"));
     }
@@ -149,6 +160,17 @@ internal static class EvilTweaks
         }
     }
 
+    internal static int Players
+    {
+        get
+        {
+            int count = 0;
+            foreach (var player in PlayerControl.AllPlayerControls)
+                if (player && player.Data && !player.Data.Disconnected) count++;
+            return count;
+        }
+    }
+
     internal static void ToggleLightningKill()
     {
         EvilSelection.LightningKill = !EvilSelection.LightningKill;
@@ -156,26 +178,27 @@ internal static class EvilTweaks
         HostFeatures.Announce(EvilSelection.LightningKill, "lightningKill");
     }
 
-    // Tasks are dealt when the match starts.
     internal static void ToggleHundredTasks()
     {
-        if (Utils.InGame) Logger.SendInGame(Translator.Get("hundredTasksLate"));
-        else
-        {
-            EvilSelection.HundredTasks = !EvilSelection.HundredTasks;
-            HostFeatures.Announce(EvilSelection.HundredTasks, "hundredTasks");
-        }
+        EvilSelection.HundredTasks = !EvilSelection.HundredTasks;
+        HostFeatures.Announce(EvilSelection.HundredTasks, "hundredTasks");
     }
 
     internal static void SetPaint(byte? id)
     {
         EvilSelection.Paint = id;
+        HostFeatures.Announce(id != null, "paintEveryone");
         if (Utils.InGame) Paint();
     }
 
     internal static void Paint()
     {
         if (!Applies) return;
+        if (EvilSelection.Paint != null && Players < 2)
+        {
+            Logger.SendInGame(Translator.Get("paintNeedsPlayers"));
+            return;
+        }
         FavoriteColor.Paused = true;
         try
         {
@@ -196,8 +219,9 @@ internal static class EvilTweaks
         finally { FavoriteColor.Paused = false; }
     }
 
-    [HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.OnGameEnd)), HarmonyPostfix]
-    private static void MatchEnd()
+    // Every lobby starts with everything off.
+    [HarmonyPatch(typeof(LobbyBehaviour), nameof(LobbyBehaviour.Start)), HarmonyPostfix]
+    private static void EnteredLobby()
     {
         EvilSelection.Clear();
         Original.Clear();

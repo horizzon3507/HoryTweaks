@@ -36,28 +36,26 @@ internal static class LobbyMusicPatch
 [HarmonyPatch(typeof(LobbyBehaviour), nameof(LobbyBehaviour.Start))]
 public class LobbyStartPatch
 {
-    private static GameObject LobbyPaintObject;
-    private static Sprite LobbyPaintSprite;
-
-    public static void Prefix()
-    {
-        if (!LobbyPaintSprite) LobbyPaintSprite = Utils.LoadSprite("HoryTweaks.Resources.Images.doger.png", 290f);
-    }
-
     public static void Postfix(LobbyBehaviour __instance)
     {
         _ = new LateTask(() =>
         {
             var LeftBox = GameObject.Find("Leftbox");
-            if (LeftBox != null)
-            {
-                LobbyPaintObject = UnityEngine.Object.Instantiate(LeftBox, LeftBox.transform.parent);
-                LobbyPaintObject.name = "Lobby Paint";
-                LobbyPaintObject.transform.localPosition = new Vector3(0.042f, -2.59f, -10.5f);
-
-                SpriteRenderer renderer = LobbyPaintObject.GetComponent<SpriteRenderer>();
-                renderer.sprite = LobbyPaintSprite;
-            }
+            if (LeftBox == null || !HudManager.InstanceExists) return;
+            // A copy of a HUD text brings the game's font and outline.
+            var sign = Object.Instantiate(HudManager.Instance.KillButton.cooldownTimerText, LeftBox.transform.parent);
+            sign.name = "Lobby Sign";
+            sign.gameObject.SetActive(true);
+            // HUD text sits on the interface layer, which the world camera does not draw.
+            sign.gameObject.layer = LeftBox.layer;
+            sign.transform.localPosition = new Vector3(0.042f, -2.59f, -10.5f);
+            sign.transform.localScale = Vector3.one;
+            sign.rectTransform.sizeDelta = new Vector2(4f, 1f);
+            sign.alignment = TMPro.TextAlignmentOptions.Center;
+            sign.enableWordWrapping = false;
+            sign.fontSize = sign.fontSizeMin = sign.fontSizeMax = 2.8f;
+            sign.color = Color.white;
+            sign.text = "@horyhours no TikTok!";
         }, 0.25f, "Co Load Dropship Decorations");
     }
 }

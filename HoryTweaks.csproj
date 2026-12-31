@@ -33,7 +33,7 @@
         <Compile Remove="tests/**/*.cs" />
         <EmbeddedResource Include="Resources/Language/*.json" />
         <EmbeddedResource Include="Resources/Changelog/*.txt" />
-        <EmbeddedResource Include="Resources/Images/doger.png;Resources/Images/HoryTweaks-Mod.png;Resources/Images/DleksBanner*.png" />
+        <EmbeddedResource Include="Resources/Images/HoryTweaks-Mod.png;Resources/Images/DleksBanner*.png" />
     </ItemGroup>
 
     <Target Name="Copy" AfterTargets="Build" Condition="'$(AmongUs)' != '' And '$(Configuration)' != 'Android'">

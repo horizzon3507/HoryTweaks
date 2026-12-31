@@ -42,6 +42,13 @@ public partial class Main : BasePlugin
     internal const int OutfitSlots = 6;
     public static ConfigEntry<int> FavoriteColor { get; private set; }
     public static ConfigEntry<int> WornColor { get; private set; }
+    // The animation test scene's own name and two characters.
+    public static ConfigEntry<string> AnimationName { get; private set; }
+    public static ConfigEntry<int> AnimationColor { get; private set; }
+    public static ConfigEntry<string> AnimationOutfit { get; private set; }
+    public static ConfigEntry<int> AnimationOtherColor { get; private set; }
+    public static ConfigEntry<string> AnimationOtherOutfit { get; private set; }
+    public static ConfigEntry<bool> AnimationKiller { get; private set; }
     public static ConfigEntry<int> OutfitSlot { get; private set; }
     internal static readonly ConfigEntry<string>[] Outfits = new ConfigEntry<string>[OutfitSlots];
 
@@ -110,6 +117,12 @@ public partial class Main : BasePlugin
         DisableLobbyInfo = Config.Bind("Client Options", "Disable Lobby Info", false);
         FavoriteColor = Config.Bind("Profile", "Favorite Color", -1);
         WornColor = Config.Bind("Profile", "Hidden Color", -1);
+        AnimationName = Config.Bind("Animations", "Name", "");
+        AnimationColor = Config.Bind("Animations", "Your Color", -1);
+        AnimationOutfit = Config.Bind("Animations", "Your Outfit", "");
+        AnimationOtherColor = Config.Bind("Animations", "Other Color", 1);
+        AnimationOtherOutfit = Config.Bind("Animations", "Other Outfit", "");
+        AnimationKiller = Config.Bind("Animations", "You Are The Killer", true);
         OutfitSlot = Config.Bind("Profile", "Outfit Preset", 0);
         for (int i = 0; i < Outfits.Length; i++)
             Outfits[i] = Config.Bind("Profile", $"Outfit {i + 1}", "");

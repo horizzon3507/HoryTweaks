@@ -17,7 +17,15 @@ public static class Utils
 
     public static bool IsShip => ShipStatus.Instance != null;
     public static bool CanMove => PlayerControl.LocalPlayer?.CanMove is true;
-    public static bool IsDead => PlayerControl.LocalPlayer?.Data?.IsDead is true;
+    public static bool IsDead
+    {
+        get
+        {
+            var player = PlayerControl.LocalPlayer;
+            var data = player ? player.Data : null;
+            return data && data.IsDead;
+        }
+    }
 
     public static bool IsFreePlay => AmongUsClient.Instance.NetworkMode == NetworkModes.FreePlay;
     public static bool IsMeeting => InGame && (MeetingHud.Instance);

@@ -149,6 +149,7 @@ internal static class FixedUpdateInGamePatch
     internal static void Tick()
     {
         if (!PlayerControl.LocalPlayer) return;
+        MeetingHudStartPatch.CheckVisibility();
         bool lobby = Utils.IsLobby;
         if (lobby)
         {

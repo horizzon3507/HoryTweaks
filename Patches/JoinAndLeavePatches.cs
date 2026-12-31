@@ -15,6 +15,7 @@ internal static class OnGameJoinedPatch
 
         LobbyLabel.Clear();
         EACR.Reset();
+        MeetingHudStartPatch.ClearLabels();
         SeekerSelection.Manual.Clear();
         PlayerControlSetRolePatch.End();
         bool host = AmongUsClient.Instance.AmHost;

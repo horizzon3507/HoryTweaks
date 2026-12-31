@@ -27,7 +27,6 @@ internal static class CoShowIntroPatch
                 cosmetics.nameText.text = data.PlayerName;
             player.protectedByGuardianId = -1;
             PlayerControlCompleteTaskPatch.playerTasksCompleted[player.PlayerId] = 0;
-            Logger.Info($" {data.PlayerName} -> {data.RoleType}", "RoleInfo");
 
             if (data.IsDead || !cosmetics) continue;
             if (shieldFirst && first == data.PlayerName)

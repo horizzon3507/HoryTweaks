@@ -150,9 +150,6 @@ internal static class MurderPlayerPatch
             }
         }
 
-        if (succeeded && !Main.DisableInfoWhenDead.Value && (target == PlayerControl.LocalPlayer || Utils.IsDead))
-            MeetingHudStartPatch.RefreshNames();
-
         //1 = Shift and Seek
         if (shiftAndSeek && resultFlags.HasFlag(MurderResultFlags.FailedProtected))
         {

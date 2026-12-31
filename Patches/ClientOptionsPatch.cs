@@ -15,7 +15,7 @@ namespace HoryTweaks
                 [
                     new("gameMaster", Main.GM, WarnGameMaster),
                     new("showFPS", Main.ShowFps),
-                    new("disableInfoWhenDead", Main.DisableInfoWhenDead),
+                    new("disableInfoWhenDead", Main.DisableInfoWhenDead, MeetingHudStartPatch.RefreshVisibility),
                     new("autoStart", Main.AutoStart, GameStartManagerUpdatePatch.ToggleAutoStart),
                     new("instantStart", Main.InstantStart),
 #if !ANDROID

@@ -376,27 +376,16 @@ public static class RPCHandlerPatch
     public static bool Prefix(PlayerControl __instance, [HarmonyArgument(0)] byte callId, [HarmonyArgument(1)] MessageReader reader)
     {
         if (!AmongUsClient.Instance.AmHost || !__instance) return true;
-        if (callId > (byte)RpcCalls.SpiritGuideMessage)
-        {
-            EACR.PlayerControlReceiveRpc(__instance, callId, reader);
-            return true;
-        }
-        if ((RpcCalls)callId != RpcCalls.SendChat) return true;
+        if (!EACR.AllowRpc(__instance, (RpcCalls)callId, reader, out string message)) return false;
+        if (message == null) return true;
         var data = __instance.Data;
-        if (!data || data.Disconnected) return true;
-        var copy = MessageReader.Get(reader);
-        string message;
-        try { message = copy.ReadString(); }
-        catch (Exception)
-        {
-            EACR.MalformedRpc(__instance);
-            return false;
-        }
-        finally { copy.Recycle(); }
+        if (!data || data.Disconnected || __instance.AmOwner || __instance.OwnerId != data.ClientId ||
+            AmongUsClient.Instance.GetClient(data.ClientId) is not { } connection || connection.Character != __instance) return false;
         if (string.IsNullOrWhiteSpace(message)) return true;
         Logger.Info($" {data.PlayerName}: {message}", "SendChat");
 
-        int? level = null;
+        // A player's replicated data alone cannot grant moderator privileges.
+        int? level = data.FriendCode == connection.FriendCode ? null : 0;
         bool command = message[0] == '/';
         bool moderate = Options.EnableDeniedWords.GetBool() || Options.AutoKickStart.GetBool() && Utils.IsLobby;
         if (!command && !moderate) return true;

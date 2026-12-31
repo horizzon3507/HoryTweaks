@@ -26,6 +26,7 @@ internal static class ChatHistory
         Sent = new();
         MatchSummary.Clear();
         LobbyLabel.Clear();
+        EACR.Reset();
     }
 
     // Grow only on demand. Large pools make vanilla realign hundreds of TMP objects per message.

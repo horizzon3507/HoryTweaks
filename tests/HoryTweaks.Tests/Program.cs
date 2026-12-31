@@ -51,6 +51,7 @@ void Check(bool pass, [CallerArgumentExpression(nameof(pass))] string expression
     Finish();
     Check(meeting.CurrentState == MeetingHud.MeetingStates.Voted);
 }
+AnticheatTests.Run(Check);
 var lobbyMode = new LobbyMode();
 Check(lobbyMode.Cooldown(1, null, 27.5f) == 2.5f);
 var shiftRates = lobbyMode.Rates(1, (1, 50), (2, 70), (1, 20));
@@ -449,6 +450,7 @@ foreach (var (system, maps) in validSystems)
     for (byte map = 0; map < maps.Length; map++)
         for (int amount = 0; amount <= byte.MaxValue; amount++)
             Check(SystemUpdateRules.InvalidUpdate(system, map, (byte)amount) == !maps[map].Contains((byte)amount));
+Check(validSystems.Keys.All(SystemUpdateRules.Checked) && !SystemUpdateRules.Checked(SystemTypes.Other));
 Check(!SystemUpdateRules.InvalidUpdate(SystemTypes.Other, 0, 255));
 
 var zone = new MapArea(2, 3, 1.5f);

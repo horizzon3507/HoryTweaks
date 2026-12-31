@@ -12,19 +12,13 @@ public static class SabotageSystemTypeRepairDamagePatch
         if (!AmongUsClient.Instance.AmHost) return true;
         if (!player || !player.Data || msgReader == null || msgReader.BytesRemaining < 1) return false;
         if (!Options.Sabotages.TryGetValue(Options.Gamemode.GetValue(), out var rules)) return true;
-        var system = (SystemTypes)ReadAmount(msgReader);
+        if (!EACR.TryPayload(msgReader, stackalloc byte[1], out var payload) || payload.Length != 1) return false;
+        var system = (SystemTypes)payload.First;
         if ((!player.Data.IsDead || Options.DeadImpostorsCanSabotage.GetBool()) &&
             (!rules.TryGetValue(system, out var setting) || !setting.GetBool())) return true;
 
         Logger.Info($" Sabotage {system} by: {player.Data.PlayerName} was blocked", "SabotageCheck");
         return false;
-    }
-
-    internal static byte ReadAmount(MessageReader reader)
-    {
-        var copy = MessageReader.Get(reader);
-        try { return copy.ReadByte(); }
-        finally { copy.Recycle(); }
     }
 
     public static void Postfix(SabotageSystemType __instance, bool __runOriginal)
@@ -60,12 +54,7 @@ public static class MessageReaderUpdateSystemPatch
         if (!player || !player.Data || reader == null || reader.BytesRemaining < 1) return false;
         if (player.Data.ClientId == AmongUsClient.Instance.HostId) return true;
 
-        if (EACR.RpcUpdateSystemCheck(player, systemType, reader))
-        {
-            Logger.Info("EACR patched Sabotage RPC", "MessageReaderUpdateSystemPatch");
-            return false;
-        }
-        else return true;
+        return !EACR.RpcUpdateSystemCheck(player, systemType, reader);
     }
 }
 

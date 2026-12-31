@@ -22,7 +22,7 @@ var bytes = File.ReadAllBytes(args[0]);
 foreach (string name in new[] { "Sheriff", "SettingsSearch", "HT Search", "searchHT", "FixDarkThemeForSearchBar", "allCommandsFull", "/allmapvote", "extendedNames", "ExtendedName" })
     if (bytes.AsSpan().IndexOf(Encoding.UTF8.GetBytes(name)) >= 0 || bytes.AsSpan().IndexOf(Encoding.Unicode.GetBytes(name)) >= 0)
         throw new InvalidDataException($"Removed feature found in {args[0]}: {name}");
-foreach (var name in new[] { "ChatHistory", "MatchSummary", "PlayerCard", "OutfitPresets", "FavoriteColor", "Changelog" })
+foreach (var name in new[] { "ChatHistory", "MatchSummary", "PlayerCard", "OutfitPresets", "FavoriteColor", "Changelog", "EACR", "RpcPayload" })
     if (module.GetType("HoryTweaks." + name) == null) throw new InvalidDataException($"Missing {name}");
 if (!module.Resources.Any(r => r.Name == "HoryTweaks.Resources.Images.HoryTweaks-Mod.png")) throw new InvalidDataException("Missing mod stamp");
 var languages = module.Resources.OfType<EmbeddedResource>().Where(r => r.Name.StartsWith("HoryTweaks.Resources.Language.")).ToArray();

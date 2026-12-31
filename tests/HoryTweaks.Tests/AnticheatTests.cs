@@ -1,0 +1,59 @@
+using HoryTweaks;
+using System.Text;
+
+internal static class AnticheatTests
+{
+    internal static void Run(Action<bool, string> check)
+    {
+        byte[] chat = [1, 97, 1, 98, 10, 0, 0, 0];
+        foreach (byte id in new byte[] { 101, 119 })
+        {
+            check(new RpcPayload(chat).Signature(id, 1) != null, "full custom chat");
+            for (int i = 0; i < chat.Length; i++)
+                check(new RpcPayload(chat.AsSpan(0, i)).Signature(id, 1) == null, "truncated custom chat");
+            check(new RpcPayload([.. chat, 0]).Signature(id, 1) == null, "custom chat with trailing bytes");
+            check(new RpcPayload([0, 0, 0, 0, 0, 0]).Signature(id, 1) == null, "two empty strings");
+        }
+        check(new RpcPayload([7]).Signature(85, 7) != null, "one-byte signature");
+        check(new RpcPayload([7, 1]).Signature(85, 7) == null, "different mod sharing an ID");
+        check(new RpcPayload([0, 7, 1, 65, 0]).Signature(201, 7) != null, "custom chat sender");
+        check(new RpcPayload([0, 7, 1, 65, 0]).Signature(201, 6) == null, "mismatched sender");
+        check(new RpcPayload([0, 7, 1, 65]).Signature(202, 7) != null, "custom handshake");
+        check(new RpcPayload([0, 7, 1, 65, 0]).Signature(202, 7) == null, "handshake trailing data");
+        check(new RpcPayload([0]).Signature(250, 2) == null, "nonempty signature");
+        check(new RpcPayload([]).Signature(164, 255) == null, "placeholder player");
+        check(new RpcPayload([255, 255, 255, 255, 15]).Number(out uint n) && n == uint.MaxValue, "max packed value");
+        foreach (byte[] invalid in new byte[][] { [], [128], [128, 0], [1, 2], [255, 255, 255, 255, 16], [255, 255, 255, 255, 255, 0] })
+            check(!new RpcPayload(invalid).Number(out _), "invalid packed value");
+        check(new RpcPayload([129, 1, 1]).Target(true), "net ID plus flag");
+        check(!new RpcPayload([1, 2]).Target(true) && !new RpcPayload([1, 0]).Target(false), "invalid target shape");
+        check(!new RpcPayload([0]).Target(false), "null target");
+        foreach (byte[] invalid in new byte[][] { [], [3, 65], [1, 0], [1, 255], [0, 1], [128, 0], [3, 237, 160, 128] })
+            check(!new RpcPayload(invalid).Text(120, out _), "invalid UTF-8 or length");
+        var unicode = new string('中', 120);
+        byte[] encoded = [232, 2, .. Encoding.UTF8.GetBytes(unicode)];
+        check(new RpcPayload(encoded).Text(120, out string decoded) && decoded == unicode, "120 UTF-16 units");
+        check(!new RpcPayload(encoded).Text(119, out _), "chat length limit");
+        var random = new Random(250);
+        for (int i = 0; i < 2000; i++)
+        {
+            byte[] bytes = new byte[random.Next(64)];
+            random.NextBytes(bytes);
+            byte[] original = (byte[])bytes.Clone();
+            new RpcPayload(bytes).Text(120, out _);
+            new RpcPayload(bytes).Number(out _);
+            foreach (byte id in new byte[] { 85, 101, 119, 164, 201, 202, 250 })
+                new RpcPayload(bytes).Signature(id, 3);
+            check(bytes.AsSpan().SequenceEqual(original), "reader input unchanged");
+        }
+
+        var rate = new ChatRate();
+        for (int i = 0; i < 5; i++) check(rate.Allow(7, i), "short burst");
+        check(!rate.Allow(7, 1999) && rate.Allow(8, 1999), "isolate sender");
+        check(rate.Allow(7, 2000), "window reset");
+        rate.Forget(7);
+        for (int i = 0; i < 5; i++) check(rate.Allow(7, 2001), "reused client");
+        rate.Clear();
+        check(rate.Allow(7, 2001), "new lobby");
+    }
+}

@@ -86,10 +86,12 @@ class ReportDeadBodyPatch
             Logger.Info($" {__instance.Data?.PlayerName} is calling a meeting too fast, attempt blocked", "ReportDeadBodyPatch");
             return false;
         }
-        if (!OnGameStartPatch.PastStartScreen && !local)
+        if (!local)
         {
-            EACR.MeetingCheat(__instance);
-            return false;
+            var data = __instance.Data;
+            if (!data || data.Disconnected || !OnGameStartPatch.PastStartScreen || Utils.IsMeeting) return false;
+            if (Options.DetectBadMeeting.GetBool() && (data.IsDead || target && !target.IsDead))
+                return EACR.Block(__instance, "invalid meeting request blocked");
         }
         if (mode == 0 || !target && local) return true;
         string action = target ? $"reporting the body of {target.PlayerName}" : "trying to call a meeting";
@@ -102,6 +104,23 @@ class ReportDeadBodyPatch
 internal static class ProtectionRemovedPatch
 {
     public static void Postfix() => TeamShield.Pending = true;
+}
+
+[HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.CheckMurder))]
+internal static class MurderRequestPatch
+{
+    public static bool Prefix(PlayerControl __instance, [HarmonyArgument(0)] PlayerControl target)
+    {
+        if (!AmongUsClient.Instance.AmHost || !__instance || __instance.AmOwner || !Options.DetectBadKill.GetBool()
+            || !OnGameStartPatch.PastStartScreen || Utils.isHideNSeek) return true;
+        var source = __instance.Data;
+        var victim = target ? target.Data : null;
+        if (!source || !source.Role || source.Disconnected || !victim || !victim.Role || victim.Disconnected) return false;
+        if (!source.Role.IsImpostor || target == __instance || victim.Role.IsImpostor)
+            return EACR.Block(__instance, "invalid kill request blocked");
+        // Leave races with another kill or a meeting to the game's own rejection response.
+        return true;
+    }
 }
 
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.MurderPlayer))]
@@ -128,12 +147,6 @@ internal static class MurderPlayerPatch
             {
                 if (string.IsNullOrEmpty(NormalGameEndChecker.firstDeath)) NormalGameEndChecker.firstDeath = victim.PlayerName;
                 Logger.Info($" {source.PlayerName} killed {victim.PlayerName}", "MurderPlayer");
-            }
-
-            if (victim.IsDead || EACR.IsImpostor(victim.RoleType))
-            {
-                if (__instance != PlayerControl.LocalPlayer) return;
-                EACR.MurderCheat(__instance);
             }
         }
 
@@ -184,24 +197,29 @@ class PlayerControlCompleteTaskPatch
 {
     public static Dictionary<byte, int> playerTasksCompleted = new Dictionary<byte, int>();
 
-    public static void Postfix(PlayerControl __instance, uint idx)
+    public static bool Prefix(PlayerControl __instance, uint idx)
     {
+        if (!AmongUsClient.Instance.AmHost || !__instance || __instance.AmOwner || !Options.DetectBadTask.GetBool()
+            || !OnGameStartPatch.PastStartScreen) return true;
+        var data = __instance.Data;
+        if (!data || !data.Role || data.Disconnected || data.Tasks == null) return false;
+        if (data.Role.IsImpostor || data.FindTaskById(idx) is not { } task)
+            return EACR.Block(__instance, "unassigned task blocked");
+        return !task.Complete;
+    }
+
+    public static void Postfix(PlayerControl __instance, uint idx, bool __runOriginal)
+    {
+        if (!__runOriginal || !__instance) return;
         var data = __instance.Data;
         if (!data || !data.Role || data.Disconnected) return;
         bool host = AmongUsClient.Instance.AmHost;
-        if (data.Role.IsImpostor)
-        {
-            if (host && !__instance.AmOwner && data.Tasks != null) EACR.TaskCheat(__instance);
-            return;
-        }
+        if (data.Role.IsImpostor) return;
         if (MatchSummary.UpdateTasks(data) is not { } progress || !host) return;
         var (completed, total) = progress;
         if (total == 0) return;
         if (progress.RepeatedAfterFinish(playerTasksCompleted.GetValueOrDefault(data.PlayerId)))
-        {
-            if (!__instance.AmOwner) EACR.TaskCheat(__instance);
             return;
-        }
         playerTasksCompleted[data.PlayerId] = completed;
         Logger.Info($" {data.PlayerName} completed {idx}", "TaskPatch");
 
@@ -240,18 +258,14 @@ public static class PlayerControlCheckSporeTriggerPatch
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.PlayAnimation))]
 public static class PlayAnimationPatch
 {
-    public static void Prefix(PlayerControl __instance, byte animType)
-    {
-        if ((TaskTypes)animType is TaskTypes.PrimeShields or TaskTypes.ClearAsteroids or TaskTypes.EmptyGarbage)
-            EACR.CheckAnimation(__instance);
-    }
+    public static bool Prefix(PlayerControl __instance, byte animType) =>
+        (TaskTypes)animType is not (TaskTypes.PrimeShields or TaskTypes.ClearAsteroids or TaskTypes.EmptyGarbage)
+        || EACR.AllowAnimation(__instance);
 }
 
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.SetScanner))]
 public static class SetScannerPatch
 {
-    public static void Prefix(PlayerControl __instance, [HarmonyArgument(0)] bool on)
-    {
-        if (on) EACR.CheckAnimation(__instance);
-    }
+    public static bool Prefix(PlayerControl __instance, [HarmonyArgument(0)] bool on) =>
+        !on || EACR.AllowAnimation(__instance);
 }

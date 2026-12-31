@@ -2,6 +2,10 @@ namespace HoryTweaks;
 
 internal static class SystemUpdateRules
 {
+    internal static bool Checked(SystemTypes system) => system is SystemTypes.LifeSupp or SystemTypes.Comms
+        or SystemTypes.Electrical or SystemTypes.Laboratory or SystemTypes.Reactor or SystemTypes.HeliSabotage
+        or SystemTypes.MushroomMixupSabotage;
+
     internal static bool InvalidUpdate(SystemTypes system, byte map, byte amount)
     {
         bool pair = amount is 32 or 33 or 64 or 65;

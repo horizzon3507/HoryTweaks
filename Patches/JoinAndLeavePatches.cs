@@ -14,6 +14,7 @@ internal static class OnGameJoinedPatch
         Logger.Info(" -------- GAME JOINED --------", "OnGameJoined");
 
         LobbyLabel.Clear();
+        EACR.Reset();
         SeekerSelection.Manual.Clear();
         PlayerControlSetRolePatch.End();
         bool host = AmongUsClient.Instance.AmHost;
@@ -65,6 +66,7 @@ class OnPlayerJoinedPatch
         GameStartManagerUpdatePatch.RosterChanged();
         if (client == null) return;
         LobbyLabel.Forget(client.Id);
+        EACR.Forget(client.Id);
         string code = client.FriendCode, name = client.PlayerName;
         Logger.Info($" {name} / {code} / {client.PlatformData?.Platform}", "Joined The Game");
         if (!AmongUsClient.Instance.AmHost || BanManager.CheckBanPlayer(client) ||
@@ -94,6 +96,7 @@ class OnPlayerLeftPatch
         GameStartManagerUpdatePatch.RosterChanged();
         if (client == null) return;
         LobbyLabel.Forget(client.Id);
+        EACR.Forget(client.Id);
         if (!AmongUsClient.Instance.AmHost) return;
         Utils.Poll?.Leave(client.Id, Time.unscaledTimeAsDouble);
         Main.SayStartTimes.Remove(client.Id);

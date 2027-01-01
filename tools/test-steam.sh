@@ -4,12 +4,13 @@
 set -euo pipefail
 umask 077
 cd "$(dirname "$0")/.."
-export HT_STEAM_GUEST=0
+export HT_STEAM_GUEST=0 HT_STEAM_STUDIO=0
 case ${1:-} in
     '') export HT_STEAM_ROLES=0 ;;
     --roles) export HT_STEAM_ROLES=1 ;;
+    --studio) export HT_STEAM_ROLES=1 HT_STEAM_STUDIO=1 ;;
     --guest) export HT_STEAM_ROLES=0 HT_STEAM_GUEST=1 ;;
-    *) echo "Uso: bash tools/test-steam.sh [--roles|--guest]" >&2; exit 2 ;;
+    *) echo "Uso: bash tools/test-steam.sh [--roles|--guest|--studio]" >&2; exit 2 ;;
 esac
 steam=$(realpath "${STEAM_DIR:-$HOME/.local/share/Steam}")
 game="$steam/steamapps/common/Among Us"
@@ -47,7 +48,8 @@ cleanup() {
         [[ ! -f "$dir/LogOutput.log" ]] || cp "$dir/LogOutput.log" "$result/$side.log"
         [[ ! -f "$dir/Unity.log" ]] || cp "$dir/Unity.log" "$result/$side-unity.log"
         [[ ! -s "$dir/screen.png" ]] || cp "$dir/screen.png" "$result/$side.png"
-        for shot in tweaks notice vent invent; do
+        if [[ -d "$work/$side-data/HT-DATA/Animations" ]]; then cp -r "$work/$side-data/HT-DATA/Animations" "$result/$side-animations"; fi
+        for shot in tweaks evil notice vent invent summary player kill eject meeting pets; do
             [[ ! -s "$dir/$shot.png" ]] || cp "$dir/$shot.png" "$result/$shot.png"
         done
     done
@@ -153,13 +155,19 @@ host=$!
 # Start an independent control without HT even if the host hangs on the splash screen.
 wait_for host 'Test hooks ready' "$host"
 if [[ $HT_STEAM_ROLES == 1 ]]; then
-    for shot in tweaks notice vent invent; do
+    shots="tweaks evil notice vent invent summary"
+    result="PASS Vent"
+    if [[ $HT_STEAM_STUDIO == 1 ]]; then
+        shots="player kill eject meeting pets"
+        result="PASS studio"
+    fi
+    for shot in $shots; do
         wait_for host "SHOT $shot" "$host"
         read -r display </tmp/ht-host/output
         XDG_RUNTIME_DIR=/tmp/ht-host WAYLAND_DISPLAY="$display" timeout 8s grim "$work/host-data/BepInEx/$shot.png"
         touch "$work/host-data/BepInEx/$shot.done"
     done
-    wait_for host 'PASS Mario' "$host"
+    wait_for host "$result" "$host"
     exit 0
 fi
 launch guest "$work/guest" &
@@ -173,6 +181,9 @@ touch "$work/host-data/BepInEx/start.ready"
 wait_for host 'PASS match' "$host"
 touch "$work/guest-data/BepInEx/host.checked"
 wait_for guest 'PASS match' "$guest"
+touch "$work/host-data/BepInEx/evil.ready"
+wait_for host 'PASS peer' "$host"
+wait_for guest 'PASS peer' "$guest"
 RUN
     tail -n 14 "$result/launcher.log" >&2
     exit 1

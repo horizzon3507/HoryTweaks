@@ -2,135 +2,262 @@ using AmongUs.AnimationTestScene;
 using BepInEx.Unity.IL2CPP.Utils;
 using System;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using TMPro;
 using UnityEngine;
 
 namespace HoryTweaks;
 
-// Records the next animation the studio's scene plays. The scene hides its own canvas while one is on
-// screen, which marks where the recording starts and ends.
+// The game hides the canvas during a cutscene. Player and Pets instead render a single live view.
 internal static partial class AnimationStudio
 {
-    private const int Fps = 20, MaxFrames = 300, MaxWidth = 640;
-    private static readonly List<Frame> frames = new();
-    private static bool armed, recording;
-    private static TextMeshProUGUI tab, status;
-    private static volatile string finished;
+    private const int Fps = 60;
+    private static bool recording, playing, hidden, renderingAudio;
+    private static float previousDelta;
+    private static int previousRate, sampleRate;
+    private static Texture2D screen;
+    private static RenderTexture closeup;
+    private static FrameStore frames;
+    private static byte[] rgb;
+    private static MemoryStream sound;
+    private static TextMeshProUGUI status;
+    private static Task<string> saving;
+    private static ExportFormat output;
+    private static int seconds = 2;
+    private static float deadline;
 
     private static string Folder => Path.Combine(BanManager.DataPath, "HT-DATA", "Animations");
-    private static ExportFormat Format => (ExportFormat)Math.Clamp(Main.AnimationFormat.Value, 0, 4);
+    private static ExportFormat Format => (ExportFormat)Math.Clamp(Main.AnimationFormat.Value, 0, (int)ExportFormat.Avi);
 
     private static string FormatName(ExportFormat format) => format switch
     {
         ExportFormat.Gif => "GIF",
         ExportFormat.Apng => "APNG",
+        ExportFormat.Avi => "AVI",
         ExportFormat.Frames => Translator.Get("studioFrames"),
         ExportFormat.Sheet => Translator.Get("studioSheet"),
         _ => Translator.Get("studioStill")
     };
 
-    private static void ExportRow(Ui ui, Transform root)
+    private static void ExportBar(Ui ui, Transform root)
     {
-        var format = ui.Button(root, "", new(-255f, -195f), new(250f, 40f), () =>
+        var format = ui.Button(root, "", new(-525f, -257f), new(202f, 38f), () =>
         {
-            Main.AnimationFormat.Value = ((int)Format + 1) % 5;
-            foreach (var action in refresh) action();
+            Main.AnimationFormat.Value = ((int)Format + 1) % ((int)ExportFormat.Avi + 1);
+            Redraw();
         }, ButtonColor);
-        refresh.Add(() => format.text = $"{Translator.Get("studioFormat")}: {FormatName(Format)}");
-        ui.Button(root, Translator.Get("studioRecord"), new(35f, -195f), new(310f, 40f), () =>
+        var audio = ui.Button(root, "", new(-315f, -257f), new(202f, 38f), () =>
         {
-            armed = true;
-            Show(false);
-            tab.text = "REC";
-        }, Accent);
-        ui.Button(root, Translator.Get("studioPhoto"), new(290f, -195f), new(180f, 40f), () =>
-        {
-            Show(false);
-            scene.StartCoroutine(Photo());
+            Main.AnimationSound.Value = !(Format == ExportFormat.Avi && Main.AnimationSound.Value);
+            if (Main.AnimationSound.Value) Main.AnimationFormat.Value = (int)ExportFormat.Avi;
+            Redraw();
         }, ButtonColor);
-        status = ui.Text(root, "", new(0f, -240f), new(770f, 30f), 15f);
+        audio.transform.parent.name = "HT.Sound";
+        var quality = ui.Text(root, "", new(-105f, -257f), new(198f, 38f), 17f);
+        refresh.Add(() =>
+        {
+            format.text = FormatName(Format);
+            audio.text = Translator.Get("studioAudio") + (Format == ExportFormat.Avi && Main.AnimationSound.Value ? ": ON" : ": OFF");
+            quality.text = Format switch { ExportFormat.Gif => "GIF / 50 FPS", ExportFormat.Still => "PNG", _ => "60 FPS" };
+        });
+        if (Live)
+        {
+            var length = ui.Button(root, "", new(80f, -257f), new(146f, 38f), () =>
+            {
+                seconds = seconds % 5 + 1;
+                Redraw();
+            }, ButtonColor);
+            refresh.Add(() => length.text = $"{seconds} s");
+        }
+        else ui.Button(root, Translator.Get("studioPlay"), new(80f, -257f), new(146f, 38f), () => Play(false), ButtonColor);
+        ui.Button(root, Translator.Get("studioPhoto"), new(254f, -257f), new(180f, 38f), () => Play(true, true), ButtonColor);
+        var record = ui.Button(root, Translator.Get("studioExport"), new(490f, -257f), new(270f, 38f), () => Play(true), Accent);
+        record.transform.parent.name = "HT.Export";
+        status = ui.Text(root, "", new(0f, -296f), new(1240f, 32f), 16f);
+        if (saving != null) status.text = Translator.Get("studioSaving");
+    }
+
+    private static void Play(bool record, bool photo = false)
+    {
+        if (playing || recording || saving != null || choice >= clips.Count) return;
+        Type(Field.None);
+        if (Live && !view)
+        {
+            status.text = Translator.Get("studioNoView");
+            return;
+        }
+        status.text = "";
+        hidden = false;
+        playing = true;
+        deadline = Time.realtimeSinceStartup + 5f;
+        try
+        {
+            if (record)
+            {
+                output = photo ? ExportFormat.Still : Format;
+                previousDelta = Time.captureDeltaTime;
+                previousRate = Application.targetFrameRate;
+                recording = true;
+                Time.captureFramerate = Fps;
+                Application.targetFrameRate = Fps;
+                int height = Screen.height, width = Live ? height : Screen.width;
+                frames = new FrameStore(Folder, width, height);
+                rgb = new byte[width * height * 3];
+                screen = new Texture2D(width, height, TextureFormat.RGB24, false);
+                if (Live) closeup = new RenderTexture(width, height, 16);
+                if (output == ExportFormat.Avi && Main.AnimationSound.Value)
+                {
+                    sampleRate = AudioSettings.outputSampleRate;
+                    if (sampleRate <= 0 || AudioSettings.speakerMode != AudioSpeakerMode.Stereo || !AudioRenderer.Start())
+                        throw new InvalidOperationException("Stereo audio unavailable");
+                    renderingAudio = true;
+                    sound = new MemoryStream();
+                }
+                status.text = "REC";
+            }
+            if (!Live) clips[choice].Play();
+            if (record) scene.StartCoroutine(Record(frames));
+        }
+        catch (Exception error) { Stop(error); }
     }
 
     private static void Watch(AnimationTestScene current)
     {
-        if (finished is { } message)
+        if (saving is { IsCompleted: true } done)
         {
-            finished = null;
-            status.text = message;
-            Show(true);
+            saving = null;
+            if (status) status.text = done.IsFaulted ? Translator.Get("studioFailed", done.Exception.GetBaseException().Message)
+                : Translator.Get("studioSaved", "") + "HT-DATA/Animations/" + Path.GetFileName(done.Result);
         }
-        if (armed && !current.canvas.enabled)
-        {
-            (armed, recording) = (false, true);
-            frames.Clear();
-            current.StartCoroutine(Record(current));
-        }
-        else if (recording && (current.canvas.enabled || frames.Count >= MaxFrames))
+        if (!playing || Live) return;
+        if (!current.canvas.enabled) hidden = true;
+        else if (hidden) Stop();
+        else if (Time.realtimeSinceStartup > deadline) Stop(new TimeoutException("Animation did not start"));
+    }
+
+    // Scene changes can stop coroutines without advancing the iterator again.
+    [HarmonyPatch(typeof(ModManager), nameof(ModManager.LateUpdate)), HarmonyPostfix]
+    private static void CheckScene()
+    {
+        if (scene || !playing && !picture) return;
+        if (playing) Stop(new OperationCanceledException());
+        if (picture) Object.Destroy(picture);
+    }
+
+    private static void Stop(Exception error = null)
+    {
+        playing = false;
+        if (recording)
         {
             recording = false;
-            tab.text = "Studio";
-            Export(Format, frames.ToArray());
-            frames.Clear();
+            Time.captureDeltaTime = previousDelta;
+            Application.targetFrameRate = previousRate;
+            if (renderingAudio) AudioRenderer.Stop();
+            renderingAudio = false;
+            if (screen) Object.Destroy(screen);
+            if (closeup) Object.Destroy(closeup);
+            rgb = null;
+            var captured = frames;
+            frames = null;
+            var pcm = sound?.ToArray();
+            sound?.Dispose();
+            sound = null;
+            if (error == null && captured != null) Export(output, captured, pcm);
+            else captured?.Dispose();
         }
+        if (error == null || error is OperationCanceledException) return;
+        Logger.Exception(error, "AnimationStudio");
+        if (status) status.text = Translator.Get("studioFailed", error.Message);
     }
 
-    private static System.Collections.IEnumerator Record(AnimationTestScene current)
+    private static System.Collections.IEnumerator Record(FrameStore session)
     {
-        var screen = new Texture2D(Screen.width, Screen.height, TextureFormat.RGB24, false);
-        int factor = Math.Max(1, (Screen.width + MaxWidth - 1) / MaxWidth);
-        float next = Time.unscaledTime;
-        while (recording && frames.Count < MaxFrames)
+        var end = new WaitForEndOfFrame();
+        int limit = Live ? output == ExportFormat.Still ? 1 : seconds * Fps : 15 * Fps;
+        while (session == frames)
         {
-            yield return new WaitForEndOfFrame();
-            if (!recording || current.canvas.enabled) break;
-            if (Time.unscaledTime < next) continue;
-            // A late frame fills the slots it missed, so the animation keeps its real speed.
-            var frame = Grab(screen, factor);
-            for (; next <= Time.unscaledTime && frames.Count < MaxFrames; next += 1f / Fps) frames.Add(frame);
-        }
-        Object.Destroy(screen);
-    }
-
-    private static System.Collections.IEnumerator Photo()
-    {
-        var button = tab.transform.parent.gameObject;
-        button.SetActive(false);
-        yield return new WaitForEndOfFrame();
-        yield return new WaitForEndOfFrame();
-        var screen = new Texture2D(Screen.width, Screen.height, TextureFormat.RGB24, false);
-        var frame = Grab(screen, 1);
-        Object.Destroy(screen);
-        button.SetActive(true);
-        Export(ExportFormat.Still, [frame]);
-    }
-
-    private static Frame Grab(Texture2D screen, int factor)
-    {
-        screen.ReadPixels(new Rect(0, 0, screen.width, screen.height), 0, 0);
-        byte[] pixels = screen.GetRawTextureData();
-        return AnimationExport.Shrink(pixels, screen.width, screen.height, factor);
-    }
-
-    // Encoding takes a moment, so it runs beside the game.
-    private static void Export(ExportFormat format, Frame[] recorded)
-    {
-        status.text = Translator.Get("studioSaving");
-        Show(true);
-        string folder = Folder, name = $"{DateTime.Now:yyyyMMdd-HHmmss}-{format.ToString().ToLowerInvariant()}";
-        Task.Run(() =>
-        {
+            yield return end;
+            if (session != frames) yield break;
+            if (!Live && scene.canvas.enabled) continue;
+            hidden = true;
             try
             {
-                // The translator circles digits in its arguments to get past the chat filter, so add the path after.
-                string file = Path.GetFileName(AnimationExport.Save(folder, name, format, recorded, Fps));
-                finished = Translator.Get("studioSaved", "") + "HT-DATA/Animations/" + file;
+                Grab();
+                if (renderingAudio) GrabAudio();
+                if (session.Count >= limit) Stop();
             }
-            catch (Exception error)
-            {
-                Logger.Exception(error, "AnimationExport");
-                finished = Translator.Get("studioFailed", error.Message);
-            }
+            catch (Exception error) { Stop(error); }
+        }
+    }
+
+    private static void Grab()
+    {
+        if (!Live && (Screen.width != frames.Width || Screen.height != frames.Height))
+            throw new InvalidOperationException("Screen size changed");
+        var active = RenderTexture.active;
+        try
+        {
+            if (Live) RenderView();
+            screen.ReadPixels(new Rect(0, 0, frames.Width, frames.Height), 0, 0, false);
+        }
+        finally { RenderTexture.active = active; }
+        // Copy whole scanlines, flipping Unity's bottom-up RGB without allocating a second texture.
+        var pixels = screen.GetWritableImageData(0);
+        int stride = frames.Width * 3;
+        for (int y = 0; y < frames.Height; y++)
+            Marshal.Copy(pixels + y * stride, rgb, (frames.Height - 1 - y) * stride, stride);
+        frames.Add(rgb);
+    }
+
+    private static void RenderView()
+    {
+        if (!view) throw new InvalidOperationException(Translator.Get("studioNoView"));
+        var position = view.localPosition;
+        var camera = stageCamera.transform.localPosition;
+        float size = stageCamera.orthographicSize;
+        try
+        {
+            view.localPosition = new(30f, 0f, 0f);
+            stageCamera.transform.localPosition = new(30f, 0f, -20f);
+            stageCamera.orthographicSize = mode == Mode.Player ? 2.4f : 1.5f;
+            stageCamera.targetTexture = closeup;
+            stageCamera.Render();
+            RenderTexture.active = closeup;
+        }
+        finally
+        {
+            stageCamera.targetTexture = picture;
+            stageCamera.transform.localPosition = camera;
+            stageCamera.orthographicSize = size;
+            view.localPosition = position;
+        }
+    }
+
+    private static unsafe void GrabAudio()
+    {
+        int count = AudioRenderer.GetSampleCountForCaptureFrame() * 2;
+        if (count <= 0 || count > sampleRate * 2) throw new InvalidOperationException("Audio unavailable");
+        var samples = new float[count];
+        fixed (float* data = samples)
+            if (!AudioRenderer.Internal_AudioRenderer_Render(data, count)) throw new IOException("Audio capture failed");
+        foreach (float sample in samples)
+        {
+            short pcm = (short)(Math.Clamp(sample, -1f, 1f) * short.MaxValue);
+            sound.WriteByte((byte)pcm);
+            sound.WriteByte((byte)(pcm >> 8));
+        }
+    }
+
+    private static void Export(ExportFormat format, FrameStore recorded, byte[] pcm)
+    {
+        int rate = sampleRate;
+        if (pcm != null) Array.Resize(ref pcm, recorded.Count * rate / Fps * 4);
+        status.text = Translator.Get("studioSaving");
+        string folder = Folder, name = $"{DateTime.Now:yyyyMMdd-HHmmss-fff}-{mode}-{format}";
+        saving = Task.Run(() =>
+        {
+            using (recorded) return AnimationExport.Save(folder, name, format, recorded, Fps, pcm, rate);
         });
     }
 }

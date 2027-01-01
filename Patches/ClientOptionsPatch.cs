@@ -78,7 +78,7 @@ namespace HoryTweaks
         {
             var stamp = __instance.ModStamp;
             if (!stamp) return;
-            if (Main.EssentialBadge.Value && (ExileController.Instance ||
+            if (Main.EssentialBadge.Value && (AnimationStudio.InScene || ExileController.Instance ||
                 call && call.isActiveAndEnabled))
             {
                 if (stamp.enabled)

@@ -7,23 +7,34 @@ using UnityEngine.UI;
 
 namespace HoryTweaks;
 
-// A panel over the game's animation test scene. It sets a name and two characters that exist only there:
-// "you", which every page shows, and the other one, who kills you or gets killed by you.
+// The native inspector stays in place. Only its page's content changes when Studio is selected.
 [HarmonyPatch]
 internal static partial class AnimationStudio
 {
+    private enum Field { None, Name, OtherName, Search }
+    private enum Mode { Player, Kill, Eject, Meeting, Pets }
+
     private const int NameLimit = 20;
-    private static readonly Color PanelColor = new(0.07f, 0.07f, 0.09f, 0.98f);
+    private static readonly Color PanelColor = new(0.07f, 0.07f, 0.09f, 1f);
+    private static readonly Color BoxColor = new(0.12f, 0.12f, 0.15f, 1f);
     private static readonly Color ButtonColor = new(0.22f, 0.22f, 0.26f, 1f);
-    private static readonly Color Accent = new(0f, 0.55f, 0.85f, 1f);
+    private static readonly Color Accent = new(0.03f, 0.41f, 0.66f, 1f);
 
     private static AnimationTestScene scene;
+    internal static bool InScene => scene;
+    private static AbstractAnimationTestScenePage current;
+    private static Mode mode;
+    private static bool Live => mode is Mode.Player or Mode.Pets;
+    private static bool classic;
+    private static readonly Dictionary<Mode, TextMeshProUGUI> switches = new();
+    private static readonly HashSet<Mode> enabled = new();
+    private static GameObject original;
     private static GameObject panel;
-    private static TextMeshProUGUI nameText;
-    private static bool typing;
+    private static Field typing;
     private static readonly List<Action> refresh = new();
 
     private static string Name => Main.AnimationName.Value.Length > 0 ? Main.AnimationName.Value : DataManager.Player.Customization.Name;
+    private static string OtherName => Main.AnimationOtherName.Value.Length > 0 ? Main.AnimationOtherName.Value : Translator.Get("studioOther");
 
     // One of the two characters. A color of -1 or an empty outfit follows what the player wears.
     private sealed record Character(string Label, BepInEx.Configuration.ConfigEntry<int> Color, BepInEx.Configuration.ConfigEntry<string> Saved)
@@ -31,16 +42,61 @@ internal static partial class AnimationStudio
         internal int ColorId => Color.Value >= 0 && Color.Value < Palette.PlayerColors.Length
             ? Color.Value : DataManager.Player.Customization.Color;
         internal Outfit Outfit => Saved.Value.Length > 0 ? Outfit.Parse(Saved.Value) : OutfitPresets.Current;
+
+        internal NetworkedPlayerInfo.PlayerOutfit Worn()
+        {
+            var outfit = Outfit;
+            return new()
+            {
+                PlayerName = Label == "studioYou" ? Name : OtherName,
+                ColorId = ColorId,
+                HatId = outfit.Hat,
+                SkinId = outfit.Skin,
+                VisorId = outfit.Visor,
+                PetId = outfit.Pet,
+                NamePlateId = outfit.Plate
+            };
+        }
+
+        internal NetworkedPlayerInfo.PlayerOutfit Bare() => new()
+        {
+            PlayerName = "",
+            ColorId = ColorId,
+            HatId = HatData.EmptyId,
+            SkinId = SkinData.EmptyId,
+            VisorId = VisorData.EmptyId,
+            PetId = PetData.EmptyId,
+            NamePlateId = NamePlateData.EmptyId
+        };
+
+        // A profile that never wore an item has it blank; every saved part needs an id.
+        internal Outfit Complete()
+        {
+            var outfit = Outfit;
+            return new(Filled(outfit.Hat, HatData.EmptyId), Filled(outfit.Skin, SkinData.EmptyId),
+                Filled(outfit.Visor, VisorData.EmptyId), Filled(outfit.Pet, PetData.EmptyId), Filled(outfit.Plate, NamePlateData.EmptyId));
+        }
     }
 
     private static Character You => new("studioYou", Main.AnimationColor, Main.AnimationOutfit);
     private static Character Other => new("studioOther", Main.AnimationOtherColor, Main.AnimationOtherOutfit);
 
+    private static string Filled(string id, string empty) => string.IsNullOrEmpty(id) ? empty : id;
+
+    private static string ColorName(byte id) =>
+        id < Palette.ColorNames.Length && TranslationController.InstanceExists
+            ? TranslationController.Instance.GetString(Palette.ColorNames[id]) : id.ToString();
+
     [HarmonyPatch(typeof(AnimationTestScene), nameof(AnimationTestScene.Awake)), HarmonyPostfix]
     private static void Opened(AnimationTestScene __instance)
     {
         scene = __instance;
-        typing = armed = recording = false;
+        current = null;
+        panel = original = null;
+        typing = Field.None;
+        switches.Clear();
+        enabled.Clear();
+        Array.Clear(catalog);
         Apply();
         try { Build(); }
         catch (Exception error) { Logger.Exception(error, "AnimationStudio"); }
@@ -58,200 +114,159 @@ internal static partial class AnimationStudio
         data.SetSkin(outfit.Skin);
         data.SetVisor(outfit.Visor);
         data.SetPet(outfit.Pet);
+        if (HatManager.Instance) data.nameplate = HatManager.Instance.GetNamePlateById(outfit.Plate);
     }
 
     private static void Changed()
     {
+        ReleaseView();
         Apply();
-        foreach (var action in refresh) action();
-        // Pages build their characters when shown.
-        var page = scene && scene.currentTab ? scene.currentTab.Page : null;
-        if (!page) return;
-        page.OnHide();
-        page.OnShow();
+        if (Live && current)
+        {
+            current.OnHide();
+            current.OnShow();
+        }
+        Redraw();
     }
 
-    // Every kill animation passes through here, the long variant included. The scene fills both roles with "you".
+    private static void Redraw()
+    {
+        foreach (var action in refresh) action();
+    }
+
     [HarmonyPatch(typeof(OverlayKillAnimation), nameof(OverlayKillAnimation.Initialize)), HarmonyPrefix]
     private static void Cast([HarmonyArgument(0)] KillOverlayInitData initData)
     {
-        if (!scene || initData == null) return;
-        var other = Other;
-        var outfit = other.Outfit;
-        var them = new NetworkedPlayerInfo.PlayerOutfit
+        if (!scene || !playing || mode != Mode.Kill || initData == null) return;
+        initData.killerOutfit = (Main.AnimationKiller.Value ? You : Other).Worn();
+        initData.victimOutfit = (Main.AnimationKiller.Value ? Other : You).Worn();
+        initData.killerBodyType = initData.victimBodyType = classic ? PlayerBodyTypes.Classic : PlayerBodyTypes.Normal;
+    }
+
+    [HarmonyPatch(typeof(AprilFoolsMode), nameof(AprilFoolsMode.ShouldClassicMode)), HarmonyPostfix]
+    private static void Classic(ref bool __result)
+    {
+        if (scene && playing && mode == Mode.Meeting) __result = classic;
+    }
+
+    // The classic card holds both its old drawn title and the translated one, on top of each other.
+    [HarmonyPatch(typeof(CheckClassicText), nameof(CheckClassicText.OnEnable)), HarmonyPostfix]
+    private static void OneTitle(CheckClassicText __instance)
+    {
+        if (!scene || !playing || mode != Mode.Meeting) return;
+        foreach (var title in __instance.GetComponentsInChildren<TextMeshPro>()) title.gameObject.SetActive(false);
+    }
+
+    private static void SwitchPage(AbstractAnimationTestScenePage page)
+    {
+        ReleaseView();
+        typing = Field.None;
+        if (original) original.SetActive(true);
+        if (panel) panel.SetActive(false);
+        SetStage(false);
+        current = page;
+        original = null;
+        if (!page) return;
+        if (page.TryCast<AnimationTestSceneExitPage>() is { } exit)
         {
-            PlayerName = Translator.Get("studioOther"),
-            ColorId = other.ColorId,
-            HatId = outfit.Hat,
-            SkinId = outfit.Skin,
-            VisorId = outfit.Visor,
-            PetId = outfit.Pet,
-            NamePlateId = outfit.Plate
-        };
-        if (Main.AnimationKiller.Value) initData.victimOutfit = them;
-        else initData.killerOutfit = them;
+            if (!exit.exiting) exit.Exit();
+            return;
+        }
+        if (!Enum.TryParse(page.name, out mode) || !switches.ContainsKey(mode)) return;
+        original = page.transform.Find(Content(mode)).gameObject;
+        if (enabled.Contains(mode)) Show(true);
     }
-
-    private static void Build()
-    {
-        refresh.Clear();
-        var interior = scene.canvas.transform.Find("Interior");
-        if (!interior) return;
-        var font = interior.GetComponentInChildren<TextMeshProUGUI>(true)?.font;
-        var ui = new Ui(font);
-
-        tab = ui.Button(interior, "Studio", new(290f, 325f), new(105f, 55f), () =>
-        {
-            // While armed, the button cancels the recording.
-            if (armed) (armed, tab.text) = (false, "Studio");
-            else Show(!panel.activeSelf);
-        }, Accent);
-
-        var root = ui.Box(interior, "HT.Studio", new(0f, -20f), new(800f, 540f), PanelColor);
-        panel = root.gameObject;
-        ui.Text(root, "HoryTweaks Studio", new(0f, 240f), new(400f, 40f), 28f);
-        ui.Button(root, "X", new(370f, 240f), new(40f, 40f), () => Show(false), ButtonColor);
-
-        ui.Text(root, Translator.Get("studioName"), new(-270f, 190f), new(200f, 36f), 20f);
-        nameText = ui.Button(root, "", new(30f, 190f), new(360f, 36f), () => Type(!typing), ButtonColor);
-        refresh.Add(() => nameText.text = typing ? $"{Main.AnimationName.Value}_" : Name);
-
-        Column(ui, root, You, -200f);
-        Column(ui, root, Other, 200f);
-
-        var role = ui.Button(root, "", new(0f, -150f), new(360f, 36f), () =>
-        {
-            Main.AnimationKiller.Value = !Main.AnimationKiller.Value;
-            Changed();
-        }, Accent);
-        refresh.Add(() => role.text = Translator.Get(Main.AnimationKiller.Value ? "studioKiller" : "studioVictim"));
-
-        ExportRow(ui, root);
-
-        foreach (var action in refresh) action();
-        panel.SetActive(false);
-    }
-
-    private static void Column(Ui ui, Transform root, Character who, float x)
-    {
-        ui.Text(root, Translator.Get(who.Label), new(x, 145f), new(300f, 36f), 24f);
-        Row(ui, root, x, 105f, "studioColor", () => ColorName((byte)who.ColorId), step => StepColor(who, step));
-        var items = HatManager.Instance;
-        Row(ui, root, x, 63f, "studioHat", () => ItemName(who.Outfit.Hat, HatData.EmptyId),
-            step => StepItem(who, step, items.allHats.Select(item => item.ProductId), HatData.EmptyId, o => o.Hat, (o, id) => o with { Hat = id }));
-        Row(ui, root, x, 21f, "studioSkin", () => ItemName(who.Outfit.Skin, SkinData.EmptyId),
-            step => StepItem(who, step, items.allSkins.Select(item => item.ProductId), SkinData.EmptyId, o => o.Skin, (o, id) => o with { Skin = id }));
-        Row(ui, root, x, -21f, "studioVisor", () => ItemName(who.Outfit.Visor, VisorData.EmptyId),
-            step => StepItem(who, step, items.allVisors.Select(item => item.ProductId), VisorData.EmptyId, o => o.Visor, (o, id) => o with { Visor = id }));
-        Row(ui, root, x, -63f, "studioPet", () => ItemName(who.Outfit.Pet, PetData.EmptyId),
-            step => StepItem(who, step, items.allPets.Select(item => item.ProductId), PetData.EmptyId, o => o.Pet, (o, id) => o with { Pet = id }));
-        ui.Button(root, Translator.Get("studioWorn"), new(x, -105f), new(300f, 34f), () =>
-        {
-            who.Color.Value = -1;
-            who.Saved.Value = "";
-            Changed();
-        }, ButtonColor);
-    }
-
-    private static void Row(Ui ui, Transform root, float x, float y, string label, Func<string> value, Action<int> step)
-    {
-        // Shift jumps ten at a time: there are hundreds of hats.
-        void Move(int direction) =>
-            step(Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift) ? direction * 10 : direction);
-        ui.Button(root, "<", new(x - 165f, y), new(40f, 36f), () => Move(-1), ButtonColor);
-        var text = ui.Text(root, "", new(x, y), new(280f, 36f), 18f);
-        ui.Button(root, ">", new(x + 165f, y), new(40f, 36f), () => Move(1), ButtonColor);
-        refresh.Add(() => text.text = $"{Translator.Get(label)}: {value()}");
-    }
-
-    private static void StepColor(Character who, int step)
-    {
-        byte[] ids = [.. Enumerable.Range(0, PlayerColor.Names.Length).Select(i => (byte)i)];
-        int at = Math.Max(0, Array.IndexOf(ids, (byte)who.ColorId));
-        who.Color.Value = ids[((at + step) % ids.Length + ids.Length) % ids.Length];
-        Changed();
-    }
-
-    private static void StepItem(Character who, int step, IEnumerable<string> all, string empty,
-        Func<Outfit, string> read, Func<Outfit, string, Outfit> write)
-    {
-        var ids = new List<string> { empty };
-        ids.AddRange(all.Where(id => id != empty));
-        var outfit = who.Outfit;
-        // A profile that never wore an item has it blank; every saved part needs an id.
-        outfit = new(Filled(outfit.Hat, HatData.EmptyId), Filled(outfit.Skin, SkinData.EmptyId),
-            Filled(outfit.Visor, VisorData.EmptyId), Filled(outfit.Pet, PetData.EmptyId), Filled(outfit.Plate, NamePlateData.EmptyId));
-        int at = Math.Max(0, ids.IndexOf(read(outfit)));
-        who.Saved.Value = write(outfit, ids[((at + step) % ids.Count + ids.Count) % ids.Count]).ToString();
-        Changed();
-    }
-
-    private static string Filled(string id, string empty) => string.IsNullOrEmpty(id) ? empty : id;
-
-    private static string ItemName(string id, string empty)
-    {
-        if (string.IsNullOrEmpty(id) || id == empty) return Translator.Get("studioNone");
-        int underscore = id.IndexOf('_');
-        return id[(underscore + 1)..].Replace('_', ' ');
-    }
-
-    private static string ColorName(byte id) =>
-        id < Palette.ColorNames.Length && TranslationController.InstanceExists
-            ? TranslationController.Instance.GetString(Palette.ColorNames[id]) : id.ToString();
 
     private static void Show(bool visible)
     {
-        if (!visible) Type(false);
-        panel.SetActive(visible);
-        if (!visible) return;
-        panel.transform.SetAsLastSibling();
-        foreach (var action in refresh) action();
+        if (!original || playing || recording) return;
+        typing = Field.None;
+        if (visible)
+        {
+            BuildPanel();
+            enabled.Add(mode);
+            Redraw();
+        }
+        else
+        {
+            enabled.Remove(mode);
+            ReleaseView();
+            if (panel) panel.SetActive(false);
+        }
+        SetStage(visible);
+        original.SetActive(!visible);
+        switches[mode].text = $"{mode} Studio: {(visible ? "ON" : "OFF")}";
     }
 
-    private static void Type(bool on)
+    private static void Type(Field field)
     {
-        if (typing == on) return;
-        typing = on;
-        if (on) refresh.ForEach(action => action());
-        else Changed();
+        if (typing == field) return;
+        bool named = typing is Field.Name or Field.OtherName;
+        typing = field;
+        if (named) Changed();
+        else Redraw();
     }
 
     [HarmonyPatch(typeof(AnimationTestScene), nameof(AnimationTestScene.Update)), HarmonyPostfix]
     private static void Frame(AnimationTestScene __instance)
     {
-        if (__instance != scene || !status) return;
+        if (__instance != scene) return;
+        var page = scene.currentTab ? scene.currentTab.Page : null;
+        if (current != page)
+        {
+            if (playing) Stop(new OperationCanceledException());
+            SwitchPage(page);
+        }
         Watch(__instance);
-        if (!typing) return;
+        if (!panel || !panel.activeInHierarchy || playing || recording) return;
+        if (Live) AttachView();
+        FitThumbnails();
+        float wheel = Input.mouseScrollDelta.y;
+        if (wheel != 0f && mode != Mode.Player) Turn(wheel < 0f ? 1 : -1);
+        if (Input.GetKeyDown(KeyCode.Escape))
+        {
+            if (typing != Field.None) Type(Field.None);
+            else Show(false);
+            return;
+        }
+        if (typing == Field.None) return;
         string typed = Input.inputString;
         if (string.IsNullOrEmpty(typed)) return;
-        string value = Main.AnimationName.Value;
+        var field = typing == Field.Name ? Main.AnimationName : typing == Field.OtherName ? Main.AnimationOtherName : null;
+        string value = field?.Value ?? search;
         // Typed text arrives as a string, so names in any script stay whole.
         foreach (var letter in typed)
         {
             if (letter is '\n' or '\r')
             {
-                Type(false);
+                Type(Field.None);
                 return;
             }
-            if (letter == '\b') value = value.Length > 0 ? value[..^1] : value;
+            if (letter == '\b' && value.Length > 0) value = value[..(value.Length - (char.IsSurrogatePair(value, Math.Max(0, value.Length - 2)) ? 2 : 1))];
             else if (!char.IsControl(letter) && letter is not ('<' or '>') && value.Length < NameLimit) value += letter;
         }
-        Main.AnimationName.Value = value;
-        nameText.text = $"{value}_";
+        if (field != null) field.Value = value;
+        else
+        {
+            if (search == value) return;
+            (search, pageNumber) = (value, 0);
+        }
+        Redraw();
     }
 
     // Plain uGUI pieces, the toolkit this scene is built with.
     private sealed class Ui(TMP_FontAsset font)
     {
-        internal Transform Box(Transform parent, string name, Vector2 position, Vector2 size, Color color)
+        internal Image Box(Transform parent, string name, Vector2 position, Vector2 size, Color color)
         {
             var go = new GameObject(name) { layer = parent.gameObject.layer };
             var rect = go.AddComponent<RectTransform>();
             rect.SetParent(parent, false);
             rect.anchoredPosition = position;
             rect.sizeDelta = size;
-            go.AddComponent<Image>().color = color;
-            return rect;
+            var image = go.AddComponent<Image>();
+            image.color = color;
+            return image;
         }
 
         internal TextMeshProUGUI Text(Transform parent, string value, Vector2 position, Vector2 size, float points)
@@ -267,17 +282,31 @@ internal static partial class AnimationStudio
             text.enableWordWrapping = false;
             text.overflowMode = TextOverflowModes.Ellipsis;
             text.fontSize = points;
+            text.fontSizeMax = points;
+            text.fontSizeMin = points * 0.8f;
+            text.enableAutoSizing = true;
             text.color = Color.white;
             text.raycastTarget = false;
             text.text = value;
             return text;
         }
 
-        internal TextMeshProUGUI Button(Transform parent, string label, Vector2 position, Vector2 size, Action click, Color color)
+        // A box that takes clicks and lights up under the pointer.
+        internal Image Area(Transform parent, string name, Vector2 position, Vector2 size, Action click, Color color)
         {
-            var box = Box(parent, label, position, size, color);
-            box.gameObject.AddComponent<Button>().onClick.AddListener(click);
-            return Text(box, label, Vector2.zero, size, 19f);
+            var box = Box(parent, name, position, size, color);
+            var button = box.gameObject.AddComponent<Button>();
+            button.targetGraphic = box;
+            var tints = button.colors;
+            tints.normalColor = new Color(0.8f, 0.8f, 0.8f, 1f);
+            tints.highlightedColor = Color.white;
+            tints.selectedColor = tints.normalColor;
+            button.colors = tints;
+            button.onClick.AddListener(click);
+            return box;
         }
+
+        internal TextMeshProUGUI Button(Transform parent, string label, Vector2 position, Vector2 size, Action click, Color color, float points = 18f) =>
+            Text(Area(parent, label, position, size, click, color).transform, label, Vector2.zero, size - new Vector2(8f, 0f), points);
     }
 }

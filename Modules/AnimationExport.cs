@@ -5,7 +5,7 @@ using System.Text;
 
 namespace HoryTweaks;
 
-internal enum ExportFormat { Gif, Apng, Frames, Sheet, Still }
+internal enum ExportFormat { Gif, Apng, Frames, Sheet, Still, Avi }
 
 // Top row first, three bytes per pixel.
 internal sealed record Frame(int Width, int Height, byte[] Rgb);
@@ -14,7 +14,8 @@ internal sealed record Frame(int Width, int Height, byte[] Rgb);
 internal static class AnimationExport
 {
     // Returns the file written, or the folder of a frame sequence.
-    internal static string Save(string folder, string name, ExportFormat format, IReadOnlyList<Frame> frames, int fps)
+    internal static string Save(string folder, string name, ExportFormat format, IReadOnlyList<Frame> frames, int fps,
+        byte[] audio = null, int sampleRate = 0)
     {
         if (frames.Count == 0) throw new InvalidOperationException("Nothing was recorded");
         Directory.CreateDirectory(folder);
@@ -25,11 +26,12 @@ internal static class AnimationExport
             for (int i = 0; i < frames.Count; i++) Write(Path.Combine(path, $"frame_{i:000}.png"), s => WritePng(s, frames[i]));
             return path;
         }
-        path += format == ExportFormat.Gif ? ".gif" : ".png";
+        path += format switch { ExportFormat.Gif => ".gif", ExportFormat.Avi => ".avi", _ => ".png" };
         Write(path, stream =>
         {
             if (format == ExportFormat.Gif) WriteGif(stream, frames, fps);
             else if (format == ExportFormat.Apng) WriteApng(stream, frames, fps);
+            else if (format == ExportFormat.Avi) WriteAvi(stream, frames, fps, audio, sampleRate);
             else if (format == ExportFormat.Sheet) WritePng(stream, Sheet(frames));
             else WritePng(stream, frames[frames.Count / 2]);
         });
@@ -69,13 +71,19 @@ internal static class AnimationExport
 
     internal static Frame Sheet(IReadOnlyList<Frame> frames)
     {
-        int width = frames[0].Width, height = frames[0].Height;
+        var first = frames[0];
+        int width = first.Width, height = first.Height;
         int columns = (int)Math.Ceiling(Math.Sqrt(frames.Count)), rows = (frames.Count + columns - 1) / columns;
+        if ((long)width * columns * height * rows * 3 > 256 * 1024 * 1024)
+            throw new InvalidOperationException("Sheet too large. Use a PNG sequence.");
         var rgb = new byte[width * columns * height * rows * 3];
         for (int i = 0; i < frames.Count; i++)
+        {
+            var frame = frames[i];
             for (int y = 0; y < height; y++)
-                Array.Copy(frames[i].Rgb, y * width * 3, rgb,
+                Array.Copy(frame.Rgb, y * width * 3, rgb,
                     (((i / columns) * height + y) * width * columns + (i % columns) * width) * 3, width * 3);
+        }
         return new(width * columns, height * rows, rgb);
     }
 
@@ -93,11 +101,12 @@ internal static class AnimationExport
         int sequence = 0;
         for (int i = 0; i < frames.Count; i++)
         {
+            var frame = frames[i];
             // Full frame, 1/fps seconds, replacing what was there.
-            Chunk(stream, "fcTL", [.. Big(sequence++), .. Big(frames[i].Width), .. Big(frames[i].Height), .. Big(0), .. Big(0),
+            Chunk(stream, "fcTL", [.. Big(sequence++), .. Big(frame.Width), .. Big(frame.Height), .. Big(0), .. Big(0),
                 0, 1, (byte)(fps >> 8), (byte)fps, 0, 0]);
-            if (i == 0) Chunk(stream, "IDAT", Compress(frames[i]));
-            else Chunk(stream, "fdAT", [.. Big(sequence++), .. Compress(frames[i])]);
+            if (i == 0) Chunk(stream, "IDAT", Compress(frame));
+            else Chunk(stream, "fdAT", [.. Big(sequence++), .. Compress(frame)]);
         }
         Chunk(stream, "IEND", []);
     }
@@ -150,7 +159,8 @@ internal static class AnimationExport
     internal static void WriteGif(Stream stream, IReadOnlyList<Frame> frames, int fps)
     {
         var (palette, index) = Quantize(frames);
-        int width = frames[0].Width, height = frames[0].Height, delay = Math.Max(2, (int)Math.Round(100.0 / fps));
+        var first = frames[0];
+        int width = first.Width, height = first.Height;
         void Short(int value) => stream.Write([(byte)value, (byte)(value >> 8)]);
         stream.Write(Encoding.ASCII.GetBytes("GIF89a"));
         Short(width);
@@ -160,10 +170,14 @@ internal static class AnimationExport
         // Loop forever.
         stream.Write([0x21, 0xFF, 11, .. Encoding.ASCII.GetBytes("NETSCAPE2.0"), 3, 1, 0, 0, 0]);
         var pixels = new byte[width * height];
-        foreach (var frame in frames)
+        // GIF uses centiseconds. Many players turn 1 cs into 10 cs, so sample at most 50 fps.
+        int count = Math.Max(1, (int)Math.Round(frames.Count * Math.Min(50, fps) / (double)fps));
+        int TimeAt(int i) => (int)Math.Round(i * 100d * frames.Count / (count * fps));
+        for (int n = 0; n < count; n++)
         {
+            var frame = frames[n * frames.Count / count];
             stream.Write([0x21, 0xF9, 4, 4]);
-            Short(delay);
+            Short(Math.Max(2, TimeAt(n + 1) - TimeAt(n)));
             stream.Write([0, 0, 0x2C]);
             Short(0);
             Short(0);
@@ -174,6 +188,90 @@ internal static class AnimationExport
             Lzw(stream, pixels);
         }
         stream.WriteByte(0x3B);
+    }
+
+    // Lossless PNG video with optional interleaved stereo PCM, without an external video encoder.
+    internal static void WriteAvi(Stream stream, IReadOnlyList<Frame> frames, int fps, byte[] pcm, int rate)
+    {
+        using var writer = new BinaryWriter(stream, Encoding.ASCII, true);
+        var first = frames[0];
+        bool sound = pcm != null && rate > 0;
+        int size = first.Width * first.Height * 3;
+        var index = new List<(string Id, int Offset, int Size)>();
+        void Id(string id) => writer.Write(Encoding.ASCII.GetBytes(id));
+        void Ints(params int[] numbers) { foreach (int value in numbers) writer.Write(value); }
+        long Begin(string id)
+        {
+            Id(id);
+            writer.Write(0);
+            return stream.Position;
+        }
+        int End(long start)
+        {
+            long end = stream.Position;
+            int length = checked((int)(end - start));
+            stream.Position = start - 4;
+            writer.Write(length);
+            stream.Position = end;
+            if ((length & 1) != 0) writer.Write((byte)0);
+            return length;
+        }
+        long riff = Begin("RIFF");
+        Id("AVI ");
+        long header = Begin("LIST");
+        Id("hdrl");
+        long main = Begin("avih");
+        Ints(1000000 / fps, 0, 0, 0x10, frames.Count, 0, sound ? 2 : 1, size, first.Width, first.Height, 0, 0, 0, 0);
+        End(main);
+        long video = Begin("LIST");
+        Id("strl");
+        long vh = Begin("strh");
+        Id("vids");
+        Id("MPNG");
+        Ints(0, 0, 0, 1, fps, 0, frames.Count, size, -1, 0, 0, first.Width | first.Height << 16);
+        End(vh);
+        long format = Begin("strf");
+        Ints(40, first.Width, first.Height, 1 | 24 << 16);
+        Id("MPNG");
+        Ints(size, 0, 0, 0, 0);
+        End(format);
+        End(video);
+        if (sound)
+        {
+            long audio = Begin("LIST");
+            Id("strl");
+            long ah = Begin("strh");
+            Id("auds");
+            Ints(0, 0, 0, 0, 4, rate * 4, 0, pcm.Length / 4, rate * 4 / fps, -1, 4, 0, 0);
+            End(ah);
+            long wave = Begin("strf");
+            Ints(1 | 2 << 16, rate, rate * 4, 4 | 16 << 16);
+            End(wave);
+            End(audio);
+        }
+        End(header);
+        long movie = Begin("LIST");
+        Id("movi");
+        for (int i = 0; i < frames.Count; i++)
+        {
+            long image = Begin("00dc");
+            WritePng(stream, frames[i]);
+            index.Add(("00dc", checked((int)(image - 8 - movie)), End(image)));
+            if (!sound) continue;
+            int start = i * rate / fps * 4, end = (i + 1) * rate / fps * 4;
+            long samples = Begin("01wb");
+            writer.Write(pcm, start, end - start);
+            index.Add(("01wb", checked((int)(samples - 8 - movie)), End(samples)));
+        }
+        End(movie);
+        long idx = Begin("idx1");
+        foreach (var entry in index)
+        {
+            Id(entry.Id);
+            Ints(0x10, entry.Offset, entry.Size);
+        }
+        End(idx);
+        End(riff);
     }
 
     // Colors are grouped by the top five bits of each channel.

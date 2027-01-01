@@ -31,6 +31,35 @@ internal static class ExportTests
         check(chunks.Where(c => c.Type is "fcTL" or "fdAT").Select(c => (int)c.Data[3]).SequenceEqual([0, 1, 2, 3, 4]), "apng sequence");
         check(Inflate(chunks[5].Data[4..], 160, 120).SequenceEqual(frames[1].Rgb), "apng pixels");
 
+        using var store = new FrameStore(Path.GetTempPath(), 2, 2);
+        for (int i = 0; i < 60; ++i) store.Add(Enumerable.Repeat((byte)i, 12).ToArray());
+        check(store[59].Rgb[0] == 59 && store[2].Rgb[0] == 2, "disk-backed frames support out-of-order reads");
+        using var second = new MemoryStream();
+        AnimationExport.WriteApng(second, store, 60);
+        var delays = Chunks(second.ToArray(), check).Where(c => c.Type == "fcTL").ToArray();
+        check(delays.Length == 60 && delays.All(c => c.Data.AsSpan(20, 4).SequenceEqual(new byte[] {0, 1, 0, 60})), "60 frames in one APNG second");
+        using var gifSecond = new MemoryStream();
+        AnimationExport.WriteGif(gifSecond, store, 60);
+        check(Gif(gifSecond.ToArray(), out int step).Count * step == 100, "GIF timing preserves one second");
+
+        using var movie = new MemoryStream();
+        byte[] pcm = new byte[48000 * 4];
+        random.NextBytes(pcm);
+        AnimationExport.WriteAvi(movie, store, 60, pcm, 48000);
+        var avi = movie.ToArray();
+        int start = avi.AsSpan().IndexOf("movi"u8);
+        int index = avi.AsSpan().LastIndexOf("idx1"u8);
+        check(start > 0 && index > start && BitConverter.ToInt32(avi, index + 4) == 120 * 16, "AVI interleaves 60 frames with 60 audio blocks");
+        var unpacked = new List<byte>();
+        for (int entry = index + 8; entry < avi.Length; entry += 16)
+        {
+            int pos = start + BitConverter.ToInt32(avi, entry + 8);
+            int length = BitConverter.ToInt32(avi, entry + 12);
+            check(avi.AsSpan(entry, 4).SequenceEqual(avi.AsSpan(pos, 4)) && length == BitConverter.ToInt32(avi, pos + 4), "AVI chunk index");
+            if (avi[pos + 1] == '1') unpacked.AddRange(avi[(pos + 8)..(pos + 8 + length)]);
+        }
+        check(unpacked.SequenceEqual(pcm), "one second of stereo audio survives interleaving");
+
         var sheet = AnimationExport.Sheet(frames);
         check(sheet.Width == 320 && sheet.Height == 240 && sheet.Rgb.AsSpan(160 * 3, 160 * 3).SequenceEqual(frames[1].Rgb.AsSpan(0, 480)), "sheet grid");
 

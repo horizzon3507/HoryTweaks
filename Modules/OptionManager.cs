@@ -69,7 +69,7 @@ internal static class OptionManager
         originalShield = null;
     }
 
-    private static void SyncGameOptions()
+    internal static void SyncGameOptions()
     {
         if (!GameManager.Instance) return;
         var options = GameOptionsManager.Instance.CurrentGameOptions;
@@ -93,6 +93,7 @@ internal static class OptionManager
     {
         ChatDelivery.LeaveRoom();
         Utils.CanCallMeetings = true;
+        EvilRoles.ShowConfirm();
         if (!originalCooldown.HasValue && !originalShield.HasValue) return;
         if (Main.NormalOptions != null)
         {

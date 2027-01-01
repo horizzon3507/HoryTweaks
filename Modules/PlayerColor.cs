@@ -24,16 +24,12 @@ public partial class Main
         Banana = 14,
         Gray = 15,
         Tan = 16,
-        Coral = 17,
-        Fortegreen = 18
+        Coral = 17
     }
 }
 
 internal static class PlayerColor
 {
-    // Any id outside the palette. 18 is the one known as Fortegreen.
-    internal const byte NoColor = byte.MaxValue;
-
     internal static readonly string[] Names = Enum.GetNames<Main.ColorToString>()
         .Select(color => color.ToLowerInvariant()).ToArray();
 

@@ -33,6 +33,7 @@ public partial class Main : BasePlugin
     public static ConfigEntry<bool> ScrollZoom { get; private set; }
     public static ConfigEntry<bool> ChatDarkMode { get; private set; }
     public static ConfigEntry<bool> BetterColorblindText { get; private set; }
+    public static ConfigEntry<bool> EssentialBadge { get; private set; }
     public static ConfigEntry<bool> UnlockEverything { get; private set; }
     public static ConfigEntry<bool> LobbyMusic { get; private set; }
     public static ConfigEntry<bool> DisableInfoWhenDead { get; private set; }
@@ -42,15 +43,16 @@ public partial class Main : BasePlugin
     public static ConfigEntry<bool> DisableLobbyInfo { get; private set; }
     internal const int OutfitSlots = 6;
     public static ConfigEntry<int> FavoriteColor { get; private set; }
-    public static ConfigEntry<int> WornColor { get; private set; }
     // The animation test scene's own name and two characters.
     public static ConfigEntry<string> AnimationName { get; private set; }
+    public static ConfigEntry<string> AnimationOtherName { get; private set; }
     public static ConfigEntry<int> AnimationColor { get; private set; }
     public static ConfigEntry<string> AnimationOutfit { get; private set; }
     public static ConfigEntry<int> AnimationOtherColor { get; private set; }
     public static ConfigEntry<string> AnimationOtherOutfit { get; private set; }
     public static ConfigEntry<bool> AnimationKiller { get; private set; }
     public static ConfigEntry<int> AnimationFormat { get; private set; }
+    public static ConfigEntry<bool> AnimationSound { get; private set; }
     public static ConfigEntry<int> OutfitSlot { get; private set; }
     internal static readonly ConfigEntry<string>[] Outfits = new ConfigEntry<string>[OutfitSlots];
 
@@ -112,6 +114,7 @@ public partial class Main : BasePlugin
         ChatDarkMode = Config.Bind("Client Options", "Chat Dark Mode", true);
         BetterColorblindText = Config.Bind("Client Options", "Better Colorblind Text", true);
         UnlockEverything = Config.Bind("Client Options", "Unlock Everything", false);
+        EssentialBadge = Config.Bind("Client Options", "Essential Badge", false);
         LobbyMusic = Config.Bind("Client Options", "Lobby Music", false);
         DisableInfoWhenDead = Config.Bind("Client Options", "Disable Task/Kill View", false);
         DisableCommandHelper = Config.Bind("Client Options", "Disable Command Helper", false);
@@ -119,14 +122,15 @@ public partial class Main : BasePlugin
         DisableChatModifier = Config.Bind("Client Options", "Disable Chat Modifications", false);
         DisableLobbyInfo = Config.Bind("Client Options", "Disable Lobby Info", false);
         FavoriteColor = Config.Bind("Profile", "Favorite Color", -1);
-        WornColor = Config.Bind("Profile", "Hidden Color", -1);
         AnimationName = Config.Bind("Animations", "Name", "");
+        AnimationOtherName = Config.Bind("Animations", "Other Name", "");
         AnimationColor = Config.Bind("Animations", "Your Color", -1);
         AnimationOutfit = Config.Bind("Animations", "Your Outfit", "");
         AnimationOtherColor = Config.Bind("Animations", "Other Color", 1);
         AnimationOtherOutfit = Config.Bind("Animations", "Other Outfit", "");
         AnimationKiller = Config.Bind("Animations", "You Are The Killer", true);
-        AnimationFormat = Config.Bind("Animations", "Export Format", 0);
+        AnimationFormat = Config.Bind("Animations", "Export Format", 1);
+        AnimationSound = Config.Bind("Animations", "Sound", false);
         OutfitSlot = Config.Bind("Profile", "Outfit Preset", 0);
         for (int i = 0; i < Outfits.Length; i++)
             Outfits[i] = Config.Bind("Profile", $"Outfit {i + 1}", "");

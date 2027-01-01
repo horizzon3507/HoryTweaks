@@ -12,25 +12,29 @@ namespace HoryTweaks
             try
             {
                 ClientOptionItem.Build(__instance,
-                [
-                    new("gameMaster", Main.GM, WarnGameMaster),
-                    new("evilRoom", Main.EvilRoom, HostFeatures.RoomChoiceChanged),
+                ("tweaksDisplay", [
                     new("showFPS", Main.ShowFps),
-                    new("disableInfoWhenDead", Main.DisableInfoWhenDead, MeetingHudStartPatch.RefreshVisibility),
-                    new("autoStart", Main.AutoStart, GameStartManagerUpdatePatch.ToggleAutoStart),
-                    new("instantStart", Main.InstantStart),
 #if !ANDROID
                     new("scrollZoom", Main.ScrollZoom),
 #endif
-                    new("chatDarkMode", Main.ChatDarkMode, ChatTheme.ApplyToHud),
                     new("betterColorblindText", Main.BetterColorblindText, CosmeticsLayerPatch.UpdateAllColorblindText),
                     new("unlockEverything", Main.UnlockEverything, UnlockEverything.SyncExistingManager),
-                    new("enableLobbyMusic", Main.LobbyMusic, LobbyMusicPatch.Refresh),
+                    new("essentialBadge", Main.EssentialBadge)
+                ]),
+                ("tweaksChat", [
+                    new("chatDarkMode", Main.ChatDarkMode, ChatTheme.ApplyToHud),
                     new("disableCommandHelper", Main.DisableCommandHelper, CommandHelper.Refresh),
-                    new("disableCompatibilityWarning", Main.DisableCompatibilityWarning),
                     new("disableChatModifier", Main.DisableChatModifier, ChatControllerThemePatch.RefreshInput),
+                    new("disableCompatibilityWarning", Main.DisableCompatibilityWarning),
+                    new("disableInfoWhenDead", Main.DisableInfoWhenDead, MeetingHudStartPatch.RefreshVisibility)
+                ]),
+                ("tweaksLobby", [
+                    new("gameMaster", Main.GM, WarnGameMaster),
+                    new("autoStart", Main.AutoStart, GameStartManagerUpdatePatch.ToggleAutoStart),
+                    new("instantStart", Main.InstantStart),
+                    new("enableLobbyMusic", Main.LobbyMusic, LobbyMusicPatch.Refresh),
                     new("disableLobbyInfo", Main.DisableLobbyInfo)
-                ]);
+                ]));
             }
             catch (Exception error) { Logger.Exception(error, "ClientOptionItem.Build"); }
         }
@@ -60,10 +64,38 @@ namespace HoryTweaks
         }
     }
 
-    [HarmonyPatch(typeof(ModManager), nameof(ModManager.ShowModStamp))]
+    [HarmonyPatch]
     internal static class ModStampPatch
     {
+        private static SpriteRenderer hidden;
+        private static MeetingCalledAnimation call;
+
+        [HarmonyPatch(typeof(MeetingCalledAnimation), nameof(MeetingCalledAnimation.Initialize)), HarmonyPostfix]
+        private static void Meeting(MeetingCalledAnimation __instance) => call = __instance;
+
+        [HarmonyPatch(typeof(ModManager), nameof(ModManager.LateUpdate)), HarmonyPostfix]
+        private static void Visibility(ModManager __instance)
+        {
+            var stamp = __instance.ModStamp;
+            if (!stamp) return;
+            if (Main.EssentialBadge.Value && (ExileController.Instance ||
+                call && call.isActiveAndEnabled))
+            {
+                if (stamp.enabled)
+                {
+                    hidden = stamp;
+                    stamp.enabled = false;
+                }
+            }
+            else if (hidden == stamp)
+            {
+                stamp.enabled = true;
+                hidden = null;
+            }
+        }
+
         // 256 pixels at this density match the size of the game's own stamp.
+        [HarmonyPatch(typeof(ModManager), nameof(ModManager.ShowModStamp)), HarmonyPostfix]
         public static void Postfix(ModManager __instance)
         {
             var icon = Utils.LoadSprite("HoryTweaks.Resources.Images.HoryTweaks-Mod.png", 240f);

@@ -61,9 +61,41 @@ Check(IntroCooldown.Instant(false) == new IntroCooldown(5, 13) && IntroCooldown.
 Check(EvilSelection.TasksPerKind * 3 <= byte.MaxValue && !EvilSelection.Any);
 EvilSelection.Paint = 18;
 Check(EvilSelection.Any);
-EvilSelection.Mario = EvilSelection.LightningKill = EvilSelection.HundredTasks = true;
+EvilSelection.Vent = EvilSelection.LightningKill = EvilSelection.HundredTasks = true;
 EvilSelection.Clear();
 Check(!EvilSelection.Any && EvilSelection.Paint == null);
+EvilSelection.Class = 18;
+Check(EvilSelection.Any);
+EvilSelection.Class = null;
+EvilSelection.Kill = KillKind.Cleaner;
+Check(EvilSelection.Any);
+EvilSelection.Clear();
+EvilSelection.FakeVisual = true;
+Check(EvilSelection.Any);
+EvilSelection.Clear();
+Check(!EvilSelection.Any && EvilSelection.Kill == KillKind.Off && !EvilSelection.FakeVisual);
+{
+    // Impostor roles are 1, 5 and 18, as in the game.
+    static bool Impostor(ushort role) => role is 1 or 5 or 18;
+    ushort[] Give(ushort[] drawn, int seat, ushort wanted)
+    {
+        RoleTrade.Give(drawn, seat, wanted, Impostor, new Random(1));
+        return drawn;
+    }
+    Check(Give([2, 0, 1], 0, 2).SequenceEqual<ushort>([2, 0, 1]));
+    Check(Give([0, 2, 1], 0, 2).SequenceEqual<ushort>([2, 0, 1]));
+    Check(Give([0, 1, 0], 0, 18).SequenceEqual<ushort>([18, 0, 0]));
+    Check(Give([5, 0, 1], 0, 3).SequenceEqual<ushort>([3, 5, 1]));
+    Check(Give([1, 0, 0], 0, 18).SequenceEqual<ushort>([18, 0, 0]));
+    Check(Give([0, 0, 0], 0, 2).SequenceEqual<ushort>([2, 0, 0]));
+    Check(Give([0, 0], 0, 1).SequenceEqual<ushort>([1, 0]));
+    for (int seed = 0; seed < 100; seed++)
+    {
+        ushort[] roles = [0, 1, 0, 5, 0, 0];
+        RoleTrade.Give(roles, 0, 18, Impostor, new Random(seed));
+        Check(roles[0] == 18 && roles.Count(Impostor) == 2);
+    }
+}
 var lobbyMode = new LobbyMode();
 Check(lobbyMode.Cooldown(1, null, 27.5f) == 2.5f);
 var shiftRates = lobbyMode.Rates(1, (1, 50), (2, 70), (1, 20));
@@ -518,13 +550,13 @@ Check(ChatCommand.Best("al", "Alfred", "Alex") == "Alex");
 Check(ChatCommand.Best("al", "Alfred", "Bob") == "Alfred");
 
 string[] palette = ["red","blue","green","pink","orange","yellow","black","white","purple","brown",
-    "cyan","lime","maroon","rose","banana","gray","tan","coral","fortegreen"];
+    "cyan","lime","maroon","rose","banana","gray","tan","coral"];
 for (int i = 0; i < palette.Length; ++i)
 {
     Check(PlayerColor.TryParse(palette[i].ToUpperInvariant(), out byte id) && id == i);
     Check(PlayerColor.TryParse(i.ToString(), out id) && id == i);
 }
-foreach (string invalid in new[] { null, "", "Red,Blue", "Blue, Green", "-1", "19", "255", "256", "999999999", "00.5", "Bl" })
+foreach (string invalid in new[] { null, "", "Red,Blue", "Blue, Green", "-1", "18", "19", "255", "256", "999999999", "00.5", "Bl" })
     Check(!PlayerColor.TryParse(invalid, out _));
 {
     var owner = new PlayerControl("host", 0, 0) { AmOwner = true };

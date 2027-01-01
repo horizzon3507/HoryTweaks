@@ -2,22 +2,18 @@ using UnityEngine;
 
 namespace HoryTweaks;
 
-// Host-only features from the Tweaks panels. Mario lets the host use vents with any role.
+// Host-only features from the Tweaks panels.
 [HarmonyPatch]
 internal static class HostFeatures
 {
-    // The choice is made when a room is created, so the current one keeps what it had.
-    internal static void RoomChoiceChanged()
-    {
-        var client = AmongUsClient.Instance;
-        if (client && client.AmConnected && HudManager.InstanceExists) Logger.SendInGame(Translator.Get("evilRoomNext"));
-    }
+    internal static bool Crew(NetworkedPlayerInfo data) =>
+        data && data.Role && !data.Role.IsImpostor && !data.IsDead && !data.Disconnected && data.Object && data.Object.AmOwner;
 
-    internal static void ToggleMario()
+    internal static void ToggleVent()
     {
-        Announce(EvilSelection.Mario, "marioMode");
+        Announce(EvilSelection.Vent, "ventMode");
         var player = PlayerControl.LocalPlayer;
-        if (!Utils.IsShip || !HudManager.InstanceExists || !player) return;
+        if (!Utils.IsShip || !HudManager.InstanceExists || !player || !Crew(player.Data)) return;
         var button = HudManager.Instance.ImpostorVentButton;
         if (NeedsButton(player.Data)) button.Show();
         else if (player.Data && player.Data.Role && !player.Data.Role.CanVent) button.Hide();
@@ -34,7 +30,7 @@ internal static class HostFeatures
         var client = AmongUsClient.Instance;
         if (!client || !client.AmConnected && !Utils.IsFreePlay || !HudManager.InstanceExists) return null;
         if (!client.AmHost) return Translator.Get("hostFeatureGuest", Translator.Get(key));
-        if (!HostModRegistration.Allows(client)) return Translator.Get("hostFeatureRecreate", Translator.Get(key));
+        if (!HostRoomKind.Allows(client)) return Translator.Get("hostFeatureRecreate", Translator.Get(key));
         return Translator.Get(key + "On");
     }
 
@@ -42,21 +38,20 @@ internal static class HostFeatures
     private static void EnteredLobby()
     {
         var client = AmongUsClient.Instance;
-        if (client && client.AmHost && client.NetworkMode == NetworkModes.OnlineGame && HostModRegistration.Allows(client))
+        if (client && client.AmHost && client.NetworkMode == NetworkModes.OnlineGame && HostRoomKind.Allows(client))
             Logger.SendInGame(Translator.Get("hostFeatureListing"));
     }
 
-    private static bool Mario(NetworkedPlayerInfo data)
+    private static bool VentMode(NetworkedPlayerInfo data)
     {
         var client = AmongUsClient.Instance;
-        if (!client || !client.AmHost || !data || data.IsDead) return false;
-        var player = data.Object;
-        // Leaving stays possible when Mario is turned off inside a vent.
-        return player && player.AmOwner && (player.inVent || EvilSelection.Mario && HostModRegistration.Allows(client));
+        if (!client || !client.AmHost || !Crew(data)) return false;
+        // Leaving stays possible even if the master switch was turned off inside a vent.
+        return data.Object.inVent || EvilSelection.Vent && HostRoomKind.Allows(client);
     }
 
     private static bool NeedsButton(NetworkedPlayerInfo data) =>
-        Mario(data) && data.Role && !data.Role.CanVent;
+        VentMode(data) && !data.Role.CanVent;
 
     // Vent.CanUse reads the role flag. Lend it for this check only, so other role logic stays vanilla.
     [HarmonyPatch(typeof(Vent), nameof(Vent.CanUse)), HarmonyPrefix]
@@ -83,7 +78,7 @@ internal static class HostFeatures
 
     private static void AllowTarget(RoleBehaviour role, IUsable usable, ref bool result)
     {
-        if (!result && usable != null && usable.TryCast<Vent>() && role.Player && Mario(role.Player.Data)) result = true;
+        if (!result && usable != null && usable.TryCast<Vent>() && role.Player && VentMode(role.Player.Data)) result = true;
     }
 
     [HarmonyPatch(typeof(HudManager), nameof(HudManager.SetHudActive), [typeof(PlayerControl), typeof(RoleBehaviour), typeof(bool)]), HarmonyPostfix]

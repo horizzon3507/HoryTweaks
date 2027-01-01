@@ -28,8 +28,8 @@ internal static partial class AnimationStudio
     // One of the two characters. A color of -1 or an empty outfit follows what the player wears.
     private sealed record Character(string Label, BepInEx.Configuration.ConfigEntry<int> Color, BepInEx.Configuration.ConfigEntry<string> Saved)
     {
-        internal int ColorId => Color.Value >= 0 ? Color.Value
-            : HiddenColors.Worn >= 0 ? HiddenColors.Worn : DataManager.Player.Customization.Color;
+        internal int ColorId => Color.Value >= 0 && Color.Value < Palette.PlayerColors.Length
+            ? Color.Value : DataManager.Player.Customization.Color;
         internal Outfit Outfit => Saved.Value.Length > 0 ? Outfit.Parse(Saved.Value) : OutfitPresets.Current;
     }
 
@@ -166,7 +166,7 @@ internal static partial class AnimationStudio
 
     private static void StepColor(Character who, int step)
     {
-        byte[] ids = [.. Enumerable.Range(0, PlayerColor.Names.Length).Select(i => (byte)i), PlayerColor.NoColor];
+        byte[] ids = [.. Enumerable.Range(0, PlayerColor.Names.Length).Select(i => (byte)i)];
         int at = Math.Max(0, Array.IndexOf(ids, (byte)who.ColorId));
         who.Color.Value = ids[((at + step) % ids.Length + ids.Length) % ids.Length];
         Changed();
@@ -197,7 +197,7 @@ internal static partial class AnimationStudio
 
     private static string ColorName(byte id) =>
         id < Palette.ColorNames.Length && TranslationController.InstanceExists
-            ? TranslationController.Instance.GetString(Palette.ColorNames[id]) : HiddenColors.Name(id);
+            ? TranslationController.Instance.GetString(Palette.ColorNames[id]) : id.ToString();
 
     private static void Show(bool visible)
     {

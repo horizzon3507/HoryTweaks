@@ -10,6 +10,7 @@ ADDED = {
     "60136": ("SlashNameCmd", "String", "slashNameCmd", "accessLevels, 4", "ModerationSettings", [], []),
     "60409": ("ReviewRoleClaims", "Boolean", "reviewRoleClaims", "true", "SystemSettings", [], []),
 }
+REMOVED = {"60397"}
 
 
 def baseline(path):
@@ -38,8 +39,10 @@ def check_definitions(old, new):
         fmt = re.findall(r'\.SetValueFormat\(OptionFormat\.(\w+)\)', style)
         expected[number] = (field, kind, key, values.removesuffix(", "), tab, parent, fmt)
     rows = re.findall(r'OptionItem (\w+) = (\w+)\.(\w+)\((\d+), "(\w+)"(.*?)\)(?:\.Set\w+\([^;]+)?;', new)
-    assert len(rows) == 147 + len(ADDED), f"Missing option declarations: {len(rows)}"
+    assert len(rows) == 147 + len(ADDED) - len(REMOVED), f"Missing option declarations: {len(rows)}"
     assert not ADDED.keys() & expected.keys(), "New option reuses a saved ID"
+    assert REMOVED <= expected.keys(), "Removed option was not in the baseline"
+    assert not REMOVED & {row[3] for row in rows}, "Removed option is still declared"
     expected.update(ADDED)
     for field, section, method, number, key, args in rows:
         parent = re.findall(r', parent: (\w+)', args)
@@ -73,9 +76,9 @@ old = baseline("Modules/CustomOptionsHolder.cs")
 new = (ROOT / "Modules/CustomOptionsHolder.cs").read_text()
 ids = [number for number in ordered_ids(new) if str(number) not in ADDED]
 check_definitions(old, new)
-assert ids == list(ordered_ids(old)), "Option IDs or wire order changed"
+assert ids == [number for number in ordered_ids(old) if str(number) not in REMOVED], "Option IDs or wire order changed"
 assert not {60980, 60981}.intersection(ids), "Retired Sheriff IDs reused"
-assert len(ids) == len(set(ids)) == 253, "Missing or duplicate option IDs"
+assert len(ids) == len(set(ids)) == 253 - len(REMOVED), "Missing or duplicate option IDs"
 
 aliases = dict(re.findall(r'(\w+) => "(disable\w+)"', new))
 tasks = []
@@ -95,6 +98,7 @@ assert set(original) <= set(commands), set(original) - set(commands)
 client = (ROOT / "Patches/ClientOptionsPatch.cs").read_text()
 bindings = re.findall(r'new\("(\w+)", Main\.(\w+)', client)
 assert len(bindings) == len(dict(bindings)) == 15
+assert ("essentialBadge", "EssentialBadge") in bindings
 expected = json.loads((ROOT / "Resources/Language/English.json").read_text())
 assert all(key in expected for key, field in bindings)
 for language in languages:

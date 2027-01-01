@@ -6,27 +6,19 @@ using UnityEngine;
 
 namespace HoryTweaks;
 
-// Innersloth's host-only registration must be present during the handshake, before AmHost is known.
-// https://github.com/Innersloth-LLC/AmongUsModdingInformation#host-only-mod-registration-25-modded-flag
-// Innersloth keeps registered rooms out of the public list, and the host's tools need the registration, so the
-// player chooses which kind of room to open.
+// Remember who created the room separately from the live on/off switch.
 [HarmonyPatch]
-internal static class HostModRegistration
+internal static class HostRoomKind
 {
-    private static bool registered;
+    private static bool createdHere;
 
-    internal static bool Allows(InnerNetClient client) => client.NetworkMode != NetworkModes.OnlineGame || registered;
+    internal static bool Allows(InnerNetClient client) =>
+        Main.EvilRoom.Value && (client.NetworkMode != NetworkModes.OnlineGame || createdHere);
 
-    internal static void Clear() => registered = false;
-
-    [HarmonyPatch(typeof(Constants), nameof(Constants.GetBroadcastVersion)), HarmonyPostfix, HarmonyPriority(Priority.Last)]
-    internal static void Version(ref int __result)
-    {
-        if (registered && __result > 0 && __result % 50 < 25) __result += 25;
-    }
+    internal static void Clear() => createdHere = false;
 
     [HarmonyPatch(typeof(HttpMatchmakerManager), nameof(HttpMatchmakerManager.CoFindHostServer)), HarmonyPrefix]
-    internal static void Hosting() => registered = Main.EvilRoom.Value;
+    internal static void Hosting() => createdHere = true;
 
     [HarmonyPatch(typeof(HttpMatchmakerManager), nameof(HttpMatchmakerManager.CoRequestGameListFiltered)), HarmonyPrefix]
     private static void Listing() => Clear();
@@ -59,7 +51,6 @@ internal class CoStartGamePatch
         Utils.HandlingGameEnd = false;
         RpcSetTasksPatch.Begin();
         NormalGameEndChecker.LastWinReason = "";
-        EvilTweaks.Paint();
 
     }
 }
@@ -132,6 +123,8 @@ internal static class OnGameStartPatch
         Utils.CancelPoll();
         MatchSummary.Begin();
         PastStartScreen = true;
+        if (EvilSelection.Paint != null) EvilTweaks.Paint();
+        EvilTweaks.CheckRole();
         if (!FastIntro) StartGameMaster();
     }
 

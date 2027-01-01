@@ -409,7 +409,7 @@ public static class RPCHandlerPatch
         if (ChatCommand.ColorArgument(text) is { } color)
         {
             if (!Utils.InGame && Utils.TryGetColorId(color, out byte id) &&
-                Access() >= Options.SlashColorCmd.GetValue() && (id <= 17 || Options.AllowFortegreen.GetBool()))
+                Access() >= Options.SlashColorCmd.GetValue())
                 player.RpcSetColor(id);
             return;
         }

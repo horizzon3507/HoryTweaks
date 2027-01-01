@@ -53,7 +53,39 @@ internal readonly record struct ClientOptionItem(string Key, ConfigEntry<bool> C
         toggle.Rollover?.ChangeOutColor(color);
     }
 
-    internal static void Build(OptionsMenuBehaviour menu, ClientOptionItem[] items)
+    private static Sprite disc;
+
+    // A white disc with a darker rim, so the button's tint gives it any color.
+    internal static Sprite Disc()
+    {
+        if (disc) return disc;
+        const int size = 96;
+        var texture = new Texture2D(size, size, TextureFormat.ARGB32, false) { wrapMode = TextureWrapMode.Clamp };
+        for (int x = 0; x < size; x++)
+            for (int y = 0; y < size; y++)
+            {
+                float edge = size / 2f - Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(size / 2f, size / 2f));
+                byte shade = edge < 7f ? (byte)110 : byte.MaxValue;
+                texture.SetPixel(x, y, new Color32(shade, shade, shade, (byte)(Mathf.Clamp01(edge) * 255f)));
+            }
+        texture.Apply();
+        disc = Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 190f);
+        texture.hideFlags |= HideFlags.HideAndDontSave;
+        disc.hideFlags |= HideFlags.HideAndDontSave;
+        return disc;
+    }
+
+    internal static ToggleButtonBehaviour Label(OptionsMenuBehaviour menu, GameObject parent, string text, float x, float y)
+    {
+        var label = Button(menu, parent.transform, text, new(x, y, -6f), () => { });
+        label.Background.enabled = false;
+        label.transform.Find("ButtonHighlight")?.gameObject.SetActive(false);
+        label.GetComponent<BoxCollider2D>().enabled = false;
+        label.Text.color = new Color32(138, 212, 255, 255);
+        return label;
+    }
+
+    internal static void Build(OptionsMenuBehaviour menu, params (string Title, ClientOptionItem[] Items)[] columns)
     {
         var template = menu.DisableMouseMovement;
         if (!template || !menu.Background || menu.transform.Find(Panel)) return;
@@ -61,31 +93,34 @@ internal readonly record struct ClientOptionItem(string Key, ConfigEntry<bool> C
         if (!general || general.Find("HT.OpenTweaks")) return;
 
         GameObject panel = null;
-        ToggleButtonBehaviour[] toggles = null;
+        var toggles = new List<(ToggleButtonBehaviour Button, ClientOptionItem Item)>();
         Action refreshEvil = null;
         void BuildPanel()
         {
             panel = Page(menu, "Tweaks");
-            var back = Button(menu, panel.transform, "Back", new(2.6f, -2.3f, -6f), () => panel.SetActive(false));
+            var back = Button(menu, panel.transform, Translator.Get("back"), new(2.6f, -2.3f, -6f), () => panel.SetActive(false));
             back.Background.color = Palette.DisabledGrey;
-            toggles = new ToggleButtonBehaviour[items.Length];
-            float spacing = items.Length > 3 ? 3.8f / ((items.Length - 1) / 3) : 0f;
-            for (int i = 0; i < items.Length; ++i)
+            for (int column = 0; column < columns.Length; ++column)
             {
-                int index = i;
-                var item = items[i];
-                var pos = new Vector3((i % 3 - 1) * 2.6f, 2.2f - i / 3 * spacing, -6f);
-                toggles[i] = Button(menu, panel.transform, Translator.Get(item.Key), pos, () =>
+                var (title, items) = columns[column];
+                float x = (column - 1) * 2.6f;
+                Label(menu, panel, Translator.Get(title), x, 2.25f);
+                for (int row = 0; row < items.Length; row++)
                 {
-                    item.Config.Value = !item.Config.Value;
-                    Refresh(index);
-                    item.Changed?.Invoke();
-                });
+                    var item = items[row];
+                    var pos = new Vector3(x, 1.58f - row * 0.7f, -6f);
+                    ToggleButtonBehaviour toggle = null;
+                    toggle = Button(menu, panel.transform, Translator.Get(item.Key), pos, () =>
+                    {
+                        item.Config.Value = !item.Config.Value;
+                        Tint(toggle, item.Config.Value ? Enabled : Disabled);
+                        item.Changed?.Invoke();
+                    });
+                    toggles.Add((toggle, item));
+                }
             }
             refreshEvil = EvilTweaksMenu.Attach(menu, panel);
         }
-
-        void Refresh(int i) => Tint(toggles[i], items[i].Config.Value ? Enabled : Disabled);
 
         Vector3 position = new(0f, -2.4f, 1f);
         foreach (var button in menu.ControllerSelectable)
@@ -102,7 +137,7 @@ internal readonly record struct ClientOptionItem(string Key, ConfigEntry<bool> C
         var open = Button(menu, general, "Tweaks", position, () =>
         {
             if (!panel) BuildPanel();
-            for (int i = 0; i < items.Length; ++i) Refresh(i);
+            foreach (var (button, item) in toggles) Tint(button, item.Config.Value ? Enabled : Disabled);
             refreshEvil();
             panel.SetActive(true);
         });

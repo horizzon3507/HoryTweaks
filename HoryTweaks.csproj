@@ -5,7 +5,7 @@
         <LangVersion>latest</LangVersion>
         <DebugType>embedded</DebugType>
         <Optimize Condition="'$(Configuration)' == 'Android'">true</Optimize>
-        <Description>HoryTweaks is a host-only Among Us mod with guest utilities and online host registration.</Description>
+        <Description>HoryTweaks is a host-only Among Us mod with guest utilities.</Description>
         <Authors>apemv, horizzon3507</Authors>
         <Company>horyworks</Company>
         <AssemblyName>HT</AssemblyName>

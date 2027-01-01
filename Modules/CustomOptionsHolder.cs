@@ -124,7 +124,6 @@ namespace HoryTweaks
         public static readonly OptionItem IncludePoofAndSeek = General.Toggle(60394, "includePoofAndSeek", true, parent: CustomizeModeVote);
         public static readonly OptionItem IncludeSpeedrun = General.Toggle(60395, "includeSpeedrun", true, parent: CustomizeModeVote);
         public static readonly OptionItem StartCountdown = General.Number(60396, "startCountdown", new(2, 5, 1), 5, OptionFormat.Seconds).SetColor(Color.red);
-        public static readonly OptionItem AllowFortegreen = General.Toggle(60397, "allowFortegreen").SetColor(Color.red);
         public static readonly OptionItem NoGameEnd = General.Toggle(60398, "noGameEnd").SetColor(Color.red);
 
         public static readonly OptionItem TabGroupAnticheat = General.Heading(60400, "tabGroupAnticheat");

@@ -1,11 +1,14 @@
-2.5.0 2026-12-31
+2.5.0 2027-01-01
 Nuacht sa leagan seo
 Cuireann an t-óstach bac ar theachtaireachtaí lochtacha, ar thurscar agus ar ghníomhartha amhail gaothaire nach bhfuil ar an léarscáil a úsáid nó tasc nár sannadh a chríochnú.
 Ag deireadh an chluiche taispeánann /summary cé a d’ainmnigh trí ról speisialta éagsúla i gceart agus iad beo. Ní fheiceann ach an t-óstach an fógra agus ní ghearrtar pionós.
 Ní thaispeántar lipéid lucht féachana go dtí go bhfaigheann tú bás. Coinníonn /name do leasainm sa stocaireacht nuair a athlódáiltear an phróifíl.
 Ní sheiceáiltear ceol na stocaireachta i ngach fráma a thuilleadh.
-Leathanach nua Evil Tweaks don óstach, i seomra: Mario Mode, Lightning Kill, 100 Tasks, roth dathanna Paint Everyone, léim thar vóta agus Start.
+Leathanach nua Evil Tweaks don óstach, i seomra: Vent Mode, Lightning Kill, 100 Tasks, roth dathanna Paint Everyone, léim thar vóta agus Start.
 Sa stocaireacht, roghnaíonn Ctrl+cliceáil iad don chéad chluiche eile. Téann gach rud ar ais ina dhiaidh.
-Tá Studio ag Animations: ainm tástála, dhá charachtar sábháilte agus taifeadadh mar GIF, APNG nó PNG.
-Tá Fortegreen agus gan dath sa chluaisín dathanna. Fanann an méid atá á chaitheamh agat tar éis an chluiche.
+Roghnaíonn Choose Class an ról lena dtosaíonn tú. Tugann Kill Mode cnaipe maraithe gan mhoill don óstach atá sa chriú, agus ní dhéanann sé tada más bréagadóir thú.
+Mar bhréagadóir, ligeann Fake Visual duit aon pholl aeir a ghlanadh, scanadh, sciatha agus bruscar a dhéanamh, le feiceáil le Visual Tasks ar siúl.
+Tá Studio ag Animations i mbarra taoibh Player, Kill, Eject, Meeting agus Pets, le cuma chlasaiceach agus easpórtáil ag 60 FPS, le fuaim nó gan í.
+Liostaíonn an scáileán deiridh gach imreoir le deilbhín róil, tascanna, maruithe agus cé a fuair bás.
+Fanann an méid atá á chaitheamh agat tar éis an chluiche.
 Maireann do /name mar óstach ar feadh an tseomra, agus is é táibléad an chluiche an príomh-roghchlár arís, i do dhath.

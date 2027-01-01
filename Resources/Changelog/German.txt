@@ -1,11 +1,14 @@
-2.5.0 2026-12-31
+2.5.0 2027-01-01
 Neu in dieser Version
 Der Host blockiert fehlerhafte Nachrichten, Spam und ungültige Aktionen wie die Nutzung unbekannter Lüftungsschächte oder den Abschluss nicht zugeteilter Aufgaben.
 Nach dem Spiel zeigt /summary dem Host, wer zu Lebzeiten drei verschiedene Spezialrollen richtig benannt hat. Dieser private Hinweis führt zu keiner Strafe.
 Zuschauerinfos erscheinen erst nach dem Tod. /name behält deinen Lobbynamen beim Neuladen des Profils bei.
 Die Lobbymusik wird nicht mehr bei jedem Bild geprüft.
-Neue Seite Evil Tweaks für den Host, im Raum: Mario-Modus, Lightning Kill, 100 Tasks, Farbrad Paint Everyone, Abstimmung überspringen und Start.
+Neue Seite Evil Tweaks für den Host, im Raum: Vent Mode, Lightning Kill, 100 Tasks, Farbrad Paint Everyone, Abstimmung überspringen und Start.
 In der Lobby wählt Strg+Klick sie für die nächste Runde. Danach wird alles zurückgesetzt.
-Animations hat ein Studio: eigener Testname, zwei gespeicherte Figuren und Aufnahme als GIF, APNG oder PNG.
-Fortegreen und ohne Farbe stehen im Farbreiter. Was du trägst, bleibt nach der Runde.
+Choose Class wählt deine Startrolle. Kill Mode gibt dem Host als Crewmitglied einen Kill-Knopf ohne Abklingzeit und bewirkt nichts, wenn du Impostor bist.
+Als Impostor kannst du mit Fake Visual jeden Schacht reinigen, scannen, Schilde aktivieren und Müll leeren, sichtbar bei aktivierten Visual Tasks.
+Animations hat ein Studio in der Seitenleiste von Player, Kill, Eject, Meeting und Pets, mit klassischem Aussehen und Export mit 60 FPS, mit oder ohne Ton.
+Der Endbildschirm zeigt alle Spieler mit Rollensymbol, Aufgaben, Kills und wer gestorben ist.
+Was du trägst, bleibt nach der Runde.
 Dein /name als Host gilt für den ganzen Raum, und das Hauptmenü ist wieder das Tablet des Spiels, in deiner Farbe.

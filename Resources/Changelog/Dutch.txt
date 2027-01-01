@@ -1,11 +1,14 @@
-2.5.0 2026-12-31
+2.5.0 2027-01-01
 Nieuw in deze versie
 De host blokkeert ongeldige berichten, spam en acties zoals het gebruik van een onbekende ventilatieschacht of het voltooien van een niet-toegewezen taak.
 Na afloop toont /summary wie bij leven drie verschillende speciale rollen juist benoemde. Alleen de host ziet deze melding. Er volgt geen straf.
 Toeschouwerslabels verschijnen pas na je dood. /name behoudt je lobbynaam als het spel je profiel vernieuwt.
 De lobbymuziek wordt niet meer bij elk frame gecontroleerd.
-Nieuwe pagina Evil Tweaks voor de host, in een kamer: Mario-modus, Lightning Kill, 100 Tasks, kleurenwiel Paint Everyone, stemming overslaan en Start.
+Nieuwe pagina Evil Tweaks voor de host, in een kamer: Vent Mode, Lightning Kill, 100 Tasks, kleurenwiel Paint Everyone, stemming overslaan en Start.
 In de lobby kiest Ctrl+klik ze voor de volgende ronde. Daarna wordt alles teruggezet.
-Animations heeft een Studio: eigen testnaam, twee bewaarde personages en opnemen als GIF, APNG of PNG.
-Fortegreen en geen kleur staan in het kleurentabblad. Wat je draagt blijft na de ronde.
+Choose Class kiest de rol waarmee je start. Kill Mode geeft een host in de crew een kill-knop zonder wachttijd en doet niets als je impostor bent.
+Als impostor kun je met Fake Visual elke vent schoonmaken, scannen, schilden activeren en afval legen; anderen zien het met Visual Tasks aan.
+Animations heeft een Studio in de zijbalk van Player, Kill, Eject, Meeting en Pets, met klassiek uiterlijk en export op 60 FPS, met of zonder geluid.
+Het eindscherm toont elke speler met rolicoon, taken, kills en wie er is gestorven.
+Wat je draagt blijft na de ronde.
 Je /name als host geldt voor de hele kamer, en het hoofdmenu is weer de tablet van het spel, in jouw kleur.

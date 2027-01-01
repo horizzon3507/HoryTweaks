@@ -15,6 +15,32 @@
 </p>
 
 # 💡 How To Install:
+
+Close Among Us, open a terminal and paste one line. It finds the game, brings BepInEx and installs the mod. Run it again to update.
+
+**Windows, PowerShell**
+```powershell
+curl.exe -fsSL https://github.com/horizzon3507/HoryTweaks/releases/latest/download/install.ps1 | Out-String | iex
+```
+
+**Windows, Command Prompt**
+```bat
+curl -fsSL https://github.com/horizzon3507/HoryTweaks/releases/latest/download/install.cmd -o "%TEMP%\ht.cmd" && "%TEMP%\ht.cmd"
+```
+
+**Linux**
+```bash
+curl -fsSL https://github.com/horizzon3507/HoryTweaks/releases/latest/download/install.sh | bash
+```
+
+| Option | PowerShell, before the line | Command Prompt, at the end | Linux, at the end |
+| --- | --- | --- | --- |
+| Choose the game folder | `$env:HT_DIR = "C:\path\Among Us"` | `-Dir "C:\path\Among Us"` | `-s -- --dir "/path/Among Us"` |
+| Remove the mod | `$env:HT_UNINSTALL = 1` | `-Uninstall` | `-s -- --uninstall` |
+
+The first start needs internet and can take a few minutes on a black screen. Files the installer replaces go to a `HoryTweaks-backup` folder next to the game.
+
+### By hand
 - <b>If you have BepInEx, download HT.dll in releases and move it into Among Us → BepinEx → Plugins</b>
 - <b> If you don't have BepInEx:</b>
 - Download the latest .zip file in the releases tab
@@ -46,7 +72,7 @@ The main menu shows your game version in the bottom left corner. A game update c
 | --- | --- |
 | Steam | 2.5.0 tested locally with Proton on Linux. Windows uses the same files |
 | Epic Games, Microsoft Store, Xbox App on PC | 🟡 Same files as Steam, not tested |
-| itch.io | 🟡 Not tested. This version of the game is 32-bit, so the .zip does not work. Install the x86 build of [BepInEx](https://builds.bepinex.dev/projects/bepinex_be) and add HT.dll |
+| itch.io, or any 32-bit copy of the game | 🟡 Not tested. The installer picks the right package. By hand, use the `-x86.zip` if your game is 32-bit |
 | Android | 🟡 Builds from source with `dotnet build -c Android`, not tested and not in the releases |
 | iOS and consoles | ❌ Not supported |
 
@@ -60,9 +86,9 @@ The main menu shows your game version in the bottom left corner. A game update c
 - Chat Dark Mode for bubbles, quick chat, and the typing field
 - Better Colorblind Text colored after each player color
 - Unlock Everything for cosmetics, cosmicubes, and bundles locally (does not add them to your account)
+- The end screen lists every player with role icon, tasks or kills, and who died or left
 - Favorite color: `Shift`+click or hold a color, and HT takes it in every lobby as soon as it is free
 - Six outfit presets in the color tab
-- Fortegreen and No color in the color tab, for rooms you host. The game leaves both unpainted, so they look the same
 - Toggle Lobby Music
 - Toggle Info When Dead
 - Command Helper with Tab autocomplete
@@ -78,14 +104,20 @@ The main menu shows your game version in the bottom left corner. A game update c
 - Advanced Moderator system
 - To add Admins/Moderators/VIP's, type the user's Friendcode in the designated files located in HT-DATA
 - Enable No Game End
-- **Evil Tweaks**, the second page of Tweaks, appears only while you host a room. Nothing is saved and every lobby starts with everything off.
+- **Evil Tweaks** appears only while hosting. Its bottom-left ON/OFF switch is saved. The individual choices reset each lobby. Turning the switch off clears them immediately; a role or tasks already dealt cannot be taken back.
   - In the lobby, **Ctrl+click** chooses an option for the next match. A plain click only undoes it. Then press **Start** or start as usual.
-  - **Mario Mode**: use vents with any role, with the vent button or `V`. Can be switched during a match.
+  - **Vent Mode**: as crew, use the vent button or `V` without replacing your role. You can still exit if you turn it off in a vent. Impostors and Engineers retain their native abilities.
   - **Lightning Kill**: impostors have no kill cooldown in Classic games. Can be switched during a match.
   - **100 Tasks**: 85 common, long and short tasks for everyone. The game cannot hold more than 255 per player. A Judge needs half of them before delivering a verdict.
-  - **Paint Everyone**: pick from a color wheel, with two or more players.
+  - **Paint Everyone**: choose a color in the lobby with two or more players. It applies once, after the intro. The separate `/colorall` command is unchanged.
   - **Force Skip**: skip the current meeting. Only shown during a match.
-- **Evil Tweaks Room** in Tweaks (on by default) decides how the next room is created. On, it is opened with [Innersloth’s +25 registration for host-only mods](https://github.com/Innersloth-LLC/AmongUsModdingInformation): the host's tools work, but Innersloth keeps it out of the public list, so share the code. Off, it is a normal room that can be listed, without Evil Tweaks or the hidden colors. Testing so far used an isolated network.
+  - **Choose Class**: `Ctrl`+click to pick the role you start the next match with. It takes a place in the draw, so the number of impostors does not change. Guardian Angel and Spirit Guide start as Crewmate and change on death.
+  - **Kill Mode**: `Ctrl`+click to enable an extra kill button or `Q` for a living crew host. No personal cooldown. Distance, walls and protection still apply. It grants no team information or vent access and has no effect on impostors.
+    - **Normal** leaves a body.
+    - **Viper** has to be chosen before the match. A guest's game only draws the dissolving body for a Viper, so crewmate guests' games are told you are one. Nothing is shown to them, and on a crew role you never appear as an impostor: while you are alive, ejections that match do not say whether anyone was an impostor, and your real team is restored before the end screen. Impostor guests keep seeing your real role and a normal body. Phantom and Noisemaker keep normal bodies, because their abilities would stop working for others.
+    - **Cleaner** removes the body in solo practice with bots. With peers it leaves a normal body so everyone can report it. It never moves either player outside the map.
+  - **Fake Visual**: as impostor, use the real consoles of the visual tasks with the Use button, whether or not the match has them: clean any vent, submit a medbay scan, prime shields and empty the garbage or chute. Completing them counts for nothing. Others see the animations when **Visual Tasks** is on. The Fungle has no vent cleaning, scanner or shields, and Polus has no shields.
+  - Choose Class, Kill Mode and Fake Visual work in Classic games, in public and private rooms. If your role cancels a choice, a notice says so when the match starts. Tested in local games, including a guest without the mod, but not on official online servers, where the server may still reject a kill made with a crew role.
 - Custom starting countdown
 ## <b>♻️ Automation settings:</b>
 - Full Autohost and Rehost support
@@ -133,7 +165,10 @@ The main menu shows your game version in the bottom left corner. A game update c
 - Keeps running at full speed while unfocused
 - Higher and more accurate Option ranges
 - Always visible lobby timer
-- Animations button in the top bar opens the game's animation test scene, with a **Studio** tab: a test-only name, two saved characters and recording to GIF, APNG, PNG sequence, sprite sheet or PNG in `HT-DATA/Animations`
+- **Animations** opens the game's test scene. Use **Studio** in the sidebar of Player, Kill, Eject, Meeting or Pets. Each switch replaces only that page. Turn it off to return, or use **Return to Game** to leave directly.
+- Player and Pets export a single pose or 1–5 seconds of the selected animation. Kill has two editable names, normal and classic looks, and all three animation groups. Eject keeps the native vote controls. Meeting only has a color and a classic style, because its card draws nothing else.
+- Exports go to `HT-DATA/Animations`. Click the format to cycle. **Sound** selects lossless AVI with stereo PCM. APNG and AVI use 60 fps, PNG can be a sequence, sheet or still, and GIF uses 50 fps to preserve timing in centiseconds. Capture advances the game in fixed steps, so exporting may take longer than playback. Cutscenes use screen resolution; individual views use a square at screen height.
+- **Essential Badge** hides the mod badge in the animation scene, during meeting calls and during ejections, then restores it.
 - This version's changelog in the game's News screen, in the language of the game or of the mod
 - Faster chat cooldown (2.2s)
 - 120 character chat limit, copy pasting
@@ -149,7 +184,7 @@ The main menu shows your game version in the bottom left corner. A game update c
 - `Shift`+click a color in the customization menu, or hold it for half a second, to make it your favorite. A yellow check marks it. HT takes it when you mark it and when you join a lobby. If someone else has it, HT takes it once that player leaves or changes color. You can still pick another color by hand. `Shift`+click or hold it again to clear it.
 - The selected outfit preset always follows what you wear. Pick another preset to switch your hat, skin, visor, pet and nameplate at once. Items you wear stay on, even after the game reloads your inventory and even without Unlock Everything.
 - As host, `/name` changes your name in the lobby and allows duplicates. Your own name lasts for every match until you leave the room, and never changes the saved name. It follows the game's own name rules: up to 10 letters, numbers or spaces. Other players can only use it if you allow it in Access Levels.
-- As a guest, if the host runs HT and grants you access, type `/cmd name Alex` to request a public change. Only registered +25 lobbies route `/cmd` privately to the host. On other servers the message may be visible in chat.
+- As a guest, if the host runs HT and grants you access, type `/cmd name Alex` to request a public change. HT rooms are declared as normal, so the request may be visible in chat.
 - Guest `/help` and Tab show the commands available on your client.
 - `/player` and `/history` results stay on your screen. Friend codes are never sent to the chat.
 
@@ -205,6 +240,10 @@ The main menu shows your game version in the bottom left corner. A game update c
 | /public                                     | Sets lobby to public                              |
 ‎
 
+### Release files
+
+`tools/package.sh` builds the mod and writes the packages, the installers and their checksums to `bin/release-<version>`. It pins the BepInEx downloads by SHA-256. Upload everything in that folder to the release whose tag is the version.
+
 ### Local verification
 
 Run `tools/verify.sh` from a full Git checkout with the .NET 10 SDK, Python 3.10+ and BepInEx interop assemblies. Set `BEPINEX_DIR` to the Steam BepInEx directory and `ANDROID_INTEROP` to the Android interop directory if they differ from the Linux defaults. Use `HT_OFFLINE=1` when all packages are cached.
@@ -215,7 +254,7 @@ For the Linux Steam test, close Among Us and run `bash tools/test-steam.sh` afte
 
 The test checks `/name` on the host and exercises the host's RPC handler with local Hazel readers. It enables No Game End for the two-player match and simulates spectator status for one frame on the host to verify label cleanup. Reports in `bin/steam-tests/` can contain player names and screenshots. Keep them private.
 
-Run `bash tools/test-steam.sh --guest` with HT on both clients to check guest utilities. The test inspects the protocol version offline and never connects to a public server. Run `bash tools/test-steam.sh --roles` separately to check the Tweaks switches, the actual role draw with one local host and eight test dummies, and venting as a crewmate with Mario.
+Run `bash tools/test-steam.sh --guest` with HT on both clients to check guest utilities. The test inspects the protocol version offline and never connects to a public server. Use `--roles` for the Tweaks switches, paint timing, crew abilities and impostor cooldown with eight dummies. Use `--studio` for the five Studio pages, exports and direct return to the menu.
 
 ### Performance checks
 
@@ -278,8 +317,13 @@ HoryTweaks is a fork of [ApeMV's Among Us Revamped](https://github.com/ApeMV/Amo
 > - Custom mod stamp
 > - Mod changelog in the News screen
 > - Cheat client RPC signatures
+> - Player list on the end screen
 >
 > BetterAmongUs is made by [D1GQ](https://github.com/D1GQ) (head developer) with contributions from [Nyx](https://github.com/DeveloperNyx) and [At0mBomba](https://github.com/At0mBomba), and is also licensed under GPL-3.0.
+### :star: [Hydra](https://github.com/MrDiamond64/Hydra)
+> - Grouped color packets and host kill rules in Evil Tweaks
+>
+> Hydra is made by [MrDiamond64](https://github.com/MrDiamond64), and is also licensed under GPL-3.0.
 ---
 This project is licensed under the GNU General Public License version 3.0. For more details, please refer to the [LICENSE](https://github.com/horizzon3507/HoryTweaks/blob/main/LICENSE) file.
 ---

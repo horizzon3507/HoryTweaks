@@ -1,11 +1,14 @@
-2.5.0 2026-12-31
+2.5.0 2027-01-01
 Ano ang bago sa bersyong ito
 Hinaharang ng host ang mga sirang mensahe, spam at maling aksyon tulad ng paggamit ng vent na wala sa mapa o pagtapos ng gawaing hindi nakatalaga sa iyo.
 Pagkatapos ng laro, makikita ng host sa /summary kung sino ang tumukoy nang tama sa tatlong magkaibang espesyal na papel habang buhay pa. Walang parusa para rito.
 Lalabas lang ang mga label ng manonood pagkamatay mo. Pinapanatili ng /name ang palayaw mo sa lobby kapag ni-reload ang profile.
 Hindi na sinusuri ang musika ng lobby sa bawat frame.
-Bagong pahina na Evil Tweaks para sa host, sa loob ng room: Mario Mode, Lightning Kill, 100 Tasks, gulong ng kulay na Paint Everyone, laktawan ang boto at Start.
+Bagong pahina na Evil Tweaks para sa host, sa loob ng room: Vent Mode, Lightning Kill, 100 Tasks, gulong ng kulay na Paint Everyone, laktawan ang boto at Start.
 Sa lobby, Ctrl+click para piliin sa susunod na laro. Bumabalik ang lahat pagkatapos.
-May Studio na ang Animations: pangalang pang-test, dalawang naka-save na karakter at pag-record sa GIF, APNG o PNG.
-Nasa tab ng kulay ang Fortegreen at walang kulay. Nananatili ang suot mo pagkatapos ng laro.
+Pinipili ng Choose Class ang role na sisimulan mo. Binibigyan ng Kill Mode ang crew na host ng kill button na walang cooldown, at wala itong epekto kung impostor ka.
+Bilang impostor, sa Fake Visual ay makakalinis ka ng kahit anong vent, makaka-scan, shields at basura, at makikita ng iba kapag naka-on ang Visual Tasks.
+May Studio ang Animations sa sidebar ng Player, Kill, Eject, Meeting at Pets, na may klasikong itsura at export sa 60 FPS, may tunog o wala.
+Ipinapakita ng huling screen ang bawat manlalaro na may icon ng role, tasks, kills at kung sino ang namatay.
+Nananatili ang suot mo pagkatapos ng laro.
 Ang /name mo bilang host ay tumatagal sa buong room, at tablet ulit ng laro ang main menu, sa kulay mo.

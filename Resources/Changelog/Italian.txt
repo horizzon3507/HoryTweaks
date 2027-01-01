@@ -1,11 +1,14 @@
-2.5.0 2026-12-31
+2.5.0 2027-01-01
 Novità di questa versione
 L'host blocca messaggi malformati, spam e azioni come entrare in un condotto inesistente o completare incarichi non assegnati.
 A fine partita /summary segnala chi ha indovinato tre ruoli speciali diversi mentre era in vita. Solo l'host vede l'avviso e non ci sono penalità.
 Le etichette da spettatore appaiono dopo la morte. /name mantiene il soprannome nella lobby quando il gioco ricarica il profilo.
 La musica della lobby non viene più controllata a ogni fotogramma.
-Nuova pagina Evil Tweaks per l'host, in una stanza: Modalità Mario, Lightning Kill, 100 Tasks, ruota dei colori Paint Everyone, salta votazione e Start.
+Nuova pagina Evil Tweaks per l'host, in una stanza: Vent Mode, Lightning Kill, 100 Tasks, ruota dei colori Paint Everyone, salta votazione e Start.
 Nella lobby, Ctrl+clic li sceglie per la prossima partita. Poi tutto torna normale.
-Animations ha uno Studio: nome di prova, due personaggi salvati e registrazione in GIF, APNG o PNG.
-Fortegreen e senza colore arrivano nella scheda colori. Ciò che indossi resta dopo la partita.
+Choose Class sceglie il ruolo con cui inizi. Kill Mode dà all'host dell'equipaggio un pulsante per uccidere senza attesa e non fa nulla se sei impostore.
+Da impostore, Fake Visual fa pulire qualsiasi condotto, fare la scansione, attivare gli scudi e svuotare i rifiuti, visibili con le attività visive.
+Animations ha uno Studio nella barra laterale di Player, Kill, Eject, Meeting e Pets, con aspetto classico ed esportazione a 60 FPS, con o senza audio.
+La schermata finale elenca ogni giocatore con icona del ruolo, attività, uccisioni e chi è morto.
+Ciò che indossi resta dopo la partita.
 Il tuo /name da host dura tutta la stanza, e il menu principale è di nuovo il tablet del gioco, del tuo colore.

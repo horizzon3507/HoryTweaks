@@ -1,11 +1,14 @@
-2.5.0 2026-12-31
+2.5.0 2027-01-01
 Nouveautés de cette version
 L’hôte bloque les messages mal formés, le spam et les actions impossibles comme emprunter un conduit inexistant ou terminer une tâche non attribuée.
 En fin de partie, /summary signale les joueurs qui ont identifié trois rôles spéciaux différents de leur vivant. Seul l’hôte voit cet avis, sans sanction.
 Les étiquettes de spectateur apparaissent après la mort. /name conserve le pseudo du salon quand le jeu recharge le profil.
 La musique du salon n’est plus vérifiée à chaque image.
-Nouvelle page Evil Tweaks pour l'hôte, dans un salon : Mode Mario, Lightning Kill, 100 Tasks, roue des couleurs Paint Everyone, passer le vote et Start.
+Nouvelle page Evil Tweaks pour l'hôte, dans un salon : Vent Mode, Lightning Kill, 100 Tasks, roue des couleurs Paint Everyone, passer le vote et Start.
 Dans le salon, Ctrl+clic les choisit pour la prochaine partie. Tout est rétabli ensuite.
-Animations a un Studio : nom de test, deux personnages enregistrés et capture en GIF, APNG ou PNG.
-Fortegreen et sans couleur arrivent dans l'onglet des couleurs. Ce que vous portez reste après la partie.
+Choose Class choisit votre rôle de départ. Kill Mode donne à l'hôte équipier un bouton de meurtre sans délai et n'a aucun effet si vous êtes imposteur.
+En imposteur, Fake Visual permet de nettoyer tout conduit, passer au scanner, activer les boucliers et vider les ordures, visible avec les tâches visuelles.
+Animations a un Studio dans la barre latérale de Player, Kill, Eject, Meeting et Pets, avec l'apparence classique et l'export à 60 FPS, avec ou sans son.
+L'écran de fin liste chaque joueur avec l'icône de son rôle, ses tâches, ses meurtres et les morts.
+Ce que vous portez reste après la partie.
 Votre /name d'hôte dure tout le salon, et le menu principal redevient la tablette du jeu, à votre couleur.

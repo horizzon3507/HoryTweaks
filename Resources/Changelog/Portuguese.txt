@@ -1,11 +1,14 @@
-2.5.0 2026-12-31
+2.5.0 2027-01-01
 Novidades desta versão
 O anfitrião bloqueia mensagens inválidas, spam e ações como usar uma conduta inexistente ou concluir uma tarefa que não foi atribuída.
 No fim da partida, /summary assinala quem acertou em três funções especiais diferentes enquanto estava vivo. Só o anfitrião vê o aviso e não há penalizações.
 As etiquetas de espectador só aparecem depois de morreres. O /name mantém a tua alcunha na sala quando o jogo atualiza o perfil.
 O mod deixou de verificar a música da sala a cada fotograma.
-Nova página Evil Tweaks para o anfitrião, dentro da sala: Modo Mario, Lightning Kill, 100 Tasks, roda de cores do Paint Everyone, saltar votação e Start.
+Nova página Evil Tweaks para o anfitrião, dentro da sala: Vent Mode, Lightning Kill, 100 Tasks, roda de cores do Paint Everyone, saltar votação e Start.
 Na sala de espera, Ctrl+clique escolhe para a próxima partida. Depois tudo é reposto.
-Animations ganhou um Studio: nome de teste, duas personagens guardadas e gravação em GIF, APNG ou PNG.
-Fortegreen e sem cor entram no separador de cores. O que vestes mantém-se depois da partida.
+Choose Class escolhe a função com que começas. Kill Mode dá ao anfitrião tripulante um botão de matar sem espera e não faz nada se fores impostor.
+Sendo impostor, Fake Visual deixa limpar qualquer conduta, fazer scan, ligar os escudos e despejar o lixo, e os outros veem com tarefas visuais ligadas.
+Animations tem um Studio na barra lateral de Player, Kill, Eject, Meeting e Pets, com visual clássico e exportação a 60 FPS, com ou sem som.
+O ecrã final lista cada jogador com ícone da função, tarefas, mortes causadas e quem morreu.
+O que vestes mantém-se depois da partida.
 O teu /name de anfitrião vale para a sala inteira, e o menu principal voltou a ser o tablet do jogo, na tua cor.

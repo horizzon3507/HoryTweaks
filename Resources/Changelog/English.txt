@@ -1,11 +1,14 @@
-2.5.0 2026-12-31
+2.5.0 2027-01-01
 What's new in this version
 The host blocks malformed messages, chat floods and invalid actions such as using an unknown vent or completing an unassigned task.
 After the game, /summary can flag players who named three different special roles correctly while alive. This is a private hint for the host and never triggers a penalty.
 Spectator labels wait until you die. /name keeps your lobby alias when the game refreshes your profile.
 Lobby music no longer needs a check every frame.
-New Evil Tweaks page for the host, inside a room: Mario Mode, Lightning Kill, 100 Tasks, a Paint Everyone color wheel, Force Skip and Start.
+New Evil Tweaks page for the host, inside a room: Vent Mode, Lightning Kill, 100 Tasks, a Paint Everyone color wheel, Force Skip and Start.
 In the lobby, Ctrl+click chooses them for the next match. It all reverts afterwards.
-Animations has a Studio: your own test name, two saved characters and recording to GIF, APNG or PNG.
-Fortegreen and no color join the color tab. Items you wear stay on after a match.
+Choose Class picks the role you start with. Kill Mode gives a crew host a kill button with no cooldown, and does nothing if you are an impostor.
+As impostor, Fake Visual lets you clean any vent, scan, prime shields and empty the garbage, shown to others with Visual Tasks on.
+Animations has a Studio in the sidebar of Player, Kill, Eject, Meeting and Pets, with classic looks and export at 60 FPS, with or without sound.
+The end screen lists every player with role icon, tasks, kills and who died.
+Items you wear stay on after a match.
 Your /name as host lasts for the whole room, and the main menu is the game's tablet again, in your color.

@@ -21,27 +21,37 @@ With one surface there is no `m` in the tag and no per-surface sections, just th
 
 </details>
 
-## 2.5.0 · Local build · 31/12/2026
+## 2.5.0 · 01/01/2027
 
+Evil Tweaks with its own page, five animation Studios, a player list on the end screen, stronger host checks and one-line installers. This version was made for the Mod as a stable release on 01/01/2027 (2.5.0).
+
+- One-line installers for PowerShell, Command Prompt and the Linux terminal. They find the game in Steam, Epic, itch.io, the Xbox app or Heroic, bring BepInEx when it is missing or outdated, check the download and keep your settings and other mods. On Linux they also set Wine to load the mod, so no launch option is needed.
 - The host checks RPC lengths, UTF-8, packed IDs, ability requests, tasks, vents, reports and sabotage updates. Invalid actions are blocked before processing. Ambiguous evidence only prompts local review. The existing penalty setting still applies to full custom RPC signatures.
 - Chat flood protection limits each connection to five messages per two-second window. Moderator commands check the connection and friend code.
 - Review Role Claims After Games adds a private note to the host's `/summary` for repeated correct special-role claims by living players. It never triggers a kick or ban. It cannot detect silent client-side overlays.
 - Spectator labels wait for confirmed death and clear on revival. Removed the role roster from the intro log.
 - `/name` keeps the lobby alias across profile refreshes, delayed name writes and roster updates without changing the saved profile.
-- New **Evil Tweaks** page inside Tweaks, shown only to the host while in a room. Nothing is saved, every lobby starts with everything off and a match reverts what it changed.
-  - In the lobby, **Ctrl+click** chooses Mario Mode, Lightning Kill, 100 Tasks or Paint Everyone for the next match. A plain click only undoes a choice.
-  - **Mario Mode** and **Lightning Kill** can be switched during a match. Lightning Kill uses 0.001 s, after the usual 5 s peace period unless that is disabled.
+- **Tweaks** groups display, chat and lobby controls. **Evil Tweaks** has its own ON/OFF switch, with Start at the bottom center.
+  - In the lobby, **Ctrl+click** chooses settings for the next match. A plain click only undoes a choice.
+  - **Vent Mode** adds vents without replacing a crew role. Impostors keep their own vent and kill controls. **Lightning Kill** remains a separate match-wide setting.
   - **100 Tasks** deals 85 common, long and short tasks each, one player at a time. A player cannot hold more than 255.
-  - **Paint Everyone** picks from a color wheel and needs two or more players.
+  - **Paint Everyone** takes effect after the intro, not in the lobby.
   - **Force Skip** appears during a match and **Start** in the lobby.
-- **Animations** has a Studio: a name used only there, two saved characters (you and the other one), who kills whom, and recording to GIF, APNG, a PNG sequence, a sprite sheet or a single PNG, saved in `HT-DATA/Animations`.
-- The color tab offers **Fortegreen** and **No color** to the host. The game leaves both unpainted, so they look the same.
+  - **Choose Class** (`Ctrl`+click) shows every role of the game with its icon. The host starts with the picked one and the number of impostors stays the same. Guardian Angel and Spirit Guide start as Crewmate and change on death.
+  - **Kill Mode** adds a crew-only button without a personal cooldown. **Cleaner** no longer teleports players. It removes the body only in solo practice.
+  - **Fake Visual** (`Ctrl`+click) lets an impostor host clean any vent, scan in medbay, prime shields and empty the garbage, even when the match has no such task. Others see it with Visual Tasks on.
+  - A crew host using Viper bodies never shows as an impostor: ejections stay unconfirmed while it lives, and the end screen gets the real team.
+  - Choose Class, Kill Mode and Fake Visual work in Classic games, in public and private rooms. A notice says when your role cancels a choice.
+  - Kill Mode no longer loses clicks, spends Guardian Angel shields like a normal kill, and skips players on ladders and platforms. Paint Everyone sends its colors in grouped packets.
+- **Animations** has five sidebar Studios, independent character names, classic animations, direct return and 60 fps APNG or lossless AVI export with optional stereo sound. GIF and PNG exports remain available.
+- **Essential Badge** hides the badge during meeting calls, ejections and in the animation scene.
+- The end screen lists every player with role icon, tasks or kills, and who died or left.
 - Items you wear stay equipped when the game reloads the account inventory, even if the account does not own them.
 - The lobby's dog picture is now a "@horyhours no TikTok!" sign.
 - A host's `/name` now lasts for every match in the same room.
 - The main menu shows the game's own tablet again, shaded with your color.
 - Lobby music follows playback and setting changes. Removed the shared per-frame lobby hook and full reader copies from packet checks.
-- **Evil Tweaks Room** in Tweaks (on by default) decides how the next room is created. On, it uses Innersloth's +25 host-only registration: the host's tools work, and the room does not appear in the public list. Off, it is a normal room that can be listed, without Evil Tweaks or the hidden colors. Guest help and completion cover local commands. Guests can ask an HT host for a public rename with `/cmd name`.
+- Guest help and completion cover local commands. Guests can ask an HT host for a public rename with `/cmd name`.
 
 ## 2.4.1 · 29/12/2026
 

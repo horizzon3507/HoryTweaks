@@ -10,6 +10,10 @@ internal static class MatchSummary
     private static readonly Dictionary<byte, MatchStats> Players = new(15);
     private static readonly List<string> Events = new();
     private static readonly List<string> Report = new();
+    // The finished match, for the list on the end screen.
+    internal static readonly List<MatchStats> Results = new();
+    internal static string Place { get; private set; }
+    internal static string Outcome { get; private set; }
     private static float start;
     private static string title;
     private static string map;
@@ -24,6 +28,7 @@ internal static class MatchSummary
         Utils.StoredRoleText.Clear();
         Events.Clear();
         Report.Clear();
+        Results.Clear();
         panelPage = 0;
     }
 
@@ -41,7 +46,8 @@ internal static class MatchSummary
             byte id = p.PlayerId;
             Utils.StoredRoleText[id] = Utils.GetRoleText(p);
             bool impostor = data.Role.IsImpostor;
-            Players[id] = new(data.ClientId, data.PlayerName, data.RoleType.ToString(), data.ColorName.ToString(), impostor);
+            Players[id] = new(data.ClientId, data.PlayerName, data.RoleType.ToString(), data.ColorName.ToString(), impostor)
+                { ColorId = data.DefaultOutfit?.ColorId ?? 0 };
             if (!impostor) UpdateTasks(data);
         }
     }
@@ -108,11 +114,13 @@ internal static class MatchSummary
         active = false;
         if (AmongUsClient.Instance.AmHost)
             NormalGameEndChecker.Finish(__0.GameOverReason, Players.Values.Where(p => p.Impostor).Select(p => $"{p.Name} {p.Color}"));
-        string outcome = __0.GameOverReason.ToString();
+        string outcome = NormalGameEndChecker.Describe(__0.GameOverReason);
         if (AmongUsClient.Instance.AmHost && Options.Gamemode.GetValue() != 0 &&
             !string.IsNullOrWhiteSpace(NormalGameEndChecker.LastWinReason))
             outcome = LocalPages.Plain(NormalGameEndChecker.LastWinReason.Split('\n')[0]);
-        title = $"{map}  ·  {Elapsed}  ·  {outcome}";
+        (Place, Outcome) = ($"{map}  ·  {Elapsed}", outcome);
+        title = $"{Place}  ·  {outcome}";
+        Results.AddRange(Players.Values.OrderByDescending(p => p.Impostor).ThenByDescending(p => p.Alive).ThenBy(p => p.Left));
         foreach (var row in Players.Values.OrderByDescending(p => p.Impostor))
         {
             var color = row.Impostor ? "#FF5858" : "#45B5CE";

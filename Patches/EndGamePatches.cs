@@ -28,20 +28,19 @@ class NormalGameEndChecker
     public static bool Prefix() =>
         !Options.NoGameEnd.GetBool() && Options.Gamemode.GetValue() != 2 && !Utils.HandlingGameEnd;
 
+    internal static string Describe(GameOverReason reason) => reason switch
+    {
+        GameOverReason.CrewmatesByVote => "Crewmates Win!",
+        GameOverReason.CrewmatesByTask => "Crewmates Win! (Tasks)",
+        GameOverReason.ImpostorsByKill or GameOverReason.ImpostorsByVote => "Impostors Win!",
+        GameOverReason.ImpostorsBySabotage => "Impostors Win! (Sabotage)",
+        _ => reason.ToString()
+    };
+
     // Resolve the result once, from the actual end event. Custom modes can override the vanilla reason.
     public static void Finish(GameOverReason reason, IEnumerable<string> impostors)
     {
-        if (string.IsNullOrEmpty(LastWinReason))
-        {
-            LastWinReason = reason switch
-            {
-                GameOverReason.CrewmatesByVote => "Crewmates Win!",
-                GameOverReason.CrewmatesByTask => "Crewmates Win! (Tasks)",
-                GameOverReason.ImpostorsByKill or GameOverReason.ImpostorsByVote => "Impostors Win!",
-                GameOverReason.ImpostorsBySabotage => "Impostors Win! (Sabotage)",
-                _ => reason.ToString()
-            };
-        }
+        if (string.IsNullOrEmpty(LastWinReason)) LastWinReason = Describe(reason);
         if (Options.Gamemode.GetValue() == 2) return;
         string list = string.Join("\n", impostors);
         if (list.Length > 0) LastWinReason += "\n\n" + list;

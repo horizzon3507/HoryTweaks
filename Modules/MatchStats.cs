@@ -7,6 +7,7 @@ internal sealed class MatchStats(int client, string name, string role, string co
     internal string Role => role;
     internal string Color => color;
     internal bool Impostor => impostor;
+    internal int ColorId { get; init; }
     internal TaskProgress? Tasks { get; private set; }
 
     internal void RecordTasks(int clientId, TaskProgress progress)
